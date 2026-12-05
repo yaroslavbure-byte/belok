@@ -5,11 +5,25 @@ import seat1 from './seat1.webp'
 import seat2 from './seat2.webp'
 import row1 from './row1.webp'
 import row2 from './row2.webp'
+import french1 from './french1.webp'
+import french2 from './french2.webp'
+import incline1 from './incline1.webp'
+import incline2 from './incline2.webp'
+import lateral1 from './lateral1.webp'
+import lateral2 from './lateral2.webp'
+import dbsquat1 from './dbsquat1.webp'
+import dbsquat2 from './dbsquat2.webp'
+import dblunge1 from './dblunge1.webp'
+import dblunge2 from './dblunge2.webp'
+import row21 from './row21.webp'
+import row22 from './row22.webp'
 import curl1 from './curl1.webp'
 import curl2 from './curl2.webp'
 
 // the user's own drawn frames: [bottom, top] of the movement, crossfaded
-const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2], dbRow: [row1, row2], curl: [curl1, curl2] }
+const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2], dbRow: [row1, row2], curl: [curl1, curl2],
+  french: [french1, french2], dbIncline: [incline1, incline2], lateral: [lateral1, lateral2],
+  dbSquat: [dbsquat1, dbsquat2], dbLunge: [dblunge1, dblunge2], dbRow2: [row21, row22] }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 

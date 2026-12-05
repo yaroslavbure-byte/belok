@@ -36,6 +36,7 @@ const BAR_EX = [
 
 const DB_EX = [
   ['dbBench', 'Жим гантелей лёжа', 'pair', true], ['dbSeated', 'Жим гантелей сидя', 'pair', true],
+  ['dbIncline', 'Жим гантелей на наклонной', 'pair', true],
   ['dbRow', 'Тяга гантели в наклоне', 'one', true], ['curl', 'Сгибания на бицепс', 'pair', false],
   ['french', 'Французский жим', 'one', false], ['fly', 'Разведения лёжа', 'pair', false],
   ['lateral', 'Махи в стороны', 'pair', false], ['dbSquat', 'Приседания с гантелями', 'pair', true],
@@ -48,6 +49,9 @@ export default function App() {
   const [profile, setProfile] = usePersist('fit.profile', null)
   const [entries, setEntries] = usePersist('fit.entries', [])
   const [custom, setCustom] = usePersist('fit.custom', [])
+  const [plans, setPlans] = usePersist('fit.plans', [])
+  const [runs, setRuns] = usePersist('fit.planRuns', [])
+  const [active, setActive] = usePersist('fit.activePlan', null)
   const [tab, setTab] = useState('today')
   const [showProfile, setShowProfile] = useState(!profile)
   const p = profile || L.DEFAULT_PROFILE
@@ -62,7 +66,7 @@ export default function App() {
   const add = e => setEntries(list => [...list, { id: uid(), date: L.todayKey(), ...e }])
   const remove = id => setEntries(list => list.filter(e => e.id !== id))
 
-  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab }
+  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive }
 
   const titles = { today: 'Сегодня', train: 'Тренировка', food: 'Еда', fit: 'Фитнес' }
   const [theme, setTheme] = usePersist('fit.theme', 'light')
@@ -148,10 +152,12 @@ function Today({ p, today, setTab }) {
 
 /* ---------- Тренировка ---------- */
 function Training(ctx) {
-  const [view, setView] = useState('home')
+  const [view, setView] = useState(() => ctx.active ? 'plan:' + ctx.active.planId : 'home')
   const { today, remove } = ctx
   if (view === 'bike') return <Bike {...ctx} done={() => setView('home')} />
   if (view === 'strength') return <Strength {...ctx} done={() => setView('home')} />
+  const plan = view.startsWith('plan:') && ctx.plans.find(x => x.id === view.slice(5))
+  if (plan) return <PlanView plan={plan} ctx={ctx} back={() => setView('home')} />
   const blocks = today.filter(e => e.type === 'bike' || e.type === 'set')
   return (
     <>
@@ -159,6 +165,7 @@ function Training(ctx) {
         <button className="choice blue" onClick={() => setView('bike')}><span>Велотренажёр</span><BikeArt /></button>
         <button className="choice green" onClick={() => setView('strength')}><span>Силовая</span><DumbbellPhotoArt /></button>
       </div>
+      <Plans plans={ctx.plans} setPlans={ctx.setPlans} active={ctx.active} open={id => setView('plan:' + id)} />
       <Supplements today={today} add={ctx.add} remove={remove} />
       {blocks.length > 0 && <h2>Сегодня засчитано</h2>}
       <List items={blocks.slice().reverse()} remove={remove} render={e => e.type === 'bike'
@@ -180,21 +187,23 @@ function levelChange(name, entries, entry, p) {
 
 const TIMES = [[15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '1 ч'], [90, '1.5 ч'], [120, '2 ч'], [180, '3 ч']]
 
-function Bike({ p, add, entries, done }) {
+function Bike({ p, add, entries, done, onSaved }) {
   const [minutes, setMinutes] = useState(null)
   const [own, setOwn] = useState('')
   const [main, setMain] = useState(null)
   const [some, setSome] = useState([])
   const [speed, setSpeed] = useState('')
+  const [hr, setHr] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(BIKE_LINES)
   const mins = minutes || num(own)
 
   const submit = () => {
-    const ride = { minutes: mins, main, sometimes: some, speed: num(speed) }
-    const entry = { type: 'bike', ...ride, kcal: L.bikeKcal(ride, p.weight) }
+    const ride = { minutes: mins, main, sometimes: some, speed: num(speed), hr: num(hr) }
+    const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p.weight, p) }
     const change = levelChange('Кардио', entries, entry, p)
     add(entry)
+    onSaved?.(entry.id)
     setResult({ kcal: entry.kcal, line: pick(), change })
   }
   const again = () => { setResult(null); setMinutes(null); setOwn(''); setMain(null); setSome([]) }
@@ -229,10 +238,166 @@ function Bike({ p, add, entries, done }) {
           {L.PACES.filter(x => x.id !== main).map(x => <button key={x.id} className={'pill small' + (some.includes(x.id) ? ' sel sky' : '')} onClick={() => setSome(s => s.includes(x.id) ? s.filter(i => i !== x.id) : [...s, x.id])}>{x.name}</button>)}
         </div>
       </>}
-      <h2>Скорость <small>можно пропустить</small></h2>
-      <input className="field" inputMode="decimal" placeholder="км/ч" value={speed} onChange={e => setSpeed(e.target.value)} />
+      <h2>Средний пульс <small>если знаешь — ккал точнее</small></h2>
+      <input className="field" inputMode="numeric" placeholder="уд/мин" value={hr} onChange={e => setHr(e.target.value.replace(/\D/g, ''))} />
+      {!num(hr) && <><h2>Скорость <small>можно пропустить</small></h2>
+      <input className="field" inputMode="decimal" placeholder="км/ч" value={speed} onChange={e => setSpeed(e.target.value)} /></>}
       <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать</button>
     </>
+  )
+}
+
+/* ---------- комплексы ---------- */
+function Plans({ plans, setPlans, active, open }) {
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
+  const create = () => {
+    const plan = { id: uid(), name: name.trim(), items: [] }
+    setPlans(ps => [...ps, plan]); setNaming(false); setName(''); open(plan.id)
+  }
+  return (
+    <div className="card plans-card">
+      <div className="fb-title">Мои комплексы</div>
+      {plans.map(pl => (
+        <button key={pl.id} className="plan-row" onClick={() => open(pl.id)}>
+          <div><b>{pl.name}</b><span>{pl.items.length ? `${pl.items.length} упр.` : 'пусто'}{active?.planId === pl.id ? ' · идёт сейчас' : ''}</span></div>
+          <span className={'plan-go' + (active?.planId === pl.id ? ' live' : '')}>›</span>
+        </button>
+      ))}
+      {naming
+        ? <div className="plan-new">
+          <input className="field" autoFocus placeholder="Например, Ноги" value={name} onChange={e => setName(e.target.value)} />
+          <button className="main-btn" disabled={!name.trim()} onClick={create}>Создать</button>
+        </div>
+        : <button className="link-btn" onClick={() => setNaming(true)}>+ Новый комплекс</button>}
+    </div>
+  )
+}
+
+function PlanView({ plan, ctx, back }) {
+  const { entries, active, setActive, setPlans, runs, setRuns, p, custom } = ctx
+  const [run, setRun] = useState(null)
+  const [picking, setPicking] = useState(false)
+  const [summary, setSummary] = useState(null)
+  const [sure, setSure] = useState(false)
+  const mine = active?.planId === plan.id
+  useEffect(() => { if (!mine && !summary) setActive({ planId: plan.id, start: Date.now(), ids: [] }) }, [mine, summary])
+  const ids = mine ? active.ids : []
+  const addId = id => setActive(a => ({ ...a, ids: [...a.ids, id] }))
+  const sess = entries.filter(e => ids.includes(e.id))
+  const all = [...BAR_EX, ...DB_EX, ...custom]
+  const setItems = f => setPlans(ps => ps.map(x => x.id === plan.id ? { ...x, items: f(x.items) } : x))
+
+  if (summary) return <PlanDone s={summary} onClose={() => { setSummary(null); back() }} />
+  if (run?.kind === 'ex') return <Exercise ex={run.ex} {...ctx} onSet={addId} other={() => setRun(null)} finish={() => setRun(null)} />
+  if (run?.kind === 'bike') return <Bike {...ctx} onSaved={addId} done={() => setRun(null)} />
+
+  const finish = () => {
+    const w = p.weight, before = entries.filter(e => !ids.includes(e.id))
+    const ring = (list, t) => { const f = L.form(list, t, w); return { lvl: f.lvl, v: f.lvl + f.progress } }
+    const s0 = ring(before, 'set'), s1 = ring(entries, 'set'), c0 = ring(before, 'bike'), c1 = ring(entries, 'bike')
+    const sets = sess.filter(e => e.type === 'set')
+    const data = {
+      name: plan.name,
+      kcal: sess.reduce((a, e) => a + (e.kcal || 0), 0),
+      sets: sets.length,
+      volume: Math.round(sets.reduce((a, e) => a + e.reps * e.lifted, 0)),
+      bikeMin: sess.filter(e => e.type === 'bike').reduce((a, e) => a + e.minutes, 0),
+      minutes: Math.max(1, Math.round((Date.now() - active.start) / 60000)),
+      strength: { gain: (s1.v - s0.v) * 100, from: s0.lvl, to: s1.lvl },
+      cardio: { gain: (c1.v - c0.v) * 100, from: c0.lvl, to: c1.lvl },
+      focus: L.focus(entries).days - L.focus(before).days,
+    }
+    const prev = [...runs].reverse().find(r => r.planId === plan.id)
+    data.vsVolume = prev?.volume ? (data.volume / prev.volume - 1) * 100 : null
+    data.vsKcal = prev?.kcal ? (data.kcal / prev.kcal - 1) * 100 : null
+    data.first = !prev
+    setRuns(rs => [...rs, { planId: plan.id, date: L.todayKey(), kcal: data.kcal, volume: data.volume, sets: data.sets, minutes: data.minutes }])
+    setActive(null)
+    setSummary(data)
+  }
+
+  return (
+    <>
+      <BackRow title={plan.name} onBack={back} />
+      <div className="plan-items">
+        {plan.items.map(it => {
+          const ex = it.kind === 'ex' && all.find(x => x.id === it.exId)
+          if (it.kind === 'ex' && !ex) return null
+          const done = it.kind === 'bike' ? sess.filter(e => e.type === 'bike') : sess.filter(e => e.type === 'set' && e.exId === it.exId)
+          const note = !done.length ? 'не начато'
+            : it.kind === 'bike' ? `${done.reduce((a, e) => a + e.minutes, 0)} мин · ≈${done.reduce((a, e) => a + e.kcal, 0)} ккал`
+              : `${done.length} ${done.length === 1 ? 'подход' : done.length < 5 ? 'подхода' : 'подходов'} · ${done.map(e => `${e.reps}×${fmt1(e.lifted)}`).join(', ')}`
+          return (
+            <div key={it.id} className={'plan-item' + (done.length ? ' done' : '')}>
+              <button className="pi-main" onClick={() => setRun(it.kind === 'bike' ? { kind: 'bike' } : { kind: 'ex', ex })}>
+                <span className="pi-art">{it.kind === 'bike' ? <BikeArt /> : <Figure pose={ex.pose} size={56} />}</span>
+                <span className="pi-text"><b>{it.kind === 'bike' ? 'Велотренажёр' : ex.name}</b><span>{note}</span></span>
+                <span className="pi-check">{done.length ? '✓' : '›'}</span>
+              </button>
+              {!done.length && <button className="del" onClick={() => setItems(items => items.filter(x => x.id !== it.id))} aria-label="Убрать">✕</button>}
+            </div>
+          )
+        })}
+        {!plan.items.length && <div className="mini dark">Пока пусто — добавь упражнения.</div>}
+      </div>
+      <button className="link-btn" onClick={() => setPicking(true)}>+ Добавить упражнение</button>
+      <button className="main-btn" disabled={!sess.length} onClick={finish}>Комплекс выполнен</button>
+      <button className="ghost-btn danger" onClick={() => {
+        if (!sure) return setSure(true)
+        setPlans(ps => ps.filter(x => x.id !== plan.id)); if (mine) setActive(null); back()
+      }}>{sure ? 'Точно удалить комплекс?' : 'Удалить комплекс'}</button>
+      {picking && <Sheet title="Добавить" onClose={() => setPicking(false)}>
+        <PickRow label="Велотренажёр" on={plan.items.some(x => x.kind === 'bike')} art={<BikeArt />}
+          onPick={() => setItems(items => items.some(x => x.kind === 'bike') ? items : [...items, { id: uid(), kind: 'bike' }])} />
+        {[['Гантели', DB_EX], ['Гриф', BAR_EX], ['Мои', custom]].filter(([, l]) => l.length).map(([t, l]) => (
+          <div key={t}>
+            <h2>{t}</h2>
+            {l.map(x => <PickRow key={x.id} label={x.name} on={plan.items.some(i => i.exId === x.id)} art={<Figure pose={x.pose} size={44} />}
+              onPick={() => setItems(items => items.some(i => i.exId === x.id) ? items.filter(i => i.exId !== x.id) : [...items, { id: uid(), kind: 'ex', exId: x.id }])} />)}
+          </div>
+        ))}
+        <button className="main-btn" onClick={() => setPicking(false)}>Готово</button>
+      </Sheet>}
+    </>
+  )
+}
+
+const PickRow = ({ label, on, art, onPick }) => (
+  <button className={'pick-row' + (on ? ' on' : '')} onClick={onPick}>
+    <span className="pick-art">{art}</span><b>{label}</b><span className="pick-mark">{on ? '✓' : '+'}</span>
+  </button>
+)
+
+function PlanDone({ s, onClose }) {
+  const pct = v => `${v > 0 ? '+' : ''}${fmt1(Math.round(v * 10) / 10)}%`
+  const dark = document.querySelector('.app.dark') !== null
+  return createPortal(
+    <div className={'glass' + (dark ? ' dark' : '')} onClick={onClose}>
+      <div className="glass-card" onClick={e => e.stopPropagation()}>
+        <Check />
+        <div className="g-title">Молодец!</div>
+        <div className="g-sub">Комплекс «{s.name}» выполнен</div>
+        <div className="g-grid">
+          <div><b>≈{fmt(s.kcal)}</b><span>ккал сжёг</span></div>
+          <div><b>{s.minutes}</b><span>минут</span></div>
+          {s.sets > 0 && <div><b>{s.sets}</b><span>подходов</span></div>}
+          {s.volume > 0 && <div><b>{fmt(s.volume)}</b><span>кг поднял</span></div>}
+          {s.bikeMin > 0 && <div><b>{s.bikeMin}</b><span>мин вело</span></div>}
+        </div>
+        <div className="g-rows">
+          {s.strength.gain > 0.05 && <div><span>Силовая</span><b className="g-pink">{pct(s.strength.gain)} к кольцу{s.strength.to > s.strength.from ? ` · уровень ${s.strength.from} → ${s.strength.to}` : ''}</b></div>}
+          {s.cardio.gain > 0.05 && <div><span>Кардио</span><b className="g-teal">{pct(s.cardio.gain)} к кольцу{s.cardio.to > s.cardio.from ? ` · уровень ${s.cardio.from} → ${s.cardio.to}` : ''}</b></div>}
+          {s.focus > 0 && <div><span>Фокус</span><b className="g-violet">+1 тренировочный день</b></div>}
+          {s.first ? <div><span>Сравнение</span><b>первый раз — в следующий раз сравню</b></div> : <>
+            {s.vsVolume !== null && <div><span>Объём к прошлому разу</span><b className={s.vsVolume >= 0 ? 'g-green' : 'g-pink'}>{pct(s.vsVolume)}</b></div>}
+            {s.vsKcal !== null && <div><span>Ккал к прошлому разу</span><b className={s.vsKcal >= 0 ? 'g-green' : 'g-pink'}>{pct(s.vsKcal)}</b></div>}
+          </>}
+        </div>
+        <button className="main-btn" onClick={onClose}>Готово</button>
+      </div>
+    </div>,
+    document.body
   )
 }
 

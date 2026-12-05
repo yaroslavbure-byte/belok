@@ -426,3 +426,47 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .runner.done:not(.light) .track i { background: #4ADE80; }
 .app.dark .choice.blue { background: #1D2B40; } .app.dark .choice.green { background: #18301F; }
 .app.dark .choice-art { filter: drop-shadow(0 0 12px rgba(255, 255, 255, .12)); }
+
+/* --- комплексы --- */
+.plans-card { margin-top: 16px; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; padding: 14px 4px; border-bottom: 1px solid #F6ECEF; }
+.plan-row b { display: block; font-size: 17px; } .plan-row span { color: #9B8AA3; font-size: 14px; font-weight: 600; }
+.plan-go { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #FFF0F3; color: #FF4D8D !important; font-size: 22px !important; }
+.plan-go.live { background: #22C55E; color: #fff !important; animation: pulse 1.8s infinite; }
+.plan-new .main-btn { margin-top: 4px; }
+.plan-items { display: grid; gap: 10px; margin-top: 8px; }
+.plan-item { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 8px 10px 8px 8px; box-shadow: 0 6px 20px rgba(150, 80, 110, .1); transition: background .4s; }
+.plan-item.done { background: #ECFDF3; }
+.pi-main { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0; }
+.pi-art { width: 60px; height: 56px; display: grid; place-items: center; flex: none; }
+.pi-art .choice-art { width: 60px; height: 52px; animation: none; filter: none; }
+.pi-text { flex: 1; min-width: 0; } .pi-text b { display: block; font-size: 16px; } .pi-text span { color: #9B8AA3; font-size: 13px; }
+.pi-check { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #FFF0F3; color: #FF4D8D; font-weight: 900; flex: none; }
+.plan-item.done .pi-check { background: #22C55E; color: #fff; }
+.ghost-btn.danger { color: #FF4D8D; }
+.pick-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 18px; background: #fff; margin-bottom: 8px; text-align: left; box-shadow: 0 4px 14px rgba(150, 80, 110, .08); }
+.pick-row b { flex: 1; } .pick-art { width: 48px; height: 44px; display: grid; place-items: center; }
+.pick-art .choice-art { width: 48px; height: 42px; animation: none; filter: none; }
+.pick-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #FFF0F3; color: #FF4D8D; font-weight: 900; }
+.pick-row.on { background: #ECFDF3; } .pick-row.on .pick-mark { background: #22C55E; color: #fff; }
+.app.dark .plan-row { border-color: #2A2530; } .app.dark .plan-go { background: #2A2530; color: #F2B8D6 !important; }
+.app.dark .plan-item, .app.dark .pick-row { background: #19161D; box-shadow: none; }
+.app.dark .plan-item.done, .app.dark .pick-row.on { background: #10291E; }
+.app.dark .pi-check, .app.dark .pick-mark { background: #2A2530; color: #F2B8D6; }
+.app.dark .plan-item.done .pi-check, .app.dark .pick-row.on .pick-mark { background: #4ADE80; color: #10291E; }
+
+/* --- «Молодец!»: прозрачная плашка поверх всего --- */
+.glass { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(255, 240, 245, .35); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); animation: rise .35s both; }
+.glass.dark { background: rgba(10, 8, 12, .45); }
+.glass-card { width: 100%; max-width: 390px; text-align: center; padding: 26px 20px 20px; border-radius: 32px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 20px 50px rgba(43, 27, 58, .2); color: #2B1B3A; }
+.glass.dark .glass-card { background: rgba(30, 26, 35, .6); border-color: rgba(255, 255, 255, .12); color: #F2EEF5; }
+.g-title { font-size: 34px; font-weight: 900; margin-top: 4px; animation: pop .5s .1s both; }
+.g-sub { color: #8A7891; font-weight: 600; margin-top: 4px; } .glass.dark .g-sub { color: #A79FB0; }
+.g-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 18px 0 12px; }
+.g-grid div { background: rgba(255, 255, 255, .55); border-radius: 18px; padding: 12px 6px; } .glass.dark .g-grid div { background: rgba(255, 255, 255, .06); }
+.g-grid b { display: block; font-size: 24px; } .g-grid span { color: #8A7891; font-size: 13px; font-weight: 600; }
+.g-rows div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-top: 1px solid rgba(43, 27, 58, .08); font-size: 15px; text-align: right; }
+.glass.dark .g-rows div { border-color: rgba(255, 255, 255, .08); }
+.g-rows span { color: #8A7891; font-weight: 600; text-align: left; }
+.g-rows .g-pink { color: #E0569A; } .g-rows .g-teal { color: #0EA5A5; } .g-rows .g-violet { color: #8B5CF6; } .g-rows .g-green { color: #059669; }
+.glass.dark .g-rows .g-pink { color: #F2B8D6; } .glass.dark .g-rows .g-teal { color: #86EFD8; } .glass.dark .g-rows .g-violet { color: #C9B0FF; } .glass.dark .g-rows .g-green { color: #4ADE80; }

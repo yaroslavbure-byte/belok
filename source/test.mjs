@@ -53,4 +53,8 @@ assert.strictEqual(L.form(spike, 'bike', 87, '2026-11-23').over, true)
 console.log('focus ok')
 const cb = L.contributions([ride, { ...ride, date: '2026-12-01' }], 'bike', 87, '2026-12-08')
 assert.strictEqual(cb.sessions.length, 2); assert.strictEqual(cb.rest, 3); assert.ok(cb.lost > 0 && cb.sessions[0].effect > cb.sessions[1].effect)
+// user's real ride: 1 h, HR 139, 87 kg -> watch said 754 gross; net of resting should be close to the 700 table
+const hk = L.bikeKcal({ minutes: 60, main: 'mid', hr: 139 }, 87, p)
+assert.ok(hk > 650 && hk < 720, String(hk))
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid' }, 87, p), 700)
 console.log('contrib ok')

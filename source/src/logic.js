@@ -24,7 +24,17 @@ function mix(main, sometimes, key) {
   return 0.7 * pace(main)[key] + 0.3 * rest
 }
 
-export function bikeKcal({ minutes, main, sometimes = [], speed }, weight) {
+// with average heart rate: Keytel et al. 2005 (HR, weight, age, sex), minus resting burn already in the day base
+export function hrKcal(minutes, hr, p) {
+  const h = Math.max(60, Math.min(200, hr))
+  const perMin = p.sex === 'f'
+    ? (-20.4022 + 0.4472 * h - 0.1263 * p.weight + 0.074 * p.age) / 4.184
+    : (-55.0969 + 0.6309 * h + 0.1988 * p.weight + 0.2017 * p.age) / 4.184
+  return Math.max(0, Math.round((perMin - bmr(p) / 1440) * minutes))
+}
+
+export function bikeKcal({ minutes, main, sometimes = [], speed, hr }, weight, p) {
+  if (hr > 0 && p) return hrKcal(minutes, hr, p)
   let rate = mix(main, sometimes, 'kcal')
   if (speed > 0) {
     const target = speed < 15 ? 425 : speed < 20 ? 600 : speed <= 25 ? 700 : 820

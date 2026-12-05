@@ -65,7 +65,8 @@ export default function App() {
   const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab }
 
   const titles = { today: 'Сегодня', train: 'Тренировка', food: 'Еда', fit: 'Фитнес' }
-  const dark = tab === 'fit'
+  const [theme, setTheme] = usePersist('fit.theme', 'light')
+  const dark = theme === 'dark' || tab === 'fit'
   useEffect(() => { try { window.Android?.setDark?.(dark) } catch { /* old APK without the bridge */ } }, [dark])
   return (
     <div className={'app' + (dark ? ' dark' : '')}>
@@ -91,7 +92,7 @@ export default function App() {
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Icon />{label}</button>
         ))}
       </nav>
-      {showProfile && <Profile p={p} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
+      {showProfile && <Profile p={p} theme={theme} setTheme={setTheme} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
     </div>
   )
 }
@@ -735,7 +736,7 @@ function BarbellArt({ kg }) {
   )
 }
 
-function Profile({ p, onSave, onClose }) {
+function Profile({ p, theme, setTheme, onSave, onClose }) {
   const [f, setF] = useState(() => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? fmt1(v) : v])))
   const [page, setPage] = useState(0)
   const pager = useRef(null)
@@ -815,6 +816,12 @@ function Profile({ p, onSave, onClose }) {
   return (
     <div className="profile">
       <div className="sheet-head"><h1>Профиль</h1>{onClose && <button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button>}</div>
+      <div className="theme-pick">
+        <span>Стиль</span>
+        {[['light', 'Светлый'], ['dark', 'Тёмный']].map(([k, t]) => (
+          <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}><i className={'sw ' + k} />{t}</button>
+        ))}
+      </div>
       <div className="pager" ref={pager} onScroll={e => setPage(Math.round(e.target.scrollLeft / e.target.clientWidth))}>
         {pages.map((pg, i) => <section key={i} className={'pg' + (i === page ? ' cur' : '')}>{pg}</section>)}
       </div>

@@ -330,3 +330,49 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .fd-sess .grow { flex: 1; min-width: 0; } .fd-sess .grow b { display: block; } .fd-sess .grow span { color: #A79FB0; font-size: 13px; }
 .fd-plus { font-size: 18px; }
 .sheet.fd { max-height: 80vh; animation: rise .3s both; }
+
+/* --- выбор стиля --- */
+.theme-pick { display: flex; align-items: center; gap: 8px; margin: 0 18px 6px; }
+.theme-pick > span { font-weight: 700; color: #9B8AA3; margin-right: 4px; }
+.theme-pick button { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 16px; background: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(150, 80, 110, .1); transition: all .3s; }
+.theme-pick button.on { background: linear-gradient(90deg, #FF8A3D, #FF4D8D); color: #fff; }
+.sw { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.sw.light { background: linear-gradient(135deg, #FFF1EA, #FFB199); } .sw.dark { background: #17141B; }
+
+/* --- тёмный стиль для всех экранов (и вкладка «Фитнес» в любом стиле) --- */
+.app { transition: color .55s; }
+.app.dark { color: #F2EEF5; }
+.app.dark h2, .app.dark .back-row b, .app.dark .pg-title, .app.dark .pg-label, .app.dark .sheet-head h1, .app.dark .fb-title { color: #F2EEF5; }
+.app.dark .tile, .app.dark .card, .app.dark .ex-card, .app.dark .field, .app.dark .pill, .app.dark .row,
+.app.dark .pad button, .app.dark .seg, .app.dark .display, .app.dark .weight-in, .app.dark .stepper label,
+.app.dark .inv, .app.dark .sex button, .app.dark .prot button, .app.dark .eq div, .app.dark .sum div, .app.dark .pf,
+.app.dark .theme-pick button { background: #19161D; color: #F2EEF5; box-shadow: none; }
+.app.dark .tile, .app.dark .card, .app.dark .ex-card, .app.dark .pill, .app.dark .row, .app.dark .pad button, .app.dark .display { transition: background .55s, color .55s; }
+.app.dark .pill.sel, .app.dark .seg button.on, .app.dark .sex button.on, .app.dark .prot button.on, .app.dark .theme-pick button.on { color: #fff; }
+.app.dark .pill.sel.blue { background: #3B82F6; } .app.dark .pill.sel.sky { background: #38BDF8; } .app.dark .pill.sel.green { background: #22C55E; }
+.app.dark .pill.sel.orange, .app.dark .sex button.on, .app.dark .prot button.on, .app.dark .theme-pick button.on { background: linear-gradient(135deg, #FF8A3D, #FF4D8D); }
+.app.dark .tile span:last-child, .app.dark .row-text span, .app.dark h2 small, .app.dark .caption, .app.dark .mini.dark, .app.dark .seg button,
+.app.dark .stat-lvl, .app.dark .pc-head span, .app.dark .display small, .app.dark .stepper small, .app.dark .inv-head span, .app.dark .inv-note,
+.app.dark .eq span, .app.dark .sum span, .app.dark .pg-text, .app.dark .r3, .app.dark .supp small, .app.dark .dd-row span, .app.dark .dd-ex span, .app.dark .dd-date span { color: #9F95A8; }
+.app.dark .field::placeholder, .app.dark .pill.input::placeholder { color: #5F5668; }
+.app.dark .supp { background: #221E27; } .app.dark .supp.on { background: linear-gradient(160deg, #4ADE80, #10B981); }
+.app.dark .ghost-btn { background: #221E27; color: #F2EEF5; }
+.app.dark .del { background: rgba(255, 77, 141, .14); }
+.app.dark .ex-head .row { background: #221E27; }
+.app.dark .round-btn.white { background: #221E27; color: #F2EEF5; }
+.app.dark .runner:not(.light) { color: #F2EEF5; } .app.dark .runner .track { background: #2A2530; }
+.app.dark .protein-card.done { background: #10291E; }
+.app.dark .chips button { background: #221E27; color: #9F95A8; } .app.dark .chips button.on { background: #F2EEF5; color: #17141B; }
+.app.dark .inv .stepper label { background: #221E27; }
+.app.dark .profile { background: #0B0A0D; }
+.app.dark .dots button { background: #3A3540; }
+.app.dark .sheet { background: #141117; }
+.app.dark .overlay { background: rgba(0, 0, 0, .55); }
+.app.dark .cal-nav button { background: #221E27; }
+.app.dark .cal-day.full { background: #10291E; color: #4ADE80; } .app.dark .cal-day.future { color: #4A4251; }
+.app.dark .dd-block, .app.dark .fb-row { border-color: #2A2530; }
+.app.dark .dd-chips span { background: #10291E; color: #4ADE80; }
+.app.dark .lvlup { background: #2A2140; color: #C9B0FF; }
+.app.dark .ex-card svg line { stroke: #2A2530; }
+.app.dark .fit-sub { background: #221E27; }
+.app.dark .supp.on small { color: rgba(255, 255, 255, .9); }

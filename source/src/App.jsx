@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import Figure from './Figure.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
-import avatarImg from './avatar.webp'
 
 function usePersist(key, init) {
   const [v, setV] = useState(() => {
@@ -421,7 +420,7 @@ function Fitness({ entries, p }) {
     <div className="fx">
       <div className="fx-head">
         <div><b>Ты</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
-        <img src={avatarImg} alt="" />
+        <span className={'pulse' + (active ? ' on' : '')} />
       </div>
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
@@ -969,7 +968,17 @@ const IconDumbbell = () => <I><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12" /><
 const IconWave = () => <I><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-1" /></I>
 const IconPause = () => <span className="fs-ic"><I><path d="M9 6v12M15 6v12" /></I></span>
 const IconCheck = () => <span className="fs-ic ok"><I><path d="M5 12.5l4.5 4.5L19 7.5" /></I></span>
-const IconTimer = () => <span className="fs-ic"><I><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9" /></I></span>
+const IconTimer = () => (
+  <span className="fs-ic">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 3h11M6.5 21h11" strokeWidth="2.4" />
+      <path d="M8 3v2.5c0 2.6 4 4.3 4 6.5s-4 3.9-4 6.5V21M16 3v2.5c0 2.6-4 4.3-4 6.5s4 3.9 4 6.5V21" />
+      <path d="M9.6 7h4.8c-.7 1.5-2.4 2.5-2.4 3.4 0-.9-1.7-1.9-2.4-3.4z" fill="currentColor" stroke="none" />
+      <path d="M9 20h6c0-1.7-1.8-2.9-3-3.2-1.2.3-3 1.5-3 3.2z" fill="currentColor" stroke="none" />
+      <path d="M12 12.5v3.5" strokeWidth="1.2" strokeDasharray="1 1.4" />
+    </svg>
+  </span>
+)
 const IconHeart = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
 const IconBoltFill = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M13.5 2.5L5 13.5h6l-1.5 8L18 10.5h-6z" /></svg>
 const IconEye = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>

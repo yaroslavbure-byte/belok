@@ -273,14 +273,13 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .dd-ex span { color: #8A7891; font-size: 14px; }
 
 /* --- фитнес в тёмных плашках --- */
-.fx { background: #0F0D12; border-radius: 30px; padding: 16px 12px 18px; box-shadow: 0 14px 34px rgba(43, 27, 58, .28); color: #fff; }
-.fx-head { display: flex; justify-content: space-between; align-items: center; background: #050406; border-radius: 22px; padding: 14px 16px; }
+.fx { color: #fff; }
+.fx-head { display: flex; justify-content: space-between; align-items: center; background: #19161D; border-radius: 24px; padding: 16px 20px; box-shadow: 0 10px 24px rgba(43, 27, 58, .22); }
 .fx-head b { display: block; font-size: 20px; } .fx-head span { font-weight: 700; font-size: 16px; }
 .fx-head .ok { color: #4ADE80; } .fx-head .warn { color: #FBBF24; }
-.fx-head img { width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid #fff; object-fit: cover; background: #fff; }
-.fx-sec { font-weight: 700; color: #D9D3DF; margin: 16px 6px 8px; font-size: 16px; }
-.fx-card { background: #19161D; border-radius: 22px; padding: 14px 14px 14px 18px; margin-bottom: 10px; animation: rise .5s both; }
-.fx-card.hl { box-shadow: inset 0 0 0 2px #E9E4EE; }
+.fx-sec { font-weight: 800; color: #2B1B3A; margin: 18px 6px 10px; font-size: 18px; }
+.fx-card { background: #19161D; border-radius: 24px; padding: 16px 16px 16px 20px; margin-bottom: 12px; animation: rise .5s both; box-shadow: 0 10px 24px rgba(43, 27, 58, .22); }
+.fx-card.hl { box-shadow: inset 0 0 0 2px #E9E4EE, 0 10px 24px rgba(43, 27, 58, .22); }
 .fx-card:nth-of-type(2) { animation-delay: .06s; } .fx-card:nth-of-type(3) { animation-delay: .12s; }
 .fx-row { display: flex; align-items: center; justify-content: space-between; }
 .fx-row b { display: block; font-size: 19px; } .fx-row span { color: #CFC8D6; font-weight: 600; font-size: 16px; }

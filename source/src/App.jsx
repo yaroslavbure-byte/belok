@@ -68,6 +68,22 @@ export default function App() {
 
   const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive }
 
+  // level-up celebrations: full-screen on the Fitness tab, a phone-style banner elsewhere
+  const levels = { set: L.form(entries, 'set', p.weight).lvl, bike: L.form(entries, 'bike', p.weight).lvl, focus: L.focus(entries).lvl }
+  const [seen, setSeen] = usePersist('fit.seenLevels', null)
+  const [told, setTold] = usePersist('fit.toldLevels', null)
+  const [banner, setBanner] = useState(null)
+  const lk = `${levels.set}${levels.bike}${levels.focus}`
+  useEffect(() => {
+    if (!seen || !told) { setSeen(s => s || levels); setTold(t => t || levels); return }
+    const lower = o => Object.fromEntries(Object.keys(levels).map(k => [k, Math.min(o[k] ?? 1, levels[k])]))
+    if (Object.keys(levels).some(k => levels[k] < seen[k])) setSeen(lower(seen))
+    if (Object.keys(levels).some(k => levels[k] < told[k])) setTold(lower(told))
+    const up = Object.keys(levels).find(k => levels[k] > told[k])
+    if (up && tab !== 'fit') { setBanner({ k: up, lvl: levels[up] }); setTold({ ...told, [up]: levels[up] }) }
+  }, [lk, tab, !seen])
+  const celebrate = tab === 'fit' && seen && Object.keys(levels).find(k => levels[k] > seen[k])
+
   const titles = { today: 'Сегодня', train: 'Тренировка', food: 'Еда', fit: 'Фитнес' }
   const [theme, setTheme] = usePersist('fit.theme', 'light')
   const dark = theme === 'dark' || tab === 'fit'
@@ -96,6 +112,8 @@ export default function App() {
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Icon />{label}</button>
         ))}
       </nav>
+      {banner && tab !== 'fit' && <LevelBanner {...banner} onOpen={() => { setBanner(null); setTab('fit') }} onHide={() => setBanner(null)} />}
+      {celebrate && <LevelUp k={celebrate} lvl={levels[celebrate]} onClose={() => { setSeen({ ...seen, [celebrate]: levels[celebrate] }); setTold(t => ({ ...t, [celebrate]: Math.max(t[celebrate], levels[celebrate]) })) }} />}
       {showProfile && <Profile p={p} theme={theme} setTheme={setTheme} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
     </div>
   )
@@ -244,6 +262,50 @@ function Bike({ p, add, entries, done, onSaved }) {
       <input className="field" inputMode="decimal" placeholder="км/ч" value={speed} onChange={e => setSpeed(e.target.value)} /></>}
       <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать</button>
     </>
+  )
+}
+
+/* ---------- поздравления с уровнем ---------- */
+const LEVEL_META = {
+  set: { name: 'Силовая', c1: '#F2B8D6', c2: '#C97BA6', Icon: () => <IconHeart /> },
+  bike: { name: 'Кардио', c1: '#86EFD8', c2: '#38BDF8', Icon: () => <IconBoltFill /> },
+  focus: { name: 'Фокус', c1: '#C9B0FF', c2: '#9F7AEA', Icon: () => <IconEye /> },
+}
+const LEVEL_LINES = { 2: 'Первый шаг сделан — тело уже отвечает.', 3: 'Это уже привычка. Так держать!', 4: 'Максимум! Ты в лучшей своей форме.' }
+
+function LevelUp({ k, lvl, onClose }) {
+  const m = LEVEL_META[k], R = 88, C = 2 * Math.PI * R
+  return createPortal(
+    <div className="lvl-glass" onClick={onClose}>
+      <div className="lvl-orb" style={{ '--c1': m.c1, '--c2': m.c2 }}>
+        <svg viewBox="0 0 200 200" className="lvl-ring">
+          <defs><linearGradient id="lvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={m.c1} /><stop offset="1" stopColor={m.c2} /></linearGradient></defs>
+          <circle cx="100" cy="100" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="8" />
+          <circle cx="100" cy="100" r={R} fill="none" stroke="url(#lvg)" strokeWidth="8" strokeLinecap="round" strokeDasharray={C} transform="rotate(-90 100 100)" style={{ '--c': C }} className="lvl-arc" />
+        </svg>
+        <span className="lvl-icon" style={{ color: m.c1 }}><m.Icon /></span>
+        <div className="lvl-num">Уровень {lvl}</div>
+        <div className="lvl-name" style={{ color: m.c1 }}>{m.name}</div>
+      </div>
+      <div className="lvl-text">
+        <b>Ты молодец!</b>
+        <span>{LEVEL_LINES[lvl] || 'Продолжай в том же духе.'}</span>
+        <small>нажми, чтобы закрыть</small>
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+function LevelBanner({ k, lvl, onOpen, onHide }) {
+  const m = LEVEL_META[k]
+  useEffect(() => { const t = setTimeout(onHide, 5000); return () => clearTimeout(t) }, [])
+  return createPortal(
+    <button className="lvl-banner" onClick={onOpen}>
+      <span className="lb-icon" style={{ background: `linear-gradient(135deg, ${m.c1}, ${m.c2})` }}><m.Icon /></span>
+      <span className="lb-text"><span className="lb-app">Форма · сейчас</span><b>Поздравляем! {m.name} — уровень {lvl}</b><span>{LEVEL_LINES[lvl] || 'Так держать!'}</span></span>
+    </button>,
+    document.body
   )
 }
 

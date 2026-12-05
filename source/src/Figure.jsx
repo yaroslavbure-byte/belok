@@ -17,13 +17,29 @@ import dblunge1 from './dblunge1.webp'
 import dblunge2 from './dblunge2.webp'
 import row21 from './row21.webp'
 import row22 from './row22.webp'
+import bsquat1 from './bsquat1.webp'
+import bsquat2 from './bsquat2.webp'
+import bdead1 from './bdead1.webp'
+import bdead2 from './bdead2.webp'
+import brdl1 from './brdl1.webp'
+import brdl2 from './brdl2.webp'
+import bbench1 from './bbench1.webp'
+import bbench2 from './bbench2.webp'
+import bohp1 from './bohp1.webp'
+import bohp2 from './bohp2.webp'
+import brow1 from './brow1.webp'
+import brow2 from './brow2.webp'
+import blunge1 from './blunge1.webp'
+import blunge2 from './blunge2.webp'
 import curl1 from './curl1.webp'
 import curl2 from './curl2.webp'
 
 // the user's own drawn frames: [bottom, top] of the movement, crossfaded
 const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2], dbRow: [row1, row2], curl: [curl1, curl2],
   french: [french1, french2], dbIncline: [incline1, incline2], lateral: [lateral1, lateral2],
-  dbSquat: [dbsquat1, dbsquat2], dbLunge: [dblunge1, dblunge2], dbRow2: [row21, row22] }
+  dbSquat: [dbsquat1, dbsquat2], dbLunge: [dblunge1, dblunge2], dbRow2: [row21, row22],
+  squat: [bsquat1, bsquat2], deadlift: [bdead1, bdead2], rdl: [brdl1, brdl2], bench: [bbench1, bbench2],
+  ohp: [bohp1, bohp2], row: [brow1, brow2], lunge: [blunge1, blunge2] }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 

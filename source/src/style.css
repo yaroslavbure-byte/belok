@@ -296,3 +296,24 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .fx-note { color: #A79FB0; font-size: 14px; font-weight: 600; margin-top: 6px; }
 .fx-body .fb-row { border-color: #2A2530; } .fx-body .fb-row span { color: #CFC8D6; } .fx-body .fb-row b { color: #fff; }
 .fx-body .fb-row b.good { color: #4ADE80; } .fx-body .fb-row b.bad { color: #F9A8D4; }
+
+/* --- тёмная тема вкладки «Фитнес» --- */
+.dark-bg { position: fixed; inset: 0; z-index: -1; background: #0B0A0D; opacity: 0; transition: opacity .55s ease; pointer-events: none; }
+.app.dark .dark-bg { opacity: 1; }
+.top h1 { transition: color .55s ease; }
+.app.dark .top h1 { color: #fff; }
+.tabs { transition: background .55s ease, box-shadow .55s ease; }
+.tabs button { transition: color .4s, background .4s; }
+.app.dark .tabs { background: rgba(22, 19, 26, .96); box-shadow: 0 -6px 24px rgba(0, 0, 0, .5); }
+.app.dark .tabs button { color: #6F6578; }
+.app.dark .tabs button.on { color: #FF6FA3; background: rgba(255, 77, 141, .14); }
+.round-btn.cal-btn { transition: background .55s, color .55s; }
+.app.dark .round-btn.cal-btn { background: #1E1A23; color: #C9B0FF; box-shadow: none; }
+.app.dark .round-btn { box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+.fx-sec { transition: color .55s; }
+.app.dark .fx-sec { color: #E7E1EC; }
+.app.dark .fx-card, .app.dark .fx-head { box-shadow: none; background: #17141B; }
+.app.dark .fx-card.hl { box-shadow: inset 0 0 0 2px #E9E4EE; }
+.app.dark .how { color: #7D7386; }
+.app.dark .toast { background: #fff; color: #2B1B3A; }
+.app.dark .pulse:not(.on) { background: #3A3540; }

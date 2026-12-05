@@ -64,8 +64,11 @@ export default function App() {
   const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab }
 
   const titles = { today: 'Сегодня', train: 'Тренировка', food: 'Еда', fit: 'Фитнес' }
+  const dark = tab === 'fit'
+  useEffect(() => { try { window.Android?.setDark?.(dark) } catch { /* old APK without the bridge */ } }, [dark])
   return (
-    <div className="app">
+    <div className={'app' + (dark ? ' dark' : '')}>
+      <div className="dark-bg" />
       <header className="top">
         <h1 key={tab} className="title-in">{titles[tab]}</h1>
         <div className="top-btns">

@@ -1,4 +1,5 @@
 package com.forma.app;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,7 +20,7 @@ import java.net.URL;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 6, APK_VERSION = 7;
+  static final int BUNDLED_WEB = 14, APK_VERSION = 8;
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
   static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/forma-app/Forma.apk";
@@ -79,7 +80,36 @@ public class MainActivity extends Activity {
     runOnUiThread(() -> w.evaluateJavascript("window.onUpdate && window.onUpdate('" + s + "')", null));
   }
 
+  static final int LIGHT_BG = Color.parseColor("#FFF4EE"), DARK_BG = Color.parseColor("#0B0A0D");
+  static final int NAV_LIGHT = Color.WHITE, NAV_DARK = Color.parseColor("#16131A");
+  boolean dark = false;
+
+  void applyDark(boolean d) {
+    if (d == dark) return;
+    dark = d;
+    ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+    a.setDuration(550);
+    a.addUpdateListener(v -> {
+      float t = (float) v.getAnimatedValue(), k = d ? t : 1 - t;
+      getWindow().setStatusBarColor(blend(LIGHT_BG, DARK_BG, k));
+      getWindow().setNavigationBarColor(blend(NAV_LIGHT, NAV_DARK, k));
+    });
+    a.start();
+    getWindow().getDecorView().setSystemUiVisibility(d ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+  }
+
+  static int blend(int a, int b, float k) {
+    return Color.rgb(
+      Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * k),
+      Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * k),
+      Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * k));
+  }
+
   class Bridge {
+    @JavascriptInterface public void setDark(final boolean d) {
+      runOnUiThread(() -> applyDark(d));
+    }
+
     @JavascriptInterface public void update(final String current) {
       new Thread(() -> {
         try {

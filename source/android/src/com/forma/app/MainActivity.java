@@ -19,8 +19,10 @@ import java.net.URL;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 6, APK_VERSION = 6;
-  static final String BASE = "https://raw.githubusercontent.com/yaroslavbure-byte/belok/forma-app/";
+  static final int BUNDLED_WEB = 6, APK_VERSION = 7;
+  // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
+  static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
+  static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/forma-app/Forma.apk";
   static final String ASSET = "file:///android_asset/index.html";
   WebView w;
   SharedPreferences prefs;
@@ -64,10 +66,11 @@ public class MainActivity extends Activity {
   }
 
   static byte[] get(String url) throws Exception {
-    HttpURLConnection c = (HttpURLConnection) new URL(url + "?t=" + System.currentTimeMillis()).openConnection();
+    HttpURLConnection c = (HttpURLConnection) new URL(API + url + "?ref=forma-app&t=" + System.currentTimeMillis()).openConnection();
     c.setConnectTimeout(10000);
     c.setReadTimeout(20000);
     c.setUseCaches(false);
+    c.setRequestProperty("Accept", "application/vnd.github.raw");
     if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
     return read(c.getInputStream());
   }
@@ -80,13 +83,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void update(final String current) {
       new Thread(() -> {
         try {
-          JSONObject v = new JSONObject(new String(get(BASE + "version.json"), "UTF-8"));
+          JSONObject v = new JSONObject(new String(get("version.json"), "UTF-8"));
           int cur = Integer.parseInt(current.trim());
           if (v.optInt("apk", 0) > APK_VERSION) {
             reply("apk");
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BASE + "Forma.apk")));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)));
           } else if (v.optInt("web", 0) > cur) {
-            byte[] html = get(BASE + "index.html");
+            byte[] html = get("index.html");
             if (html.length < 1000) throw new Exception("bad file");
             File tmp = new File(getFilesDir(), "index.tmp");
             FileOutputStream o = new FileOutputStream(tmp);

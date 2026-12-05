@@ -473,12 +473,14 @@ function DumbbellPhotoArt() {
       <ellipse cx="65" cy="100" rx="50" ry="4" fill="rgba(0,0,0,.18)" />
       <rect x="4" y="51" width="22" height="8" rx="3" fill="url(#chrome)" />
       <path d="M8 51v8M12 51v8M16 51v8M20 51v8" stroke="#8C939E" strokeWidth="1.2" />
-      <rect x="104" y="51" width="22" height="8" rx="3" fill="url(#chrome)" />
-      <path d="M110 51v8M114 51v8M118 51v8M122 51v8" stroke="#8C939E" strokeWidth="1.2" />
       {plate(22, 0.85)}{plate(31, 1)}
-      <rect x="44" y="50" width="42" height="10" rx="5" fill="#1C1E22" />
-      <path d="M50 52h30" stroke="#3A3F47" strokeWidth="1.5" />
+      <rect x="34" y="50" width="54" height="10" rx="5" fill="#1C1E22" />
+      <path d="M44 52h36" stroke="#3A3F47" strokeWidth="1.5" />
+      <path d="M33 49l4-2.5 4 2.5v12l-4 2.5-4-2.5z" fill="#2E3238" stroke="#121417" strokeWidth="1" />
       {plate(86, 1)}{plate(97, 0.85)}
+      <rect x="99" y="51" width="27" height="8" rx="3" fill="url(#chrome)" />
+      <path d="M106 51v8M110 51v8M114 51v8M118 51v8M122 51v8" stroke="#8C939E" strokeWidth="1.2" />
+      <path d="M97 49l4-2.5 4 2.5v12l-4 2.5-4-2.5z" fill="#2E3238" stroke="#121417" strokeWidth="1" />
       <defs><linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F5F6F8" /><stop offset=".5" stopColor="#B8BEC8" /><stop offset="1" stopColor="#E6E8EC" /></linearGradient></defs>
     </svg>
   )

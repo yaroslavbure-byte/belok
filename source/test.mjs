@@ -40,3 +40,14 @@ assert.strictEqual(m(270), 'Перебор — лишний белок мышц�
 const b = L.bodyStatus(day, p, '2026-12-05')
 assert.strictEqual(b.fat, 'Уходит'); assert.strictEqual(b.muscle, 'Держатся')
 console.log('ok')
+const fx = L.focus([{ type: 'bike', date: '2026-12-01' }, { type: 'set', date: '2026-12-01' }, { type: 'bike', date: '2026-11-01' }, { type: 'kcal', date: '2026-12-02' }], '2026-12-05')
+assert.deepStrictEqual(fx, { days: 1, lvl: 1, progress: 0.25 })
+// a new trainee riding every other day is not 'overloaded' in the first weeks
+const fresh = []
+for (let i = 0; i < 20; i += 2) { const d = new Date('2026-12-05T12:00:00'); d.setDate(d.getDate() - i); fresh.push({ ...ride, date: L.todayKey(d) }) }
+assert.strictEqual(L.form(fresh, 'bike', 87, '2026-12-05').over, false)
+assert.strictEqual(L.form(many, 'bike', 87, '2026-11-23').over, false)
+// sudden spike after a steady base is flagged
+const spike = [...many]; for (let i = 17; i <= 23; i++) spike.push({ ...ride, minutes: 180, date: `2026-11-${i}` })
+assert.strictEqual(L.form(spike, 'bike', 87, '2026-11-23').over, true)
+console.log('focus ok')

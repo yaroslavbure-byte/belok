@@ -71,15 +71,17 @@ export function form(entries, type, bodyWeight, today = todayKey()) {
   for (const e of entries) if (e.type === type)
     loads[e.date] = (loads[e.date] || 0) + (type === 'bike' ? rideLoad(e) : setLoad(e, bodyWeight))
   const dates = Object.keys(loads).sort()
-  let ctl = 0, atl = 0
+  let ctl = 0, atl = 0, n = 0
   if (dates.length) for (let d = dayOf(dates[0]); todayKey(d) <= today; d.setDate(d.getDate() + 1)) {
     const l = loads[todayKey(d)] || 0
     ctl += (l - ctl) / 42
     atl += (l - atl) / 7
+    n++
   }
   const todayLoad = loads[today] || 0
   const target = Math.max(MIN_TARGET[type], ctl * 2)
-  return { ctl, atl, todayLoad, target, over: ctl > 5 && atl / ctl > 1.5, ...level(ctl, LEVELS[type]) }
+  return { ctl, atl, todayLoad, target, over: n >= 14 && ctl > 5 && (atl / (1 - (6 / 7) ** n)) / (ctl / (1 - (41 / 42) ** n)) > 1.5, // bias-corrected acute:chronic ratio
+    ...level(ctl, LEVELS[type]) }
 }
 
 export function level(v, steps) {
@@ -127,4 +129,11 @@ export function bodyStatus(entries, p, today = todayKey()) {
     kgWeek: (def * 7) / 7700,
     days: days.length,
   }
+}
+
+// regularity: training days in the last 28 days (guidelines: ≥3 sessions a week)
+export function focus(entries, today = todayKey()) {
+  const from = dayOf(today); from.setDate(from.getDate() - 27)
+  const days = new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= todayKey(from) && e.date <= today).map(e => e.date))
+  return { days: days.size, ...level(days.size, [0, 4, 8, 12]) }
 }

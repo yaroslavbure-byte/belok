@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Figure from './Figure.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
+import avatarImg from './avatar.webp'
 
 function usePersist(key, init) {
   const [v, setV] = useState(() => {
@@ -411,29 +412,64 @@ function Food({ p, today, add, remove }) {
 }
 
 /* ---------- Фитнес ---------- */
-function Fitness({ entries, p, today, add, remove }) {
+function Fitness({ entries, p }) {
   const s = L.form(entries, 'set', p.weight), c = L.form(entries, 'bike', p.weight)
+  const fo = L.focus(entries)
   const body = L.bodyStatus(entries, p)
   const active = s.todayLoad + c.todayLoad > 0 || s.atl + c.atl > 3
   return (
-    <>
-      <div className="card fit-top">
-        <div><b>{active ? 'В форме' : 'Пора двигаться'}</b><span>{active ? 'Нагрузка идёт, тело отвечает' : 'Неделя без нагрузки — форма тает'}</span></div>
-        <span className={'pulse' + (active ? ' on' : '')} />
+    <div className="fx">
+      <div className="fx-head">
+        <div><b>Ты</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
+        <img src={avatarImg} alt="" />
       </div>
-      <FitBlock title="Силовая" f={s} c1="#FF8A3D" c2="#FF4D8D" icon={<IconDumbbell />} />
-      <FitBlock title="Кардио" f={c} c1="#38BDF8" c2="#3B82F6" icon={<IconWave />} />
-      <div className="card fit-body">
-        <div className="fb-title">Тело и питание</div>
+      <div className="fx-sec">Фитнес</div>
+      <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
+        plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} highlight />
+      <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
+        plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} />
+      <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
+        note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели`} />
+      <div className="fx-sec">Тело и питание</div>
+      <div className="fx-card fx-body">
         {body ? <>
           <div className="fb-row"><span>Мышцы</span><b className={body.muscle === 'Под риском' ? 'bad' : 'good'}>{body.muscle}</b></div>
           <div className="fb-row"><span>Жир</span><b className={body.fat === 'Уходит' ? 'good' : body.fat === 'Стоит' ? '' : 'bad'}>{body.fat}</b></div>
           <div className="fb-row"><span>Баланс калорий</span><b>{Math.abs(body.kgWeek) < 0.05 ? 'Вес держится' : `${body.kgWeek > 0 ? '−' : '+'}${fmt1(Math.abs(body.kgWeek))} кг в неделю`}</b></div>
-          <div className="mini dark">по последним {body.days} дн. с едой</div>
-        </> : <div className="mini dark">Запиши еду пару дней — здесь появится картина.</div>}
+          <div className="fx-note">по последним {body.days} дн. с едой</div>
+        </> : <div className="fx-note">Запиши еду пару дней — здесь появится картина.</div>}
       </div>
-      <div className="how">Уровень — твоя форма за последние 6 недель (модель нагрузки Банистера). Тренируешься регулярно — растёт. Пропускаешь — медленно падает. Один заезд даёт немного, решает регулярность.</div>
-    </>
+      <div className="how">Уровни — твоя форма за последние 6 недель (модель нагрузки Банистера), фокус — сколько дней ты тренировался за 4 недели. Пропускаешь — медленно падает.</div>
+    </div>
+  )
+}
+
+function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, highlight }) {
+  const R = 30, C = 2 * Math.PI * R, id = 'fx' + title.length
+  const ang = (-90 + 360 * progress) * Math.PI / 180
+  const done = f && f.todayLoad >= f.target
+  return (
+    <div className={'fx-card' + (highlight ? ' hl' : '')}>
+      <div className="fx-row">
+        <div><b style={{ color: titleColor }}>{title}</b><span>Уровень {lvl}/4</span></div>
+        <div className="fx-ring">
+          <svg viewBox="0 0 80 80" width="80" height="80">
+            <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient></defs>
+            <circle cx="40" cy="40" r={R} fill="none" stroke="#35303B" strokeWidth="7" />
+            <circle className="ring-fill" cx="40" cy="40" r={R} fill="none" stroke={`url(#${id})`} strokeWidth="7" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - progress)} transform="rotate(-90 40 40)" style={{ '--c': C }} />
+            {progress > 0 && progress < 1 && <circle cx={40 + R * Math.cos(ang)} cy={40 + R * Math.sin(ang)} r="2.6" fill="#fff" className="ring-dot" />}
+          </svg>
+          <span style={{ color: c1 }}>{icon}</span>
+        </div>
+      </div>
+      {f && <div className="fx-plate" style={{ background: plate }}>
+        {f.over ? <><div><b>Много нагрузки</b><span>Дай телу день отдыха</span></div><IconPause /></>
+          : done ? <><div><b>Тренировка выполнена</b><span>Отдыхай и восстанавливайся</span></div><IconClock /></>
+            : <><div className="grow"><b>Окно тренировки</b><div className="fx-bar"><i style={{ width: Math.min(100, (f.todayLoad / f.target) * 100) + '%', background: fill }} /></div></div><IconTimer /></>}
+      </div>}
+      {note && <div className="fx-note">{note}</div>}
+    </div>
   )
 }
 
@@ -589,36 +625,6 @@ function CreatineArt() {
       <text x="20" y="25" fill="#fff" fontSize="7" fontWeight="800" fontFamily="system-ui">5 г</text>
       <defs><linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#D7DADF" /><stop offset=".5" stopColor="#FFFFFF" /><stop offset="1" stopColor="#B9BEC5" /></linearGradient></defs>
     </svg>
-  )
-}
-
-function FitBlock({ title, f, c1, c2, icon }) {
-  const R = 25, C = 2 * Math.PI * R, id = 'fg' + title.length
-  const done = f.todayLoad >= f.target
-  return (
-    <div className="card fit">
-      <div className="fit-row">
-        <div><b>{title}</b><span>Уровень {f.lvl}/4</span></div>
-        <div className="mini-ring">
-          <svg viewBox="0 0 64 64" width="64" height="64">
-            <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient></defs>
-            <circle cx="32" cy="32" r={R} fill="none" stroke="#F4ECEF" strokeWidth="6" />
-            <circle className="ring-fill" cx="32" cy="32" r={R} fill="none" stroke={`url(#${id})`} strokeWidth="6" strokeLinecap="round"
-              strokeDasharray={C} strokeDashoffset={C * (1 - f.progress)} transform="rotate(-90 32 32)" style={{ '--c': C }} />
-          </svg>
-          <span style={{ color: c2 }}>{icon}</span>
-        </div>
-      </div>
-      <div className="fit-sub">
-        {f.over ? <><div><b>Много нагрузки</b><span>Дай телу день отдыха.</span></div><IconPause /></>
-          : done ? <><div><b>Тренировка выполнена</b><span>Отдыхай и восстанавливайся.</span></div><IconCheck /></>
-            : <><div className="grow"><b>Окно тренировки</b>
-              <div className="win"><i style={{ width: (f.todayLoad / f.target) * 100 + '%', background: `linear-gradient(90deg, ${c1}, ${c2})` }} /></div></div><IconTimer /></>}
-      </div>
-      <div className="fit-meta">
-        {f.lvl === 4 ? 'Максимальный уровень' : `${Math.round(f.progress * 100)}% до уровня ${f.lvl + 1}`} · форма {fmt1(f.ctl)}
-      </div>
-    </div>
   )
 }
 
@@ -964,3 +970,7 @@ const IconWave = () => <I><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-1" />
 const IconPause = () => <span className="fs-ic"><I><path d="M9 6v12M15 6v12" /></I></span>
 const IconCheck = () => <span className="fs-ic ok"><I><path d="M5 12.5l4.5 4.5L19 7.5" /></I></span>
 const IconTimer = () => <span className="fs-ic"><I><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9" /></I></span>
+const IconHeart = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" /></svg>
+const IconBoltFill = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M13.5 2.5L5 13.5h6l-1.5 8L18 10.5h-6z" /></svg>
+const IconEye = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>
+const IconClock = () => <span className="fs-ic"><I><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></I></span>

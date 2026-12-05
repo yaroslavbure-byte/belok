@@ -121,18 +121,15 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .hero > * { position: relative; }
 
 /* --- бегущий человечек --- */
-.runner { position: relative; height: 58px; margin-top: 10px; color: #2B1B3A; }
+.runner { position: relative; height: 66px; margin-top: 10px; color: #2B1B3A; }
 .runner .track { position: absolute; left: 0; right: 26px; bottom: 4px; height: 8px; border-radius: 8px; background: #F4ECEF; overflow: hidden; }
 .runner .track i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #FF8A3D, #FF4D8D); transition: width 1s cubic-bezier(.2, .8, .2, 1); }
 .runner .flag { position: absolute; right: -2px; bottom: 0; }
 .runner .cloth { transform-origin: 6px 16px; animation: wave 1.6s ease-in-out infinite; }
 @keyframes wave { 50% { transform: skewY(-6deg) scaleX(.92); } }
-.runner .mover { position: absolute; bottom: 10px; transition: left 1s cubic-bezier(.2, .8, .2, 1); }
-.runner .fa { animation: legs .4s steps(1) infinite; } .runner .fb { animation: legs .4s steps(1) infinite reverse; opacity: 0; }
-.runner .mover svg { animation: stride .2s ease-in-out infinite alternate; }
-@keyframes stride { to { transform: translateY(-2px); } }
-@keyframes legs { 0% { opacity: 1; } 50% { opacity: 0; } }
-.runner.done .mover svg { animation: jump .7s ease-in-out infinite; }
+.runner .mover { position: absolute; bottom: 6px; transition: left 1s cubic-bezier(.2, .8, .2, 1); }
+.runner-img { display: block; width: 50px; height: 59px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.15)); }
+.runner.done .runner-img { animation: jump .7s ease-in-out infinite; }
 @keyframes jump { 50% { transform: translateY(-6px); } }
 .runner.light { color: #fff; } .runner.light .track { background: rgba(255, 255, 255, .3); } .runner.light .track i { background: #fff; }
 .runner.done:not(.light) .track i { background: linear-gradient(90deg, #4ADE80, #10B981); }

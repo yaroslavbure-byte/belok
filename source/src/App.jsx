@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Figure from './Figure.jsx'
 import * as L from './logic.js'
+import runnerImg from './runner.webp'
 
 function usePersist(key, init) {
   const [v, setV] = useState(() => {
@@ -790,13 +791,8 @@ function Runner({ progress, light }) {
         <circle cx="4.75" cy="3.5" r="3" fill="#FFC53D" />
         <g className="cloth"><path d="M6.5 6h22q-3 5 0 10t0 10h-22z" fill="url(#chk)" stroke="#FF4D8D" strokeWidth="1.6" strokeLinejoin="round" /></g>
       </svg>
-      <div className="mover" style={{ left: `calc((100% - 66px) * ${pct})` }}>
-        <svg viewBox="0 0 40 46" width="38" height="44" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round">
-          {done ? <g><circle cx="20" cy="7" r="5.5" fill="currentColor" stroke="none" /><path d="M14 4.5h12" stroke="#FF8A3D" strokeWidth="2.6" /><path d="M20 14v15M20 17l-7-6-1-6M20 17l7-6 1-6M20 29l-5 7-1 8M20 29l5 7 1 8" /></g> : <>
-            <g className="fa"><circle cx="22" cy="10" r="4.8" fill="currentColor" stroke="none" /><path d="M17.6 8h8.8" stroke="#FF8A3D" strokeWidth="2.4" /><path d="M20.5 15L19 28M20.5 16l-7.5 2-1 8.5M20.5 16l4.5 6.5 3.5-7.5M19 28l10.5 2.5-4.5 10M19 28l-5 9-6.5 7.5" /></g>
-            <g className="fb"><circle cx="22" cy="10" r="4.8" fill="currentColor" stroke="none" /><path d="M17.6 8h8.8" stroke="#FF8A3D" strokeWidth="2.4" /><path d="M20.5 15L19 28M20.5 16l-5.5 5.5-2 7M20.5 16l4.5 4 4-6.5M19 28l4 8-2 9M19 28l-6 6-5-3" /></g>
-          </>}
-        </svg>
+      <div className="mover" style={{ left: `calc((100% - 74px) * ${pct})` }}>
+        <img src={runnerImg} alt="" className="runner-img" />
       </div>
     </div>
   )

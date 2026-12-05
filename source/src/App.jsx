@@ -440,11 +440,9 @@ function Fitness({ entries, p }) {
           <div className="fb-row"><span>Мышцы</span><b className={body.muscle === 'Под риском' ? 'bad' : 'good'}>{body.muscle}</b></div>
           <div className="fb-row"><span>Жир</span><b className={body.fat === 'Уходит' ? 'good' : body.fat === 'Стоит' ? '' : 'bad'}>{body.fat}</b></div>
           <div className="fb-row"><span>Баланс калорий</span><b>{Math.abs(body.kgWeek) < 0.05 ? 'Вес держится' : `${body.kgWeek > 0 ? '−' : '+'}${fmt1(Math.abs(body.kgWeek))} кг в неделю`}</b></div>
-          <div className="fx-note">по последним {body.days} дн. с едой</div>
         </> : <div className="fx-note">Запиши еду пару дней — здесь появится картина.</div>}
       </div>
       {detail && <FxDetail kind={detail} entries={entries} p={p} onClose={() => setDetail(null)} />}
-      <div className="how">Уровни — твоя форма за последние 6 недель (модель нагрузки Банистера), фокус — сколько дней ты тренировался за 4 недели. Пропускаешь — медленно падает.</div>
     </div>
   )
 }
@@ -474,7 +472,6 @@ function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f
             : <><div className="grow"><b>Окно тренировки</b><div className="fx-bar"><i style={{ width: Math.min(100, (f.todayLoad / f.target) * 100) + '%', background: fill }} /></div></div><IconTimer /></>}
       </div>}
       {note && <div className="fx-note">{note}</div>}
-      <span className="fx-more">что повлияло ›</span>
     </button>
   )
 }

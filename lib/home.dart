@@ -47,6 +47,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
 
   Product? cur; // выбранный продукт
   bool manual = false; // ввод с упаковки: белок/100 г редактируется
+  bool direct = false; // «просто белок»: вводят сразу граммы белка
   String? pendingBarcode; // штрихкод, к которому привяжется ручной ввод
   String grams = '', p100 = '', kcal100 = '';
   int field = 0; // куда пишет клавиатура: 0 граммы, 1 белок/100, 2 ккал/100
@@ -108,12 +109,12 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
   // ---------- вычисления ----------
 
   double? get _g => parseNum(grams);
-  double? get _p => manual ? parseNum(p100) : cur?.p100;
-  double? get _k => manual ? parseNum(kcal100) : cur?.kcal100;
+  double? get _p => direct ? 100 : (manual ? parseNum(p100) : cur?.p100);
+  double? get _k => direct ? null : (manual ? parseNum(kcal100) : cur?.kcal100);
   double get portion => (_g != null && _p != null) ? portionProtein(_g!, _p!) : 0;
   double get todayProtein => today.fold(0.0, (a, e) => a + e.protein);
   double get todayKcal => today.fold(0.0, (a, e) => a + (e.kcal ?? 0));
-  bool get canRecord => (_g ?? 0) > 0 && _p != null && (manual || cur != null);
+  bool get canRecord => (_g ?? 0) > 0 && _p != null && (direct || manual || cur != null);
   double? get remaining => profile == null ? null : profile!.proteinGoal - todayProtein;
   bool get done => remaining != null && remaining! <= 0;
 
@@ -164,6 +165,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
       });
 
   void select(Product p, {double? lastGrams}) => setState(() {
+        direct = false;
         editingId = null;
         pendingBarcode = null;
         cur = p;
@@ -189,12 +191,22 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
     fresh = true;
   }
 
+  void startDirect() => setState(() {
+        clearFields();
+        direct = true;
+        field = 0;
+      });
+
   void startManual({Product? base, String? barcode}) => setState(() {
+        direct = false;
         cur = base;
         _toManual(base, barcode: barcode);
       });
 
-  void clear() => setState(() {
+  void clear() => setState(clearFields);
+
+  void clearFields() {
+        direct = false;
         cur = null;
         manual = false;
         pendingBarcode = null;
@@ -203,12 +215,13 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
         nameCtl.clear();
         field = 0;
         fresh = false;
-      });
+  }
 
   Future<void> record() async {
     if (!canRecord) return;
     final g = _g!, p = _p!;
     var prod = cur;
+    if (direct) prod = const Product(key: 'direct', name: 'Белок (без продукта)', p100: 100);
     if (manual) {
       final typed = nameCtl.text.trim();
       final name = typed.isNotEmpty ? typed : (cur?.name ?? (pendingBarcode != null ? 'Товар $pendingBarcode' : 'С упаковки'));
@@ -221,7 +234,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
       return;
     }
     final id = s.addEntry(prod!, g);
-    s.touchRecent(prod, g);
+    if (!direct) s.touchRecent(prod, g);
     HapticFeedback.lightImpact();
     clear();
     _reload();
@@ -288,6 +301,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
   void _editEntry(Entry e) => setState(() {
         cur = Product(key: e.pkey, name: e.name, p100: e.p100, kcal100: e.kcal100);
         manual = false;
+        direct = false;
         pendingBarcode = null;
         grams = fmt1(e.grams);
         field = 0;
@@ -299,6 +313,47 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(store: s)));
     if (mounted) _reload();
   }
+
+  void _chooseManual() => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: Colors.white,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _choice(ctx, Icons.bolt_rounded, 'Просто белок', 'Знаю, сколько граммов белка съел — например, 30', pastels[1], pastelInk[1], startDirect),
+              const SizedBox(height: 10),
+              _choice(ctx, Icons.inventory_2_rounded, 'С упаковки', 'Белок на 100 г + граммы, запомню продукт', pastels[2], pastelInk[2], () => startManual()),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _choice(BuildContext ctx, IconData icon, String title, String sub, Color bg, Color fg, VoidCallback go) => Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.pop(ctx);
+            go();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              Icon(icon, color: fg, size: 32),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: fg)),
+                  Text(sub, style: TextStyle(color: fg.withValues(alpha: 0.8))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
 
   Future<void> _checkUpdates() async {
     await Updater.check();
@@ -516,6 +571,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  /// Челлендж дня: сколько белка уже съедено, человечек бежит к флажку, взял норму — зелёная галочка.
   Widget _hero() {
     final k = _k;
     final portionKcal = (_g != null && k != null) ? (_g! * k / 100).round() : null;
@@ -527,7 +583,6 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
     );
     final rem = remaining;
     final goal = profile?.proteinGoal;
-    final frac = goal == null || goal <= 0 ? 0.0 : (todayProtein / goal).clamp(0.0, 1.0);
     const white70 = Color(0xB3FFFFFF);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 700),
@@ -541,12 +596,13 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('съедено белка сегодня', style: TextStyle(color: white70, fontSize: 14, fontWeight: FontWeight.w600)),
           Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
             Text(
-              fmt1(portion),
+              fmt1(todayProtein),
               style: const TextStyle(
-                fontSize: 96,
-                height: 1.0,
+                fontSize: 88,
+                height: 1.05,
                 fontWeight: FontWeight.w900,
                 color: Colors.white,
                 letterSpacing: -3,
@@ -554,40 +610,84 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(width: 6),
-            const Text('г', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: white70)),
+            Text(goal == null ? 'г' : '/ ${goal.round()} г',
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: white70)),
           ]),
-          const Text('белка в порции', style: TextStyle(color: white70, fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: rem == null ? _openSettings : _openToday,
-            child: Text(
-              rem == null ? 'Укажи вес — посчитаю норму' : (rem > 0 ? 'ещё ${rem.ceil()} г белка' : 'норма белка закрыта 🎉'),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white),
-            ),
-          ),
-          if (goal != null) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: 240,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: frac,
-                  minHeight: 8,
-                  color: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: 0.28),
-                ),
-              ),
-            ),
-          ],
+          const SizedBox(height: 6),
+          if (goal == null)
+            GestureDetector(
+              onTap: _openSettings,
+              child: const Text('Укажи вес — поставлю цель', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+            )
+          else if (done)
+            _goalDone()
+          else
+            _track(todayProtein / goal, (todayProtein + portion) / goal),
           const SizedBox(height: 8),
-          Text('порция ${portionKcal ?? '—'} ккал · сегодня ${todayKcal.round()} ккал',
-              style: const TextStyle(color: white70, fontSize: 12)),
+          Text(
+            rem == null
+                ? ''
+                : rem > 0
+                    ? (portion > 0 ? '+${fmt1(portion)} г в порции · останется ${fmt1((rem - portion).clamp(0, 9999).toDouble())} г' : 'ещё ${rem.ceil()} г до цели')
+                    : (portion > 0 ? '+${fmt1(portion)} г в порции' : 'Цель на сегодня взята!'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+          ),
+          const SizedBox(height: 6),
+          Text('порция ${portionKcal ?? '—'} ккал · сегодня ${todayKcal.round()} ккал', style: const TextStyle(color: white70, fontSize: 12)),
           if (verdict != null) Text(verdict, style: const TextStyle(color: white70, fontSize: 12)),
         ]),
       ),
     );
   }
+
+  /// Дорожка: заливка — съеденное, светлая полоса — эта порция, человечек на текущем месте, флажок — цель.
+  Widget _track(double now, double withPortion) {
+    const w = 270.0, h = 52.0, runner = 34.0;
+    final a = now.clamp(0.0, 1.0), b = withPortion.clamp(0.0, 1.0);
+    return SizedBox(
+      width: w + 36,
+      height: h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 0, top: h - 14, width: w, height: 10, child: _bar(1, Colors.white.withValues(alpha: 0.28))),
+        Positioned(left: 0, top: h - 14, width: w, height: 10, child: _bar(b, Colors.white.withValues(alpha: 0.5))),
+        Positioned(left: 0, top: h - 14, width: w, height: 10, child: _bar(a, Colors.white)),
+        Positioned(left: w + 2, top: 2, child: const Icon(Icons.sports_score_rounded, color: Colors.white, size: 34)),
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutBack,
+          left: (w * a - runner / 2).clamp(-6.0, w - runner / 2),
+          top: 0,
+          child: const Icon(Icons.directions_run_rounded, color: Colors.white, size: runner),
+        ),
+      ]),
+    );
+  }
+
+  Widget _bar(double frac, Color c) => Align(
+        alignment: Alignment.centerLeft,
+        child: AnimatedFractionallySizedBox(
+          duration: const Duration(milliseconds: 600),
+          widthFactor: frac,
+          child: Container(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(5))),
+        ),
+      );
+
+  Widget _goalDone() => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.4, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.elasticOut,
+        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
+          ),
+          child: const Icon(Icons.check_rounded, color: doneAccent, size: 46, semanticLabel: 'Цель взята'),
+        ),
+      );
 
   Widget _recentRow() => SizedBox(
         height: 52,
@@ -628,7 +728,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
         const SizedBox(width: 12),
         const Text('Ищу товар…', style: TextStyle(color: muted)),
       ]));
-    } else if (cur == null && !manual) {
+    } else if (cur == null && !manual && !direct) {
       main = _pill(
         onTap: openSearch,
         child: Row(children: [
@@ -638,12 +738,14 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
         ]),
       );
     } else {
-      final title = manual ? (cur?.name ?? 'С упаковки') : cur!.name;
-      final sub = manual
+      final title = direct ? 'Просто белок' : (manual ? (cur?.name ?? 'С упаковки') : cur!.name);
+      final sub = direct
+          ? 'без продукта — вводи сразу граммы белка'
+          : manual
           ? (pendingBarcode != null ? 'штрихкод $pendingBarcode — запомню' : 'сохраню в «мои продукты»')
           : '${fmt1(cur!.p100!)} г белка / 100 г${cur!.brand != null ? ' · ${cur!.brand}' : ''}';
       main = _pill(
-        onTap: editingId == null ? openSearch : null,
+        onTap: editingId == null && !direct ? openSearch : null,
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -651,7 +753,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
-          if (!manual && editingId == null)
+          if (!manual && !direct && editingId == null)
             TextButton(
               onPressed: () {
                 startManual(base: cur, barcode: cur?.barcode);
@@ -668,9 +770,9 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
       height: 56,
       child: Row(children: [
         Expanded(child: main),
-        if (cur == null && !manual) ...[
+        if (cur == null && !manual && !direct) ...[
           const SizedBox(width: 8),
-          _roundBtn(Icons.edit_note_rounded, 'С упаковки', () => startManual(), const [Color(0xFFB9A6FF), Color(0xFF7C5CFF)]),
+          _roundBtn(Icons.edit_note_rounded, 'Ввести вручную', _chooseManual, const [Color(0xFFB9A6FF), Color(0xFF7C5CFF)]),
         ],
         if (scannerSupported) ...[
           const SizedBox(width: 8),
@@ -772,8 +874,8 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
           ),
         );
     return Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      chip('+50', 2, () => _addGrams(50)),
-      chip('+100', 3, () => _addGrams(100)),
+      chip(direct ? '+10' : '+50', 2, () => _addGrams(direct ? 10 : 50)),
+      chip(direct ? '+25' : '+100', 3, () => _addGrams(direct ? 25 : 100)),
     ]);
   }
 
@@ -782,7 +884,7 @@ class HomeState extends State<HomePage> with WidgetsBindingObserver {
     return SizedBox(
       height: 66,
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: _numField('Граммы', grams, 0, accent, size: 36)),
+        Expanded(child: _numField(direct ? 'Сколько белка съел, г' : 'Граммы', grams, 0, accent, size: 36)),
         const SizedBox(width: 8),
         _quick(),
         if (pack != null) ...[

@@ -156,6 +156,9 @@ try {
   Copy-Item "$dbDir\db_date.txt" "$b\assets\db_date.txt" -Force
   Set-Location $b
   $now = Get-Date; $bn = [int]($now.ToString('yyMMdd')) * 100 + [int][math]::Floor(($now.Hour * 60 + $now.Minute) / 15)  # grows every 15 min
+  $lastFile = "$Root\last_build.txt"
+  if (Test-Path $lastFile) { $last = [int](Get-Content $lastFile); if ($bn -le $last) { $bn = $last + 1 } }  # never reuse a number
+  Set-Content $lastFile $bn -Encoding ASCII
   Set-Content (Join-Path $Out 'build.txt') $bn -Encoding ASCII
   $ver = @("--build-number=$bn", "--dart-define=BUILD=$bn")
 

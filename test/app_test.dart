@@ -51,7 +51,7 @@ void main() {
     final s = Store(sqlite3.openInMemory());
     s.setKv('weight', '75'); // держать: 1,6 × 75 = 120 г
     await tester.pumpWidget(MaterialApp(home: HomePage(store: s)));
-    expect(find.text('ещё 120 г белка'), findsOneWidget);
+    expect(find.text('ещё 120 г до цели'), findsOneWidget);
 
     Future<void> keys(String seq) async {
       for (final ch in seq.split('')) {
@@ -61,23 +61,26 @@ void main() {
     }
 
     // ручной ввод с упаковки
-    await tester.tap(find.byTooltip('С упаковки'));
-    await tester.pump();
+    await tester.tap(find.byTooltip('Ввести вручную'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('С упаковки'));
+    await tester.pumpAndSettle();
     await keys('13'); // фокус сразу на «белок на 100 г»
     await tester.tap(find.text('Граммы'));
     await tester.pump();
     await keys('120');
-    expect(find.text('15,6'), findsOneWidget); // живьём, до записи
+    expect(find.textContaining('+15,6 г в порции'), findsOneWidget); // живьём, до записи
 
     await tester.tap(find.text('Записать 15,6 г'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('ещё 105 г белка'), findsOneWidget); // 120 − 15,6
+    expect(find.text('ещё 105 г до цели'), findsOneWidget); // 120 − 15,6
+    expect(find.text('15,6'), findsOneWidget); // крупно: съедено сегодня
     expect(find.text('Отменить'), findsOneWidget); // отмена на 5 секунд
 
     // повтор той же еды: плитка, прошлые граммы, белок не спрашиваем
     await tester.tap(find.text('С упаковки'));
     await tester.pump();
-    expect(find.text('15,6'), findsOneWidget);
+    expect(find.textContaining('+15,6 г в порции'), findsOneWidget);
     expect(find.text('Белок на 100 г'), findsNothing);
 
     // неизвестный штрихкод: спрашиваем белок один раз
@@ -96,6 +99,15 @@ void main() {
     await tester.pump();
     expect(find.text('Белок на 100 г'), findsNothing);
     expect(st.cur!.p100, 20);
+
+    // «просто белок»: 30 г сразу в счёт дня
+    st.clear();
+    st.startDirect();
+    await tester.pump();
+    await keys('30');
+    await tester.tap(find.text('Записать 30 г'));
+    await tester.pump();
+    expect(find.text('65,6'), findsOneWidget); // 15,6 + 20 + 30
 
     await tester.pumpWidget(const SizedBox()); // гасим таймер смены суток
   });

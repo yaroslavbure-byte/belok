@@ -377,8 +377,43 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .fit-sub { background: #221E27; }
 .app.dark .supp.on small { color: rgba(255, 255, 255, .9); }
 
-/* --- нарисованные кадры пользователя: плавный переход низ ↔ верх --- */
-.img-fig { position: relative; }
-.img-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.img-fig .img-top { animation: press 2.6s ease-in-out infinite; }
-@keyframes press { 0%, 18% { opacity: 0; } 42%, 64% { opacity: 1; } 88%, 100% { opacity: 0; } }
+/* --- нарисованный персонаж пользователя: руки сгибаются, гантели опускаются и поднимаются --- */
+.img-fig { display: flex; align-items: center; justify-content: center; }
+.lp { position: relative; width: 100%; }
+.lp img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lp-arm { transform-origin: 50% var(--sh); animation: lp-fold 2.4s ease-in-out infinite; }
+.lp-bell { animation: lp-drop 2.4s ease-in-out infinite; }
+@keyframes lp-fold { 0%, 12% { transform: scaleY(1); } 50%, 58% { transform: scaleY(.3); } 100% { transform: scaleY(1); } }
+@keyframes lp-drop { 0%, 12% { transform: translateY(0); } 50%, 58% { transform: translateY(var(--drop)); } 100% { transform: translateY(0); } }
+
+/* --- тёмный стиль: та же эстетика, что у «Фитнеса» — тёмные плашки, пастельные акценты вместо яркого оранжевого --- */
+.app.dark .hero { background: #19161D; box-shadow: none; transition: background .55s; }
+.app.dark .hero .word { color: #F2B8D6; }
+.app.dark .hero .mini { color: #A79FB0; opacity: 1; }
+.app.dark .hero::before { background: linear-gradient(135deg, #0F2E22, #133D2B); }
+.app.dark .hero.green .word { color: #4ADE80; }
+.app.dark .hero.green { box-shadow: none; }
+.app.dark .runner.light .track { background: #2A2530; } .app.dark .runner.light .track i { background: #F2B8D6; }
+.app.dark .hero.green .runner.light .track i { background: #4ADE80; }
+.app.dark .seg button.on, .app.dark .sex button.on, .app.dark .prot button.on, .app.dark .theme-pick button.on,
+.app.dark .cal-day.sel, .app.dark .main-btn { background: #F2B8D6; color: #17141B; box-shadow: none; }
+.app.dark .prot button.on small, .app.dark .prot button.on span { color: #3B2A35; }
+.app.dark .dots button.on { background: #F2B8D6; }
+.app.dark .cal-day.sel .cal-dots i { background: #17141B; }
+.app.dark .main-btn:disabled { opacity: .35; }
+.app.dark .pill.sel.orange { background: #221E27; color: #F2B8D6; }
+.app.dark .round-btn.orange { background: #2A2530; color: #F2B8D6; box-shadow: none; }
+.app.dark .pill.sel.blue { background: #1E3A5F; } .app.dark .pill.sel.sky { background: #164E63; } .app.dark .pill.sel.green { background: #14532D; }
+.app.dark .choice.blue { background: #16202D; box-shadow: none; color: #93C5FD; }
+.app.dark .choice.green { background: #13241C; box-shadow: none; color: #86EFAC; }
+.app.dark .supp.on { background: #10291E; box-shadow: inset 0 0 0 1.5px #4ADE80; color: #4ADE80; }
+.app.dark .supp.on .supp-check { background: #4ADE80; color: #10291E; }
+.app.dark .supp.on small { color: #86EFAC; }
+.app.dark .prot-goal { background: #10291E; color: #4ADE80; }
+.app.dark .sum .big-sum { background: #221E27; } .app.dark .sum .big-sum b { color: #F2B8D6; }
+.app.dark .dot.orange { background: #3A2430; color: #F2B8D6; } .app.dark .dot.blue { background: #1E2A3D; color: #93C5FD; }
+.app.dark .link-btn { color: #C9B0FF; }
+.app.dark .runner:not(.light) .track i { background: #F2B8D6; }
+.app.dark .runner.done:not(.light) .track i { background: #4ADE80; }
+.app.dark .choice.blue { background: #1D2B40; } .app.dark .choice.green { background: #18301F; }
+.app.dark .choice-art { filter: drop-shadow(0 0 12px rgba(255, 255, 255, .12)); }

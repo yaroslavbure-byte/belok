@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import bench1 from './bench1.webp'
-import bench2 from './bench2.webp'
+import bpBase from './bp_base.webp'
+import bpArm from './bp_arm.webp'
+import bpBell from './bp_bell.webp'
 
-// the user's own drawn frames: [bottom, top] of the movement
-const IMG_POSES = { dbBench: [bench1, bench2] }
+// the user's own drawing split into layers: arms fold toward the shoulder while the dumbbells follow the hands
+const LAYER_POSES = { dbBench: { base: bpBase, arm: bpArm, bell: bpBell, shoulder: 46.85, hand: 19.96, ratio: 320 / 288 } }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 
@@ -155,7 +156,7 @@ function MeArm({ hand, back }) {
 }
 function Me({ hand }) {
   return (
-    <g filter="url(#sticker)">
+    <g>
       <path d="M57 70l-1.5 34M63 70l1.5 34" stroke={PANTS} strokeWidth="9" strokeLinecap="round" />
       <path d="M57 72l-1.5 32" stroke={PANTS_D} strokeWidth="2" opacity=".5" />
       <path d="M50 106h11q2 0 2 2v1H49q-1 0-1-1.4 0-1.6 2-1.6zM60 106h11q3 0 3 2v1H60z" fill="#F4F5F7" stroke="#D5D9DE" strokeWidth=".8" />
@@ -179,10 +180,14 @@ function Me({ hand }) {
 const ME_POSES = { curl: [[63, 73], [70, 45]] }
 
 export default function Figure({ pose, size = 120 }) {
-  if (IMG_POSES[pose]) return (
+  const lp = LAYER_POSES[pose]
+  if (lp) return (
     <div className="img-fig" style={{ width: size, height: size }} aria-hidden="true">
-      <img src={IMG_POSES[pose][0]} alt="" />
-      <img src={IMG_POSES[pose][1]} alt="" className="img-top" />
+      <div className="lp" style={{ aspectRatio: lp.ratio, '--sh': lp.shoulder + '%', '--drop': (lp.shoulder - lp.hand) * 0.7 + '%' }}>
+        <img src={lp.base} alt="" />
+        <img src={lp.arm} alt="" className="lp-arm" />
+        <img src={lp.bell} alt="" className="lp-bell" />
+      </div>
     </div>
   )
   return <SvgFigure pose={pose} size={size} />

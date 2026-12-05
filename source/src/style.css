@@ -221,7 +221,8 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .sum .big-sum span { color: rgba(255, 255, 255, .9); } .sum .big-sum b { font-size: 30px; }
 
 /* --- перед тренировкой --- */
-.supps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.supps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.supp-card { margin-top: 16px; }
 .supp { position: relative; background: #FFF6F2; border-radius: 22px; padding: 10px 4px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: background .5s, transform .2s, box-shadow .5s; }
 .supp:active { transform: scale(.95); }
 .supp-art { width: 74px; height: 74px; transition: transform .4s cubic-bezier(.2, .8, .2, 1.4); }

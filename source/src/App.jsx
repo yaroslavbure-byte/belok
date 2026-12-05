@@ -152,6 +152,7 @@ function Training(ctx) {
         <button className="choice blue" onClick={() => setView('bike')}><IconBike />Велотренажёр</button>
         <button className="choice green" onClick={() => setView('strength')}><IconDumbbell />Силовая</button>
       </div>
+      <Supplements today={today} add={ctx.add} remove={remove} />
       {blocks.length > 0 && <h2>Сегодня засчитано</h2>}
       <List items={blocks.slice().reverse()} remove={remove} render={e => e.type === 'bike'
         ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()} · ≈{e.kcal} ккал</span></>
@@ -418,7 +419,6 @@ function Fitness({ entries, p, today, add, remove }) {
         <div><b>{active ? 'В форме' : 'Пора двигаться'}</b><span>{active ? 'Нагрузка идёт, тело отвечает' : 'Неделя без нагрузки — форма тает'}</span></div>
         <span className={'pulse' + (active ? ' on' : '')} />
       </div>
-      <Supplements today={today} add={add} remove={remove} />
       <FitBlock title="Силовая" f={s} c1="#FF8A3D" c2="#FF4D8D" icon={<IconDumbbell />} />
       <FitBlock title="Кардио" f={c} c1="#38BDF8" c2="#3B82F6" icon={<IconWave />} />
       <div className="card fit-body">
@@ -438,6 +438,7 @@ function Fitness({ entries, p, today, add, remove }) {
 const SUPPS = [
   { id: 'pre', name: 'Предтрен', sub: '200 мг кофеина · 7 г', Art: PreArt },
   { id: 'energy', name: 'Энергетик', sub: 'банка', Art: EnergyArt },
+  { id: 'creatine', name: 'Креатин', sub: '5 г', Art: CreatineArt },
   { id: 'pills', name: 'Таблетки', sub: 'мои добавки', Art: PillsArt },
 ]
 
@@ -507,15 +508,34 @@ function EnergyArt() {
 function PillsArt() {
   return (
     <svg viewBox="0 0 80 80" className="supp-art">
-      <ellipse cx="40" cy="72" rx="24" ry="4" fill="rgba(43,27,58,.15)" />
-      <rect x="20" y="24" width="32" height="46" rx="8" fill="#FFFFFF" stroke="#E8DCE2" strokeWidth="1.5" />
-      <rect x="18" y="12" width="36" height="14" rx="4" fill="url(#pillg)" />
-      <path d="M22 16v6M27 16v6M32 16v6M37 16v6M42 16v6M47 16v6" stroke="rgba(255,255,255,.45)" strokeWidth="1.5" />
-      <rect x="24" y="36" width="24" height="20" rx="4" fill="#FFF0F3" />
-      <path d="M36 41v10M31 46h10" stroke="#FF4D8D" strokeWidth="3" strokeLinecap="round" />
-      <g transform="rotate(-30 62 62)"><rect x="54" y="58" width="16" height="8" rx="4" fill="#FF8A3D" /><rect x="62" y="58" width="8" height="8" rx="4" fill="#FFD1B0" /><rect x="62" y="58" width="4" height="8" fill="#FFD1B0" /></g>
-      <circle cx="58" cy="44" r="4" fill="#FFF" stroke="#E8DCE2" strokeWidth="1.5" />
-      <defs><linearGradient id="pillg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient></defs>
+      <ellipse cx="40" cy="73" rx="22" ry="4" fill="rgba(43,27,58,.15)" />
+      <rect x="25" y="8" width="30" height="12" rx="4" fill="#F3F4F6" stroke="#D9DDE3" strokeWidth="1.2" />
+      <rect x="27" y="19" width="26" height="5" fill="#E5E7EB" />
+      <rect x="19" y="23" width="42" height="49" rx="11" fill="url(#bot)" stroke="#D9DDE3" strokeWidth="1.2" />
+      <rect x="19" y="31" width="42" height="2.2" fill="#5B6168" />
+      <rect x="29" y="31" width="22" height="2.2" fill="#FF6A2B" />
+      <rect x="27" y="44" width="26" height="6" rx="1" fill="#5B6168" />
+      <rect x="27" y="52" width="26" height="7" rx="1" fill="#FF6A2B" />
+      <rect x="27" y="63" width="14" height="2" rx="1" fill="#FF6A2B" opacity=".6" />
+      <defs><linearGradient id="bot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#E9ECEF" /><stop offset=".35" stopColor="#FFFFFF" /><stop offset="1" stopColor="#E3E6EA" /></linearGradient></defs>
+    </svg>
+  )
+}
+
+function CreatineArt() {
+  return (
+    <svg viewBox="0 0 80 80" className="supp-art">
+      <ellipse cx="40" cy="73" rx="24" ry="4" fill="rgba(43,27,58,.15)" />
+      <path d="M17 10h46l1 6-1 53q0 3-3 3H20q-3 0-3-3l-1-53z" fill="#F0522A" />
+      <rect x="17" y="15" width="46" height="2" fill="#C93A16" opacity=".6" />
+      <rect x="16" y="30" width="48" height="13" fill="#F7F7F8" />
+      <text x="20" y="40" fill="#2B2F35" fontSize="8.5" fontWeight="700" fontFamily="system-ui">Креатин</text>
+      <rect x="16" y="43" width="28" height="8" fill="#B3261E" />
+      <rect x="44" y="43" width="20" height="8" fill="#26343A" />
+      <path d="M17 54h46v15q0 3-3 3H20q-3 0-3-3z" fill="url(#foil)" />
+      <path d="M40 52c12 0 18 6 18 12s-6 8-12 8" stroke="#F0522A" strokeWidth="7" fill="none" />
+      <text x="20" y="25" fill="#fff" fontSize="7" fontWeight="800" fontFamily="system-ui">5 г</text>
+      <defs><linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#D7DADF" /><stop offset=".5" stopColor="#FFFFFF" /><stop offset="1" stopColor="#B9BEC5" /></linearGradient></defs>
     </svg>
   )
 }

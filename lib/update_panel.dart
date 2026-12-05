@@ -53,7 +53,7 @@ class _UpdatePanelState extends State<UpdatePanel> {
     final i = Updater.info.value;
     final dbLine = s.off == null
         ? 'Большой базы нет — работает стартовая и твои продукты.'
-        : 'В базе ${s.offCount()} товаров${s.kv('db_date') != null ? ', от ${s.kv('db_date')}' : ''}.';
+        : 'В базе ${s.offCount()} товаров${s.kv('db_date') != null ? ' (база: ${s.kv('db_date')})' : ''}.';
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('Обновления', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ink)),
       const SizedBox(height: 4),

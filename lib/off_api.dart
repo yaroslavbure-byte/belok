@@ -76,7 +76,7 @@ class DbUpdater {
       File(tmp).renameSync(s.offPath);
       gz.deleteSync();
       s.openOff();
-      s.setKv('db_date', date);
+      s.setKv('db_date', 'встроенная $date'); // полная база из обновлений будет считаться новее
     } catch (_) {
       // сборка без вшитой базы — работаем на стартовой
     }

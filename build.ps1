@@ -134,7 +134,9 @@ try {
     }
     Log "python: $py"
     Stat 'downloading Open Food Facts CSV (~1 GB) and USDA'
-    Remove-Item "$dbDir\off.csv.gz", "$dbDir\usda.zip" -ErrorAction SilentlyContinue
+    if (Test-Path $flag) { Remove-Item "$dbDir\off.csv.gz" -ErrorAction SilentlyContinue }  # fresh export on demand
+    $usdaLocal = Join-Path $Src 'data\usda.zip'
+    if (Test-Path $usdaLocal) { Copy-Item $usdaLocal "$dbDir\usda.zip" -Force }
     Get-File 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz' "$dbDir\off.csv.gz"
     Get-File 'https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip' "$dbDir\usda.zip"
     Stat 'building product database (10-30 min)'
@@ -153,7 +155,7 @@ try {
   Copy-Item "$dbDir\products_light.db.gz" "$b\assets\products.db.gz" -Force
   Copy-Item "$dbDir\db_date.txt" "$b\assets\db_date.txt" -Force
   Set-Location $b
-  $bn = [int](Get-Date -Format 'yyMMddHH')
+  $now = Get-Date; $bn = [int]($now.ToString('yyMMdd')) * 100 + [int][math]::Floor(($now.Hour * 60 + $now.Minute) / 15)  # grows every 15 min
   Set-Content (Join-Path $Out 'build.txt') $bn -Encoding ASCII
   $ver = @("--build-number=$bn", "--dart-define=BUILD=$bn")
 

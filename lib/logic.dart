@@ -133,7 +133,7 @@ const ruSyn = <String, List<String>>{
   'яиц': ['vajcia', 'vajce', 'vejce', 'eier', 'jajka', 'egg'],
   'твор': ['tvaroh', 'twarog', 'quark', 'topfen'],
   'кур': ['kuracie', 'kureci', 'hahnchen', 'huhn', 'kurczak', 'chicken'],
-  'грудк': ['prsia', 'prsa', 'brust', 'piers', 'breast'],
+  'грудк': ['prsia', 'prsn', 'prsa', 'brust', 'piers', 'breast'],
   'молок': ['mlieko', 'mleko', 'milch', 'milk'],
   'молоч': ['mliecn', 'mlecn', 'milch'],
   'протеин': ['protein'],

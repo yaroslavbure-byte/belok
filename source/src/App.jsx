@@ -779,12 +779,20 @@ function Runner({ progress, light }) {
   return (
     <div className={'runner' + (light ? ' light' : '') + (done ? ' done' : '')}>
       <div className="track"><i style={{ width: pct * 100 + '%' }} /></div>
-      <svg className="flag" viewBox="0 0 20 28" width="20" height="28"><path d="M3 27V2" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /><path d="M4 3h13l-3 4.5 3 4.5H4z" fill="currentColor" /></svg>
-      <div className="mover" style={{ left: `calc((100% - 52px) * ${pct})` }}>
-        <svg viewBox="0 0 28 32" width="30" height="34" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          {done ? <g><circle cx="14" cy="5" r="3.3" fill="currentColor" /><path d="M14 9v10M14 11l-5-5-1-4M14 11l5-5 1-4M14 19l-3 6-1 5M14 19l3 6 1 5" /></g> : <>
-            <g className="fa"><circle cx="19" cy="5" r="3.3" fill="currentColor" /><path d="M17 9l-4 10M16 12l5 2 3-4M16 12l2 5 5-1M13 19l6 2v7M13 19l-4 6-5 1" /></g>
-            <g className="fb"><circle cx="19" cy="5" r="3.3" fill="currentColor" /><path d="M17 9l-4 10M16 12l2 5 5-1M16 12l4-1 3-4M13 19l1 6-2 6M13 19l-4 5-3 4" /></g>
+      <svg className="flag" viewBox="0 0 34 40" width="30" height="36">
+        <defs>
+          <pattern id="chk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff" /><rect width="3" height="3" fill="#2B1B3A" /><rect x="3" y="3" width="3" height="3" fill="#2B1B3A" /></pattern>
+          <linearGradient id="pole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient>
+        </defs>
+        <rect x="3" y="4" width="3.5" height="35" rx="1.75" fill="url(#pole)" />
+        <circle cx="4.75" cy="3.5" r="3" fill="#FFC53D" />
+        <g className="cloth"><path d="M6.5 6h22q-3 5 0 10t0 10h-22z" fill="url(#chk)" stroke="#FF4D8D" strokeWidth="1.6" strokeLinejoin="round" /></g>
+      </svg>
+      <div className="mover" style={{ left: `calc((100% - 66px) * ${pct})` }}>
+        <svg viewBox="0 0 40 46" width="38" height="44" fill="none" stroke="currentColor" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round">
+          {done ? <g><circle cx="20" cy="7" r="5.5" fill="currentColor" stroke="none" /><path d="M14 4.5h12" stroke="#FF8A3D" strokeWidth="2.6" /><path d="M20 14v15M20 17l-7-6-1-6M20 17l7-6 1-6M20 29l-5 7-1 8M20 29l5 7 1 8" /></g> : <>
+            <g className="fa"><circle cx="22" cy="10" r="4.8" fill="currentColor" stroke="none" /><path d="M17.6 8h8.8" stroke="#FF8A3D" strokeWidth="2.4" /><path d="M20.5 15L19 28M20.5 16l-7.5 2-1 8.5M20.5 16l4.5 6.5 3.5-7.5M19 28l10.5 2.5-4.5 10M19 28l-5 9-6.5 7.5" /></g>
+            <g className="fb"><circle cx="22" cy="10" r="4.8" fill="currentColor" stroke="none" /><path d="M17.6 8h8.8" stroke="#FF8A3D" strokeWidth="2.4" /><path d="M20.5 15L19 28M20.5 16l-5.5 5.5-2 7M20.5 16l4.5 4 4-6.5M19 28l4 8-2 9M19 28l-6 6-5-3" /></g>
           </>}
         </svg>
       </div>

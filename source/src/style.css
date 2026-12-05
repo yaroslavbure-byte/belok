@@ -377,14 +377,11 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .fit-sub { background: #221E27; }
 .app.dark .supp.on small { color: rgba(255, 255, 255, .9); }
 
-/* --- нарисованный персонаж пользователя: руки сгибаются, гантели опускаются и поднимаются --- */
-.img-fig { display: flex; align-items: center; justify-content: center; }
-.lp { position: relative; width: 100%; }
-.lp img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lp-arm { transform-origin: 50% var(--sh); animation: lp-fold 2.4s ease-in-out infinite; }
-.lp-bell { animation: lp-drop 2.4s ease-in-out infinite; }
-@keyframes lp-fold { 0%, 12% { transform: scaleY(1); } 50%, 58% { transform: scaleY(.3); } 100% { transform: scaleY(1); } }
-@keyframes lp-drop { 0%, 12% { transform: translateY(0); } 50%, 58% { transform: translateY(var(--drop)); } 100% { transform: translateY(0); } }
+/* --- нарисованные кадры пользователя: плавный переход низ ↔ верх --- */
+.img-fig { position: relative; }
+.img-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.img-fig .img-top { animation: press 2.6s ease-in-out infinite; }
+@keyframes press { 0%, 18% { opacity: 0; } 42%, 64% { opacity: 1; } 88%, 100% { opacity: 0; } }
 
 /* --- тёмный стиль: та же эстетика, что у «Фитнеса» — тёмные плашки, пастельные акценты вместо яркого оранжевого --- */
 .app.dark .hero { background: #19161D; box-shadow: none; transition: background .55s; }

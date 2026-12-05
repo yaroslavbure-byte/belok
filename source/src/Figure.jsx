@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import bpBase from './bp_base.webp'
-import bpArm from './bp_arm.webp'
-import bpBell from './bp_bell.webp'
+import bench1 from './bench1.webp'
+import bench2 from './bench2.webp'
+import seat1 from './seat1.webp'
+import seat2 from './seat2.webp'
 
-// the user's own drawing split into layers: arms fold toward the shoulder while the dumbbells follow the hands
-const LAYER_POSES = { dbBench: { base: bpBase, arm: bpArm, bell: bpBell, shoulder: 46.85, hand: 19.96, ratio: 320 / 288 } }
+// the user's own drawn frames: [bottom, top] of the movement, crossfaded
+const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2] }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 
@@ -180,14 +181,10 @@ function Me({ hand }) {
 const ME_POSES = { curl: [[63, 73], [70, 45]] }
 
 export default function Figure({ pose, size = 120 }) {
-  const lp = LAYER_POSES[pose]
-  if (lp) return (
+  if (IMG_POSES[pose]) return (
     <div className="img-fig" style={{ width: size, height: size }} aria-hidden="true">
-      <div className="lp" style={{ aspectRatio: lp.ratio, '--sh': lp.shoulder + '%', '--drop': (lp.shoulder - lp.hand) * 0.7 + '%' }}>
-        <img src={lp.base} alt="" />
-        <img src={lp.arm} alt="" className="lp-arm" />
-        <img src={lp.bell} alt="" className="lp-bell" />
-      </div>
+      <img src={IMG_POSES[pose][0]} alt="" />
+      <img src={IMG_POSES[pose][1]} alt="" className="img-top" />
     </div>
   )
   return <SvgFigure pose={pose} size={size} />

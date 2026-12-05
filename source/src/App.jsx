@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
@@ -415,6 +416,7 @@ function Food({ p, today, add, remove }) {
 
 /* ---------- Фитнес ---------- */
 function Fitness({ entries, p }) {
+  const [detail, setDetail] = useState(null)
   const s = L.form(entries, 'set', p.weight), c = L.form(entries, 'bike', p.weight)
   const fo = L.focus(entries)
   const body = L.bodyStatus(entries, p)
@@ -427,11 +429,11 @@ function Fitness({ entries, p }) {
       </div>
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
-        plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} highlight />
+        plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />
       <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
-        plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} />
+        plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} onOpen={() => setDetail('bike')} />
       <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
-        note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели`} />
+        note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели`} onOpen={() => setDetail('focus')} />
       <div className="fx-sec">Тело и питание</div>
       <div className="fx-card fx-body">
         {body ? <>
@@ -441,17 +443,18 @@ function Fitness({ entries, p }) {
           <div className="fx-note">по последним {body.days} дн. с едой</div>
         </> : <div className="fx-note">Запиши еду пару дней — здесь появится картина.</div>}
       </div>
+      {detail && <FxDetail kind={detail} entries={entries} p={p} onClose={() => setDetail(null)} />}
       <div className="how">Уровни — твоя форма за последние 6 недель (модель нагрузки Банистера), фокус — сколько дней ты тренировался за 4 недели. Пропускаешь — медленно падает.</div>
     </div>
   )
 }
 
-function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, highlight }) {
+function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, onOpen }) {
   const R = 30, C = 2 * Math.PI * R, id = 'fx' + title.length
   const ang = (-90 + 360 * progress) * Math.PI / 180
   const done = f && f.todayLoad >= f.target
   return (
-    <div className={'fx-card' + (highlight ? ' hl' : '')}>
+    <button className="fx-card" onClick={onOpen}>
       <div className="fx-row">
         <div><b style={{ color: titleColor }}>{title}</b><span>Уровень {lvl}/4</span></div>
         <div className="fx-ring">
@@ -471,7 +474,65 @@ function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f
             : <><div className="grow"><b>Окно тренировки</b><div className="fx-bar"><i style={{ width: Math.min(100, (f.todayLoad / f.target) * 100) + '%', background: fill }} /></div></div><IconTimer /></>}
       </div>}
       {note && <div className="fx-note">{note}</div>}
-    </div>
+      <span className="fx-more">что повлияло ›</span>
+    </button>
+  )
+}
+
+const dateLabel = (k, ago) => ago === 0 ? 'сегодня' : ago === 1 ? 'вчера' : `${+k.slice(8)} ${MONTHS_GEN[+k.slice(5, 7) - 1]}`
+
+function FxDetail({ kind, entries, p, onClose }) {
+  const meta = {
+    set: { title: 'Силовая', color: '#F2B8D6', Art: DumbbellPhotoArt },
+    bike: { title: 'Кардио', color: '#86EFD8', Art: BikeArt },
+    focus: { title: 'Фокус', color: '#C9B0FF' },
+  }[kind]
+  let body
+  if (kind === 'focus') {
+    const fo = L.focus(entries)
+    const steps = [0, 4, 8, 12], need = fo.lvl < 4 ? steps[fo.lvl] - fo.days : 0
+    const from = new Date(); from.setDate(from.getDate() - 27)
+    const days = [...new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= L.todayKey(from)).map(e => e.date))].sort().reverse()
+    body = <>
+      <div className="fd-sum"><b>{fo.days}</b><span>тренировочных дней за 4 недели</span></div>
+      {need > 0 && <div className="fd-row minus"><span>До уровня {fo.lvl + 1} не хватает</span><b>{need} дн.</b></div>}
+      {days.map(d => {
+        const list = entries.filter(e => e.date === d)
+        const bike = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set')
+        return <div key={d} className="fd-row plus"><span>{dateLabel(d, Math.round((new Date(L.todayKey() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5))}</span>
+          <b>{[bike.length && `вело ${bike.reduce((s, r) => s + r.minutes, 0)} мин`, sets.length && `${sets.length} подх.`].filter(Boolean).join(' · ')}</b></div>
+      })}
+      {!days.length && <div className="fx-note">За 4 недели тренировок нет — каждый день с тренировкой поднимает фокус.</div>}
+    </>
+  } else {
+    const { sessions, rest, lost } = L.contributions(entries, kind, p.weight)
+    body = <>
+      {lost > 0.05 && <div className="fd-row minus"><span>{rest} {rest === 1 ? 'день' : rest < 5 ? 'дня' : 'дней'} без тренировки</span><b>−{fmt1(Math.round(lost * 10) / 10)}</b></div>}
+      {sessions.map(ss => {
+        const summary = kind === 'bike'
+          ? ss.items.map(r => `${r.minutes} мин · ${L.PACES.find(x => x.id === r.main).name.toLowerCase()}`).join(', ')
+          : Object.entries(ss.items.reduce((m, e) => ({ ...m, [e.name]: (m[e.name] || 0) + 1 }), {})).map(([n, k]) => `${n} ${k}×`).join(', ')
+        return (
+          <div key={ss.date} className="fd-sess">
+            <meta.Art />
+            <div className="grow"><b>{dateLabel(ss.date, ss.ago)}</b><span>{summary}</span></div>
+            <b className="fd-plus" style={{ color: meta.color }}>+{fmt1(Math.max(0.1, Math.round(ss.effect * 10) / 10))}</b>
+          </div>
+        )
+      })}
+      {!sessions.length && <div className="fx-note">За 6 недель записей нет — первая тренировка сразу поднимет кольцо.</div>}
+      <div className="fx-note">Число — сколько эта тренировка сейчас держит в твоей форме. Со временем вклад тает, свежие весят больше.</div>
+    </>
+  }
+  return createPortal(
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet fd" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head"><h1 style={{ color: meta.color }}>{meta.title}</h1><button className="round-btn fd-x" onClick={onClose} aria-label="Закрыть">✕</button></div>
+        <div className="fd-sub">Что повлияло</div>
+        {body}
+      </div>
+    </div>,
+    document.body
   )
 }
 

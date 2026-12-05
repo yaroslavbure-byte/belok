@@ -124,17 +124,75 @@ function Pose({ f }) {
   )
 }
 
+// the user as a flat sticker character: dark short hair, no beard, blue palm shirt, khaki pants, white sneakers
+const SKIN = '#F2A46C', SKIN_D = '#D9884F', HAIR = '#4A3326', SHIRT = '#2F7FD0', SHIRT_D = '#2468B0', PANTS = '#CFA77A', PANTS_D = '#B88D60'
+const Palm = ({ x, y, s = 1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`} fill="#fff" opacity=".9">
+    <path d="M0 0v4" stroke="#fff" strokeWidth=".9" /><path d="M0 0c-1.6-.4-2.6.4-3 1.2M0 0c1.6-.4 2.6.4 3 1.2M0 0c-.6-1.4-1.8-1.8-2.6-1.6M0 0c.6-1.4 1.8-1.8 2.6-1.6" stroke="#fff" strokeWidth=".9" fill="none" strokeLinecap="round" />
+  </g>
+)
+const Bell = ({ x, y }) => (
+  <g><rect x={x - 7} y={y - 1.6} width="14" height="3.2" rx="1.6" fill="#22252A" />
+    <rect x={x - 9} y={y - 5} width="4.2" height="10" rx="1.6" fill="#15171A" /><rect x={x + 4.8} y={y - 5} width="4.2" height="10" rx="1.6" fill="#15171A" /></g>
+)
+function MeArm({ hand, back }) {
+  const sh = back ? [57, 41] : [61, 41], el = back ? [56, 58] : [60, 58]
+  const fore = `M${el[0]} ${el[1]} L${hand[0]} ${hand[1]}`
+  return (
+    <g>
+      <path d={`M${sh[0]} ${sh[1]} L${el[0]} ${el[1]}`} stroke={back ? SKIN_D : SKIN} strokeWidth="7.5" strokeLinecap="round" />
+      <path d={`M${sh[0]} ${sh[1]} L${(sh[0] + el[0]) / 2} ${(sh[1] + el[1]) / 2 + 1}`} stroke={back ? SHIRT_D : SHIRT} strokeWidth="11" strokeLinecap="round" />
+      <path d={fore} stroke={back ? SKIN_D : SKIN} strokeWidth="6.5" strokeLinecap="round" />
+      <Bell x={hand[0]} y={hand[1]} />
+      <circle cx={hand[0]} cy={hand[1]} r="3.4" fill={back ? SKIN_D : SKIN} />
+    </g>
+  )
+}
+function Me({ hand }) {
+  return (
+    <g filter="url(#sticker)">
+      <path d="M57 70l-1.5 34M63 70l1.5 34" stroke={PANTS} strokeWidth="9" strokeLinecap="round" />
+      <path d="M57 72l-1.5 32" stroke={PANTS_D} strokeWidth="2" opacity=".5" />
+      <path d="M50 106h11q2 0 2 2v1H49q-1 0-1-1.4 0-1.6 2-1.6zM60 106h11q3 0 3 2v1H60z" fill="#F4F5F7" stroke="#D5D9DE" strokeWidth=".8" />
+      <MeArm hand={[hand[0] - 4, hand[1] - 1]} back />
+      <path d="M51 40q9-5 18 0l2 30H49z" fill={SHIRT} />
+      <path d="M57 39l3 8 3-8z" fill="#fff" />
+      <path d="M56 39l4 9-3 3M64 39l-4 9 3 3" stroke={SHIRT_D} strokeWidth="1.3" fill="none" />
+      <Palm x={54} y={52} /><Palm x={65} y={57} s={.9} /><Palm x={55} y={63} s={.8} /><Palm x={66} y={46} s={.8} />
+      <rect x="58" y="31" width="5" height="8" rx="2" fill={SKIN_D} />
+      <circle cx="61" cy="24" r="9.5" fill={SKIN} />
+      <path d="M70 23.5q2.4 1.2.4 2.8" stroke={SKIN} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M51.5 23q-1-11 9.5-12 9 0 10 7l-3 .5q-4-3-9-2.4-1.5 3-1.5 6.5l-2 2z" fill={HAIR} />
+      <circle cx="56.5" cy="25" r="2.4" fill={SKIN_D} />
+      <circle cx="66.5" cy="23" r="1.1" fill="#1D1B1A" />
+      <path d="M64.5 20q2.2-.9 4.2.1" stroke={HAIR} strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M65 29q2 .8 3.6-.2" stroke="#B5653A" strokeWidth="1" fill="none" strokeLinecap="round" />
+      <MeArm hand={hand} />
+    </g>
+  )
+}
+const ME_POSES = { curl: [[63, 73], [70, 45]] }
+
 export default function Figure({ pose, size = 120 }) {
   const [up, setUp] = useState(false)
   useEffect(() => {
     const t = setInterval(() => setUp(u => !u), 1000)
     return () => clearInterval(t)
   }, [])
+  const me = ME_POSES[pose]
   const frames = POSES[pose] || POSES.curl
   return (
     <svg viewBox="0 0 120 116" width={size} height={size} aria-hidden="true">
+      <defs><filter id="sticker" x="-20%" y="-20%" width="140%" height="140%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="d" />
+        <feFlood floodColor="#fff" /><feComposite in2="d" operator="in" result="o" />
+        <feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#2B1B3A" floodOpacity=".18" in="o" result="s" />
+        <feMerge><feMergeNode in="s" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter></defs>
       <line x1="8" y1="111" x2="112" y2="111" stroke="#F3D5D8" strokeWidth="3" strokeLinecap="round" />
-      {frames.map((f, i) => (
+      {me ? me.map((h, i) => (
+        <g key={i} style={{ opacity: (i === 1) === up ? 1 : 0, transition: 'opacity .35s' }}><g transform="translate(60 111) scale(1.1) translate(-61 -110)"><Me hand={h} /></g></g>
+      )) : frames.map((f, i) => (
         <g key={i} style={{ opacity: (i === 1) === up ? 1 : 0, transition: 'opacity .35s' }}><Pose f={f} /></g>
       ))}
     </svg>

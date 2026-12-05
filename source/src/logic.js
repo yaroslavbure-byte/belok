@@ -137,3 +137,20 @@ export function focus(entries, today = todayKey()) {
   const days = new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= todayKey(from) && e.date <= today).map(e => e.date))
   return { days: days.size, ...level(days.size, [0, 4, 8, 12]) }
 }
+
+// what moved the level: each session's remaining share of today's fitness, and what rest days took away
+export function contributions(entries, type, bodyWeight, today = todayKey()) {
+  const byDay = {}
+  for (const e of entries) if (e.type === type && e.date <= today) (byDay[e.date] ||= []).push(e)
+  const t = dayOf(today)
+  const sessions = Object.keys(byDay).sort().reverse().map(date => {
+    const items = byDay[date]
+    const load = items.reduce((s, e) => s + (type === 'bike' ? rideLoad(e) : setLoad(e, bodyWeight)), 0)
+    const ago = Math.round((t - dayOf(date)) / 864e5)
+    return { date, items, ago, effect: (load / 42) * (41 / 42) ** ago }
+  }).filter(s => s.ago < 42)
+  const last = sessions[0]
+  const rest = last ? last.ago : 0
+  const lost = last && rest > 0 ? form(entries, type, bodyWeight, last.date).ctl - form(entries, type, bodyWeight, today).ctl : 0
+  return { sessions, rest, lost }
+}

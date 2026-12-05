@@ -1,0 +1,784 @@
+import { useEffect, useRef, useState } from 'react'
+import Figure from './Figure.jsx'
+import * as L from './logic.js'
+
+function usePersist(key, init) {
+  const [v, setV] = useState(() => {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init } catch { return init }
+  })
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage full or blocked */ } }, [key, v])
+  return [v, setV]
+}
+
+function usePicker(pool) {
+  const last = useRef(-1)
+  return () => {
+    let i
+    do i = Math.floor(Math.random() * pool.length); while (i === last.current && pool.length > 1)
+    last.current = i
+    return pool[i]
+  }
+}
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+const fmt = n => Math.round(n).toLocaleString('ru-RU')
+const num = s => parseFloat(String(s).replace(',', '.')) || 0
+
+const BIKE_LINES = ['Можно ещё.', 'Нормально.', 'Ещё крутнёшь?', 'Хорошо, записал.', 'Ноги целы? Тогда можно дальше.', 'Для похудения этого уже хватает. Хочешь ещё — жми.']
+const SET_LINES = ['Ещё подход?', 'Можно ещё один.', 'Хорошо. Продолжаем.', 'Нормально. Ещё будешь?', 'Записал. Вес тот же, если не менял.', 'Так и надо.']
+
+const BAR_EX = [
+  ['squat', 'Приседания'], ['deadlift', 'Становая тяга'], ['rdl', 'Румынская тяга'], ['bench', 'Жим лёжа'],
+  ['ohp', 'Жим стоя'], ['row', 'Тяга в наклоне'], ['lunge', 'Выпады'],
+].map(([id, name]) => ({ id, name, pose: id, mode: 'bar', compound: true }))
+
+const DB_EX = [
+  ['dbBench', 'Жим гантелей лёжа', 'pair', true], ['dbSeated', 'Жим гантелей сидя', 'pair', true],
+  ['dbRow', 'Тяга гантели в наклоне', 'one', true], ['curl', 'Сгибания на бицепс', 'pair', false],
+  ['french', 'Французский жим', 'one', false], ['fly', 'Разведения лёжа', 'pair', false],
+  ['lateral', 'Махи в стороны', 'pair', false], ['dbSquat', 'Приседания с гантелями', 'pair', true],
+  ['dbLunge', 'Выпады с гантелями', 'pair', true], ['dbRow2', 'Тяга к поясу', 'pair', true],
+].map(([id, name, mode, compound]) => ({ id, name, pose: id, mode, compound }))
+
+const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
+
+export default function App() {
+  const [profile, setProfile] = usePersist('fit.profile', null)
+  const [entries, setEntries] = usePersist('fit.entries', [])
+  const [custom, setCustom] = usePersist('fit.custom', [])
+  const [tab, setTab] = useState('today')
+  const [showProfile, setShowProfile] = useState(!profile)
+  const p = profile || L.DEFAULT_PROFILE
+  const [day, setDay] = useState(L.todayKey())
+
+  useEffect(() => { // roll over to the new day while the app stays open
+    const t = setInterval(() => setDay(L.todayKey()), 30000)
+    return () => clearInterval(t)
+  }, [])
+
+  const today = entries.filter(e => e.date === day)
+  const add = e => setEntries(list => [...list, { id: uid(), date: L.todayKey(), ...e }])
+  const remove = id => setEntries(list => list.filter(e => e.id !== id))
+
+  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab }
+
+  const titles = { today: 'Сегодня', train: 'Тренировка', food: 'Еда', fit: 'Фитнес' }
+  return (
+    <div className="app">
+      <header className="top">
+        <h1 key={tab} className="title-in">{titles[tab]}</h1>
+        <div className="top-btns">
+          <UpdateButton />
+          <button className="round-btn violet" onClick={() => setShowProfile(true)} aria-label="Профиль">
+            <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="8" r="4" fill="#fff" /><path d="M4 21c1-5 4.5-7 8-7s7 2 8 7" fill="#fff" /></svg>
+          </button>
+        </div>
+      </header>
+      <main key={tab} className="tab-in">
+        {tab === 'today' && <Today {...ctx} />}
+        {tab === 'train' && <Training {...ctx} />}
+        {tab === 'food' && <Food {...ctx} />}
+        {tab === 'fit' && <Fitness {...ctx} />}
+      </main>
+      <nav className="tabs">
+        {[['today', 'Сегодня', IconSun], ['train', 'Тренировка', IconBolt], ['food', 'Еда', IconBowl], ['fit', 'Фитнес', IconRing]].map(([id, label, Icon]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Icon />{label}</button>
+        ))}
+      </nav>
+      {showProfile && <Profile p={p} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
+    </div>
+  )
+}
+
+/* ---------- Сегодня ---------- */
+function Today({ p, today, setTab }) {
+  const t = L.dayTotals(today, p)
+  const { eaten, bike, strength, burned, deficit, protein } = t
+  const sets = today.filter(e => e.type === 'set')
+  const days = L.daysToGoal(p, deficit)
+  const rides = today.filter(e => e.type === 'bike')
+  const goal = L.proteinGoal(p)
+  const shown = useCountUp(Math.abs(deficit))
+
+  return (
+    <>
+      <div className={'hero' + (today.length && deficit > 100 ? ' green' : '')}>
+        {today.length === 0 ? (
+          <><div className="big">0 ккал</div><div className="word">Запиши еду или тренировку.</div></>
+        ) : (
+          <>
+            <div className="big">{deficit > 0 ? '−' : deficit < 0 ? '+' : ''}{fmt(shown)} <small>ккал</small></div>
+            <div className="word">{L.verdict(deficit)}</div>
+            <div className="mini">съел {fmt(eaten)} · сжёг примерно {fmt(burned)}</div>
+            {days && <div className="mini">До цели примерно {fmt(days)} дн.</div>}
+          </>
+        )}
+      </div>
+      <div className={'card protein-card' + (protein >= goal ? ' done' : '')}>
+        <div className="pc-head"><b>Белок {fmt(protein)} / {goal} г</b><span>{protein >= goal ? '✓' : `ещё ${fmt(goal - protein)} г`}</span></div>
+        <Runner progress={protein / goal} />
+        <div className={'pc-note ' + L.muscleToday(t, p).tone}>{L.muscleToday(t, p).text}</div>
+      </div>
+      <div className="tiles">
+        <button className="tile" onClick={() => setTab('train')}>
+          <span className="dot blue"><IconBolt /></span>
+          <b>Тренировка</b>
+          <span>{rides.length || sets.length ? <>
+            {rides.length > 0 && <>Вело {rides.reduce((s, r) => s + r.minutes, 0)} мин<br /></>}
+            {sets.length > 0 && <>Подходов {sets.length}<br /></>}
+            ≈{fmt(bike + strength)} ккал
+          </> : 'Пока пусто'}</span>
+        </button>
+        <button className="tile" onClick={() => setTab('food')}>
+          <span className="dot orange"><IconBowl /></span>
+          <b>Еда</b>
+          <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
+        </button>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Тренировка ---------- */
+function Training(ctx) {
+  const [view, setView] = useState('home')
+  const { today, remove } = ctx
+  if (view === 'bike') return <Bike {...ctx} done={() => setView('home')} />
+  if (view === 'strength') return <Strength {...ctx} done={() => setView('home')} />
+  const blocks = today.filter(e => e.type === 'bike' || e.type === 'set')
+  return (
+    <>
+      <div className="big-choice">
+        <button className="choice blue" onClick={() => setView('bike')}><IconBike />Велотренажёр</button>
+        <button className="choice green" onClick={() => setView('strength')}><IconDumbbell />Силовая</button>
+      </div>
+      {blocks.length > 0 && <h2>Сегодня засчитано</h2>}
+      <List items={blocks.slice().reverse()} remove={remove} render={e => e.type === 'bike'
+        ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()} · ≈{e.kcal} ккал</span></>
+        : <><b>{e.name}</b><span>{e.reps} × {fmt1(e.lifted)} кг · ≈{e.kcal} ккал</span></>} />
+    </>
+  )
+}
+const fmt1 = n => String(Math.round(n * 10) / 10).replace('.', ',')
+
+function LevelLine({ change }) {
+  return change ? <div className="lvlup">{change}</div> : null
+}
+function levelChange(name, entries, entry, p) {
+  const a = L.form(entries, entry.type, p.weight).lvl
+  const b = L.form([...entries, { date: L.todayKey(), ...entry }], entry.type, p.weight).lvl
+  return b > a ? `${name}: ${a} → ${b}` : null
+}
+
+const TIMES = [[15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '1 ч'], [90, '1.5 ч'], [120, '2 ч'], [180, '3 ч']]
+
+function Bike({ p, add, entries, done }) {
+  const [minutes, setMinutes] = useState(null)
+  const [own, setOwn] = useState('')
+  const [main, setMain] = useState(null)
+  const [some, setSome] = useState([])
+  const [speed, setSpeed] = useState('')
+  const [result, setResult] = useState(null)
+  const pick = usePicker(BIKE_LINES)
+  const mins = minutes || num(own)
+
+  const submit = () => {
+    const ride = { minutes: mins, main, sometimes: some, speed: num(speed) }
+    const entry = { type: 'bike', ...ride, kcal: L.bikeKcal(ride, p.weight) }
+    const change = levelChange('Кардио', entries, entry, p)
+    add(entry)
+    setResult({ kcal: entry.kcal, line: pick(), change })
+  }
+  const again = () => { setResult(null); setMinutes(null); setOwn(''); setMain(null); setSome([]) }
+
+  if (result) return (
+    <div className="card result">
+      <Check />
+      <div className="r1">Ты сбросил примерно {result.kcal} ккал.</div>
+      <div className="r2">Отлично. Подход засчитан.</div>
+      <div className="r3">{result.line}</div>
+      <LevelLine change={result.change} />
+      <button className="main-btn" onClick={again}>Ещё заезд</button>
+      <button className="ghost-btn" onClick={done}>Хватит</button>
+    </div>
+  )
+
+  return (
+    <>
+      <BackRow title="Велотренажёр" onBack={done} />
+      <h2>Время</h2>
+      <div className="grid4">
+        {TIMES.map(([m, t]) => <button key={m} className={'pill' + (minutes === m ? ' sel blue' : '')} onClick={() => { setMinutes(m); setOwn('') }}>{t}</button>)}
+        <input className="pill input" inputMode="numeric" placeholder="мин" value={own} onChange={e => { setOwn(e.target.value.replace(/\D/g, '')); setMinutes(null) }} />
+      </div>
+      <h2>Темп</h2>
+      <div className="grid2">
+        {L.PACES.map(x => <button key={x.id} className={'pill' + (main === x.id ? ' sel blue' : '')} onClick={() => { setMain(x.id); setSome(s => s.filter(i => i !== x.id)) }}>{x.name}</button>)}
+      </div>
+      {main && <>
+        <h2>Иногда <small>если темп гулял</small></h2>
+        <div className="grid2">
+          {L.PACES.filter(x => x.id !== main).map(x => <button key={x.id} className={'pill small' + (some.includes(x.id) ? ' sel sky' : '')} onClick={() => setSome(s => s.includes(x.id) ? s.filter(i => i !== x.id) : [...s, x.id])}>{x.name}</button>)}
+        </div>
+      </>}
+      <h2>Скорость <small>можно пропустить</small></h2>
+      <input className="field" inputMode="decimal" placeholder="км/ч" value={speed} onChange={e => setSpeed(e.target.value)} />
+      <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать</button>
+    </>
+  )
+}
+
+function Strength({ p, setProfile, add, remove, today, entries, custom, setCustom, done }) {
+  const [filter, setFilter] = useState('bar')
+  const [ex, setEx] = useState(null)
+  const [sessionIds, setSessionIds] = useState([])
+  const [finished, setFinished] = useState(null)
+  const [adding, setAdding] = useState(false)
+
+  const finish = () => {
+    const total = sumBy(today.filter(e => sessionIds.includes(e.id)), 'kcal')
+    if (total > 0) setFinished(total); else done()
+  }
+
+  if (finished) return (
+    <div className="card result">
+      <Check />
+      <div className="r1">Силовая засчитана.</div>
+      <div className="r2">Всего примерно {finished} ккал.</div>
+      <button className="main-btn" onClick={done}>Готово</button>
+    </div>
+  )
+
+  if (ex) return <Exercise ex={ex} {...{ p, setProfile, add, remove, today, entries }}
+    onSet={id => setSessionIds(s => [...s, id])} other={() => setEx(null)} finish={finish} />
+
+  const list = filter === 'bar' ? BAR_EX : filter === 'db' ? DB_EX : custom
+  return (
+    <>
+      <BackRow title="Силовая" onBack={sessionIds.length ? finish : done} />
+      <div className="seg">
+        <button className={filter === 'db' ? 'on' : ''} onClick={() => setFilter('db')}>Гантели</button>
+        <button className={filter === 'bar' ? 'on' : ''} onClick={() => setFilter('bar')}>Гриф</button>
+        {custom.length > 0 && <button className={filter === 'own' ? 'on' : ''} onClick={() => setFilter('own')}>Мои</button>}
+      </div>
+      <button className="link-btn" onClick={() => setAdding(true)}>+ Своё упражнение</button>
+      <div className="ex-grid">
+        {list.map(x => (
+          <button key={x.id} className="ex-card" onClick={() => setEx(x)}>
+            <Figure pose={x.pose} size={96} />
+            <span>{x.name}</span>
+          </button>
+        ))}
+      </div>
+      {adding && <CustomEx onClose={() => setAdding(false)} onSave={x => { setCustom(c => [...c, x]); setFilter('own'); setAdding(false) }} />}
+    </>
+  )
+}
+
+function CustomEx({ onSave, onClose }) {
+  const [name, setName] = useState('')
+  const [kg, setKg] = useState('')
+  const [compound, setCompound] = useState(true)
+  return (
+    <Sheet onClose={onClose} title="Своё упражнение">
+      <input className="field" placeholder="Название" value={name} onChange={e => setName(e.target.value)} />
+      <input className="field" inputMode="decimal" placeholder="Вес, кг (0 — вес тела)" value={kg} onChange={e => setKg(e.target.value)} />
+      <div className="seg">
+        <button className={compound ? 'on' : ''} onClick={() => setCompound(true)}>Базовое</button>
+        <button className={!compound ? 'on' : ''} onClick={() => setCompound(false)}>Изолирующее</button>
+      </div>
+      <button className="main-btn" disabled={!name.trim()} onClick={() => onSave({
+        id: 'c' + uid(), name: name.trim(), kg: num(kg), mode: num(kg) ? 'own' : 'body', compound, pose: compound ? 'dbSquat' : 'curl',
+      })}>Сохранить</button>
+    </Sheet>
+  )
+}
+
+function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other, finish }) {
+  const invKey = ex.mode === 'bar' ? 'bar' : ex.mode === 'one' || ex.mode === 'pair' ? 'dumbbell' : null
+  const [kg, setKg] = useState(String(invKey ? p[invKey] : ex.kg || 0).replace('.', ','))
+  const [reps, setReps] = useState(10)
+  const [own, setOwn] = useState('')
+  const [result, setResult] = useState(null)
+  const pick = usePicker(SET_LINES)
+  const w = num(kg)
+  const lifted = L.liftedKg(ex.mode, w, p.weight)
+  const r = own ? num(own) : reps
+  const sets = today.filter(e => e.type === 'set' && e.exId === ex.id)
+
+  const step = d => setKg(fmt1(Math.max(0, w + d)))
+  const submit = () => {
+    if (invKey && w !== p[invKey]) setProfile({ ...p, [invKey]: w })
+    const id = uid()
+    const entry = { id, type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, kcal: L.setKcal(r, lifted, p.weight, ex.compound) }
+    const change = levelChange('Силовая масса', entries, entry, p)
+    add(entry)
+    onSet(id)
+    setResult({ kcal: entry.kcal, line: pick(), change })
+  }
+
+  const caption = { one: 'одна гантель', pair: `пара, вместе ${fmt1(w * 2)} кг`, bar: 'вес штанги', own: 'вес', body: 'вес тела' }[ex.mode]
+
+  return (
+    <>
+      <BackRow title={ex.name} onBack={other} />
+      <div className="card ex-head">
+        <Figure pose={ex.pose} size={150} />
+        {sets.length > 0 && <List items={sets} remove={remove} render={s => <b>{s.reps} × {fmt1(s.lifted)} кг</b>} />}
+      </div>
+      {result ? (
+        <div className="card result">
+          <Check />
+          <div className="r1">Отлично. Достаточно.</div>
+          <div className="r2">Вы потеряли примерно {result.kcal} ккал.</div>
+          <div className="r2">Подход засчитан.</div>
+          <div className="r3">{result.line}</div>
+          <LevelLine change={result.change} />
+          <button className="main-btn" onClick={() => setResult(null)}>Ещё подход</button>
+          <div className="row2">
+            <button className="ghost-btn" onClick={other}>Другое упражнение</button>
+            <button className="ghost-btn" onClick={finish}>Закончить</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {ex.mode !== 'body' && <>
+            <div className="weight">
+              <button className="round-btn big orange" onClick={() => step(-2.5)}>−2.5</button>
+              <input className="weight-in" inputMode="decimal" value={kg} onChange={e => setKg(e.target.value)} />
+              <button className="round-btn big orange" onClick={() => step(2.5)}>+2.5</button>
+            </div>
+            <div className="caption">{caption}</div>
+          </>}
+          {ex.mode === 'body' && <div className="caption">вес тела · {p.weight} кг</div>}
+          <h2>Повторения</h2>
+          <div className="grid3">
+            {[6, 8, 10, 12, 15].map(n => <button key={n} className={'pill' + (!own && reps === n ? ' sel green' : '')} onClick={() => { setReps(n); setOwn('') }}>{n}</button>)}
+            <input className="pill input" inputMode="numeric" placeholder="своё" value={own} onChange={e => setOwn(e.target.value.replace(/\D/g, ''))} />
+          </div>
+          <button className="main-btn" disabled={!r || (ex.mode !== 'body' && !w)} onClick={submit}>Засчитать подход</button>
+        </>
+      )}
+    </>
+  )
+}
+
+/* ---------- Еда ---------- */
+function Food({ p, today, add, remove }) {
+  const [mode, setMode] = useState('kcal')
+  const [val, setVal] = useState('')
+  const kcal = sumBy(today.filter(e => e.type === 'kcal'), 'value')
+  const protein = sumBy(today.filter(e => e.type === 'protein'), 'value')
+  const goal = L.proteinGoal(p)
+  const left = goal - protein
+  const shown = useCountUp(protein)
+  const quick = mode === 'kcal' ? [100, 250, 500] : [10, 20, 30]
+
+  const press = k => setVal(v => {
+    if (k === '⌫') return v.slice(0, -1)
+    if (k === ',' && (v.includes(',') || !v)) return v
+    return v.length < 6 ? v + k : v
+  })
+  const save = () => { if (num(val) > 0) { add({ type: mode, value: num(val) }); setVal('') } }
+  const items = today.filter(e => e.type === 'kcal' || e.type === 'protein').reverse()
+
+  return (
+    <>
+      <div className={'hero' + (left <= 0 ? ' green' : '')}>
+        <div className="big">{fmt(shown)} <small>г белка</small></div>
+        <div className="word">{left > 0 ? `ещё ${fmt(left)} г белка` : 'белок закрыт'}</div>
+        <Runner progress={protein / goal} light />
+        <div className="mini">сегодня {fmt(kcal)} ккал · {L.muscleToday(L.dayTotals(today, p), p).text.toLowerCase()}</div>
+      </div>
+      <div className="seg big">
+        <button className={mode === 'kcal' ? 'on' : ''} onClick={() => { setMode('kcal'); setVal('') }}>Ккал</button>
+        <button className={mode === 'protein' ? 'on' : ''} onClick={() => { setMode('protein'); setVal('') }}>Белок</button>
+      </div>
+      <div className="display">{val || '0'} <small>{mode === 'kcal' ? 'ккал' : 'г'}</small></div>
+      <div className="grid3">
+        {quick.map(q => <button key={q} className="pill sel orange" onClick={() => setVal(v => fmt1(num(v) + q))}>+{q}</button>)}
+      </div>
+      <div className="pad">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'].map(k => <button key={k} onClick={() => press(k)}>{k}</button>)}
+      </div>
+      <button className="main-btn" disabled={!num(val)} onClick={save}>Записать</button>
+      <List items={items} remove={remove} render={e => <b>{e.type === 'kcal' ? `${fmt1(e.value)} ккал` : `${fmt1(e.value)} г белка`}</b>} />
+    </>
+  )
+}
+
+/* ---------- Фитнес ---------- */
+function Fitness({ entries, p, today, add, remove }) {
+  const s = L.form(entries, 'set', p.weight), c = L.form(entries, 'bike', p.weight)
+  const body = L.bodyStatus(entries, p)
+  const active = s.todayLoad + c.todayLoad > 0 || s.atl + c.atl > 3
+  return (
+    <>
+      <div className="card fit-top">
+        <div><b>{active ? 'В форме' : 'Пора двигаться'}</b><span>{active ? 'Нагрузка идёт, тело отвечает' : 'Неделя без нагрузки — форма тает'}</span></div>
+        <span className={'pulse' + (active ? ' on' : '')} />
+      </div>
+      <Supplements today={today} add={add} remove={remove} />
+      <FitBlock title="Силовая" f={s} c1="#FF8A3D" c2="#FF4D8D" icon={<IconDumbbell />} />
+      <FitBlock title="Кардио" f={c} c1="#38BDF8" c2="#3B82F6" icon={<IconWave />} />
+      <div className="card fit-body">
+        <div className="fb-title">Тело и питание</div>
+        {body ? <>
+          <div className="fb-row"><span>Мышцы</span><b className={body.muscle === 'Под риском' ? 'bad' : 'good'}>{body.muscle}</b></div>
+          <div className="fb-row"><span>Жир</span><b className={body.fat === 'Уходит' ? 'good' : body.fat === 'Стоит' ? '' : 'bad'}>{body.fat}</b></div>
+          <div className="fb-row"><span>Баланс калорий</span><b>{Math.abs(body.kgWeek) < 0.05 ? 'Вес держится' : `${body.kgWeek > 0 ? '−' : '+'}${fmt1(Math.abs(body.kgWeek))} кг в неделю`}</b></div>
+          <div className="mini dark">по последним {body.days} дн. с едой</div>
+        </> : <div className="mini dark">Запиши еду пару дней — здесь появится картина.</div>}
+      </div>
+      <div className="how">Уровень — твоя форма за последние 6 недель (модель нагрузки Банистера). Тренируешься регулярно — растёт. Пропускаешь — медленно падает. Один заезд даёт немного, решает регулярность.</div>
+    </>
+  )
+}
+
+const SUPPS = [
+  { id: 'pre', name: 'Предтрен', sub: '200 мг кофеина · 7 г', Art: PreArt },
+  { id: 'energy', name: 'Энергетик', sub: 'банка', Art: EnergyArt },
+  { id: 'pills', name: 'Таблетки', sub: 'мои добавки', Art: PillsArt },
+]
+
+function Supplements({ today, add, remove }) {
+  const taken = id => today.find(e => e.type === 'supp' && e.kind === id)
+  return (
+    <div className="card supp-card">
+      <div className="fb-title">Перед тренировкой</div>
+      <div className="supps">
+        {SUPPS.map(({ id, name, sub, Art }) => {
+          const t = taken(id)
+          return (
+            <button key={id} className={'supp' + (t ? ' on' : '')} onClick={() => t ? remove(t.id) : add({ type: 'supp', kind: id })} aria-pressed={!!t}>
+              <span className="supp-check">✓</span>
+              <Art />
+              <b>{name}</b>
+              <small>{t ? 'принял' : sub}</small>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function PreArt() {
+  return (
+    <svg viewBox="0 0 80 80" className="supp-art">
+      <ellipse cx="40" cy="71" rx="24" ry="4" fill="rgba(43,27,58,.15)" />
+      <rect x="15" y="22" width="50" height="48" rx="9" fill="#1E1A22" />
+      <rect x="13" y="13" width="54" height="13" rx="5" fill="#2C2730" />
+      <rect x="13" y="23" width="54" height="3" fill="#121014" />
+      <rect x="22" y="31" width="9" height="32" rx="2" fill="url(#preg)" />
+      <text x="40" y="43" fill="#FF8A3D" fontSize="9" fontWeight="800" fontFamily="system-ui">200</text>
+      <text x="40" y="52" fill="#FF8A3D" fontSize="6" fontWeight="700" fontFamily="system-ui">мг</text>
+      <path d="M41 56h18" stroke="#FF4D8D" strokeWidth="1.5" />
+      <circle cx="44" cy="62" r="2.3" fill="#D9F25B" />
+      <path d="M54 64l3-7h-3l2-6" stroke="#FF8A3D" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <defs><linearGradient id="preg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient></defs>
+    </svg>
+  )
+}
+
+// two original cans crossed: a white "ultra" can and a blue-silver can, no real brand marks
+function EnergyArt() {
+  return (
+    <svg viewBox="0 0 80 80" className="supp-art">
+      <ellipse cx="40" cy="72" rx="26" ry="4" fill="rgba(43,27,58,.15)" />
+      <g transform="rotate(-16 32 42)">
+        <rect x="19" y="12" width="24" height="58" rx="6" fill="url(#canw)" stroke="#C9CED6" strokeWidth="1" />
+        <rect x="21" y="9" width="20" height="5" rx="2" fill="#B8BEC8" />
+        <path d="M24 26c4 6 2 14 6 22M29 24c3 8 1 16 5 26M34 25c2 7 0 13 4 21" stroke="#8C939E" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <rect x="23" y="58" width="16" height="3" rx="1.5" fill="#5BC8F5" />
+      </g>
+      <g transform="rotate(16 48 42)">
+        <rect x="37" y="14" width="22" height="56" rx="6" fill="#E9EDF2" stroke="#C9CED6" strokeWidth="1" />
+        <path d="M37 52L59 26V48L37 70Z" fill="#2F9BE0" />
+        <path d="M37 40L59 18V26L37 52Z" fill="#7CCBF5" />
+        <rect x="39" y="11" width="18" height="5" rx="2" fill="#B8BEC8" />
+        <path d="M50 30l-5 9h5l-3 8" stroke="#FF8A3D" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <defs><linearGradient id="canw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".6" stopColor="#F1F3F6" /><stop offset="1" stopColor="#D9DDE3" /></linearGradient></defs>
+    </svg>
+  )
+}
+
+function PillsArt() {
+  return (
+    <svg viewBox="0 0 80 80" className="supp-art">
+      <ellipse cx="40" cy="72" rx="24" ry="4" fill="rgba(43,27,58,.15)" />
+      <rect x="20" y="24" width="32" height="46" rx="8" fill="#FFFFFF" stroke="#E8DCE2" strokeWidth="1.5" />
+      <rect x="18" y="12" width="36" height="14" rx="4" fill="url(#pillg)" />
+      <path d="M22 16v6M27 16v6M32 16v6M37 16v6M42 16v6M47 16v6" stroke="rgba(255,255,255,.45)" strokeWidth="1.5" />
+      <rect x="24" y="36" width="24" height="20" rx="4" fill="#FFF0F3" />
+      <path d="M36 41v10M31 46h10" stroke="#FF4D8D" strokeWidth="3" strokeLinecap="round" />
+      <g transform="rotate(-30 62 62)"><rect x="54" y="58" width="16" height="8" rx="4" fill="#FF8A3D" /><rect x="62" y="58" width="8" height="8" rx="4" fill="#FFD1B0" /><rect x="62" y="58" width="4" height="8" fill="#FFD1B0" /></g>
+      <circle cx="58" cy="44" r="4" fill="#FFF" stroke="#E8DCE2" strokeWidth="1.5" />
+      <defs><linearGradient id="pillg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient></defs>
+    </svg>
+  )
+}
+
+function FitBlock({ title, f, c1, c2, icon }) {
+  const R = 25, C = 2 * Math.PI * R, id = 'fg' + title.length
+  const done = f.todayLoad >= f.target
+  return (
+    <div className="card fit">
+      <div className="fit-row">
+        <div><b>{title}</b><span>Уровень {f.lvl}/4</span></div>
+        <div className="mini-ring">
+          <svg viewBox="0 0 64 64" width="64" height="64">
+            <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient></defs>
+            <circle cx="32" cy="32" r={R} fill="none" stroke="#F4ECEF" strokeWidth="6" />
+            <circle className="ring-fill" cx="32" cy="32" r={R} fill="none" stroke={`url(#${id})`} strokeWidth="6" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - f.progress)} transform="rotate(-90 32 32)" style={{ '--c': C }} />
+          </svg>
+          <span style={{ color: c2 }}>{icon}</span>
+        </div>
+      </div>
+      <div className="fit-sub">
+        {f.over ? <><div><b>Много нагрузки</b><span>Дай телу день отдыха.</span></div><IconPause /></>
+          : done ? <><div><b>Тренировка выполнена</b><span>Отдыхай и восстанавливайся.</span></div><IconCheck /></>
+            : <><div className="grow"><b>Окно тренировки</b>
+              <div className="win"><i style={{ width: (f.todayLoad / f.target) * 100 + '%', background: `linear-gradient(90deg, ${c1}, ${c2})` }} /></div></div><IconTimer /></>}
+      </div>
+      <div className="fit-meta">
+        {f.lvl === 4 ? 'Максимальный уровень' : `${Math.round(f.progress * 100)}% до уровня ${f.lvl + 1}`} · форма {fmt1(f.ctl)}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Профиль ---------- */
+const toProfile = f => {
+  const d = L.DEFAULT_PROFILE, n = k => num(f[k]) > 0 ? num(f[k]) : d[k]
+  return { sex: f.sex, age: n('age'), weight: n('weight'), height: n('height'), goal: num(f.goal) || 0, dumbbell: n('dumbbell'), bar: n('bar'), proteinPerKg: n('proteinPerKg') }
+}
+
+function Stepper({ value, onChange, step, unit }) {
+  const bump = d => onChange(fmt1(Math.max(0, Math.round((num(value) + d) * 10) / 10)))
+  return (
+    <div className="stepper">
+      <button className="round-btn orange" onClick={() => bump(-step)} aria-label="Меньше">−</button>
+      <label><input inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} /><small>{unit}</small></label>
+      <button className="round-btn orange" onClick={() => bump(step)} aria-label="Больше">+</button>
+    </div>
+  )
+}
+
+const Chips = ({ values, value, onPick, unit }) => (
+  <div className="chips">{values.map(v => (
+    <button key={v} className={num(value) === v ? 'on' : ''} onClick={() => onPick(fmt1(v))}>{fmt1(v)}{unit}</button>
+  ))}</div>
+)
+
+function DumbbellArt({ kg }) {
+  const r = Math.min(26, 11 + kg * 0.6)
+  return (
+    <svg viewBox="0 0 160 64" className="art">
+      <rect x="40" y="28" width="80" height="8" rx="4" fill="#2B1B3A" />
+      {[30, 130].map(x => <rect key={x} x={x - 9} y={32 - r} width="18" height={r * 2} rx="6" fill="url(#artg)" stroke="#2B1B3A" strokeWidth="3" style={{ transition: 'all .3s' }} />)}
+      <defs><linearGradient id="artg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient></defs>
+    </svg>
+  )
+}
+
+function BarbellArt({ kg }) {
+  const plates = Math.max(0, Math.min(5, Math.round((kg - 15) / 15)))
+  return (
+    <svg viewBox="0 0 240 70" className="art">
+      <rect x="6" y="32" width="228" height="6" rx="3" fill="#2B1B3A" />
+      {Array.from({ length: plates }, (_, i) => {
+        const h = 54 - i * 7
+        return [52 - i * 9, 188 + i * 9 - 8].map(x => <rect key={x} x={x - 4} y={35 - h / 2} width="8" height={h} rx="3" fill={i % 2 ? '#FF4D8D' : '#FF8A3D'} stroke="#2B1B3A" strokeWidth="2.5" />)
+      })}
+    </svg>
+  )
+}
+
+function Profile({ p, onSave, onClose }) {
+  const [f, setF] = useState(() => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? fmt1(v) : v])))
+  const [page, setPage] = useState(0)
+  const pager = useRef(null)
+  const set = k => v => setF(o => ({ ...o, [k]: v }))
+  const d = toProfile(f)
+  const go = i => pager.current.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' })
+  const bmi = d.weight / (d.height / 100) ** 2
+  const goalG = L.proteinGoal(d)
+
+  const pages = [
+    <>
+      <div className="pg-title">О тебе</div>
+      <div className="sex">
+        {[['m', 'Мужчина', '♂'], ['f', 'Женщина', '♀']].map(([k, t, ic]) => (
+          <button key={k} className={f.sex === k ? 'on' : ''} onClick={() => set('sex')(k)}><span>{ic}</span>{t}</button>
+        ))}
+      </div>
+      <div className="pg-label">Возраст</div>
+      <Stepper value={f.age} onChange={set('age')} step={1} unit="лет" />
+    </>,
+    <>
+      <div className="pg-title">Тело</div>
+      <div className="pg-label">Вес</div>
+      <Stepper value={f.weight} onChange={set('weight')} step={0.5} unit="кг" />
+      <div className="pg-label">Рост</div>
+      <Stepper value={f.height} onChange={set('height')} step={1} unit="см" />
+      <div className="pg-label">Цель веса <small>можно оставить 0</small></div>
+      <Stepper value={f.goal} onChange={set('goal')} step={0.5} unit="кг" />
+    </>,
+    <>
+      <div className="pg-title">Мой инвентарь</div>
+      <div className="inv">
+        <div className="inv-head"><b>Гантели</b><span>вес одной</span></div>
+        <DumbbellArt kg={d.dumbbell} />
+        <Stepper value={f.dumbbell} onChange={set('dumbbell')} step={1} unit="кг" />
+        <Chips values={[5, 7.5, 10, 12.5, 15, 20, 25]} value={f.dumbbell} onPick={set('dumbbell')} unit="" />
+        <div className="inv-note">пара — {fmt1(d.dumbbell * 2)} кг</div>
+      </div>
+      <div className="inv">
+        <div className="inv-head"><b>Штанга</b><span>гриф + блины целиком</span></div>
+        <BarbellArt kg={d.bar} />
+        <Stepper value={f.bar} onChange={set('bar')} step={2.5} unit="кг" />
+        <Chips values={[20, 30, 40, 50, 60, 80, 100]} value={f.bar} onPick={set('bar')} unit="" />
+      </div>
+    </>,
+    <>
+      <div className="pg-title">Белок</div>
+      <div className="pg-text">Белок не даёт телу сжигать мышцы, пока ты худеешь. Чем больше дефицит — тем он важнее.</div>
+      <div className="prot">
+        {[[1.6, 'Минимум', 'чтобы не терять'], [1.8, 'Норма', 'для похудения'], [2.2, 'Максимум', 'жёсткий дефицит']].map(([v, t, s]) => (
+          <button key={v} className={num(f.proteinPerKg) === v ? 'on' : ''} onClick={() => set('proteinPerKg')(fmt1(v))}>
+            <b>{fmt1(v)}</b><span>{t}</span><small>{s}</small>
+          </button>
+        ))}
+      </div>
+      <div className="prot-goal"><span>Твоя цель</span><b>{goalG} г в день</b></div>
+      <div className="eq">
+        <div><b>{Math.round(goalG / 0.23)} г</b><span>куриной грудки</span></div>
+        <div><b>{Math.round(goalG / 6)} шт</b><span>яиц</span></div>
+        <div><b>{Math.round(goalG / 0.17)} г</b><span>творога</span></div>
+      </div>
+      <div className="pg-text small">Лучше делить на 3–5 приёмов по {Math.round(d.weight * 0.4)} г — так усваивается лучше.</div>
+    </>,
+    <>
+      <div className="pg-title">Твой день</div>
+      <div className="sum">
+        <div className="big-sum"><span>Тратишь без спорта</span><b>≈ {fmt(L.baseDay(d))} ккал</b></div>
+        <div><span>Обмен в покое</span><b>{fmt(L.bmr(d))} ккал</b></div>
+        <div><span>Индекс массы</span><b>{fmt1(Math.round(bmi * 10) / 10)} · {bmi < 18.5 ? 'мало' : bmi < 25 ? 'норма' : bmi < 30 ? 'выше нормы' : 'много'}</b></div>
+        <div><span>Белок</span><b>{goalG} г</b></div>
+        {d.goal > 0 && d.weight > d.goal && <div><span>До цели</span><b>{fmt1(d.weight - d.goal)} кг</b></div>}
+        <div><span>Чтобы −0,5 кг/нед</span><b>≈ {fmt(L.baseDay(d) - 550)} ккал</b></div>
+      </div>
+    </>,
+  ]
+  const last = page === pages.length - 1
+  return (
+    <div className="profile">
+      <div className="sheet-head"><h1>Профиль</h1>{onClose && <button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button>}</div>
+      <div className="pager" ref={pager} onScroll={e => setPage(Math.round(e.target.scrollLeft / e.target.clientWidth))}>
+        {pages.map((pg, i) => <section key={i} className={'pg' + (i === page ? ' cur' : '')}>{pg}</section>)}
+      </div>
+      <div className="dots">{pages.map((_, i) => <button key={i} className={i === page ? 'on' : ''} onClick={() => go(i)} aria-label={`Шаг ${i + 1}`} />)}</div>
+      <button className="main-btn" onClick={() => last ? onSave(d) : go(page + 1)}>{last ? 'Сохранить' : 'Дальше'}</button>
+    </div>
+  )
+}
+
+/* ---------- анимации и обновление ---------- */
+function useCountUp(v) {
+  const [x, setX] = useState(0)
+  const cur = useRef(0)
+  useEffect(() => {
+    const from = cur.current, t0 = performance.now()
+    let raf
+    const tick = t => {
+      const k = Math.min(1, (t - t0) / 700), e = 1 - (1 - k) ** 3
+      cur.current = from + (v - from) * e
+      setX(cur.current)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [v])
+  return x
+}
+
+function Runner({ progress, light }) {
+  const pct = Math.min(1, Math.max(0, progress || 0)), done = pct >= 1
+  return (
+    <div className={'runner' + (light ? ' light' : '') + (done ? ' done' : '')}>
+      <div className="track"><i style={{ width: pct * 100 + '%' }} /></div>
+      <svg className="flag" viewBox="0 0 20 28" width="20" height="28"><path d="M3 27V2" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /><path d="M4 3h13l-3 4.5 3 4.5H4z" fill="currentColor" /></svg>
+      <div className="mover" style={{ left: `calc((100% - 52px) * ${pct})` }}>
+        <svg viewBox="0 0 28 32" width="30" height="34" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          {done ? <g><circle cx="14" cy="5" r="3.3" fill="currentColor" /><path d="M14 9v10M14 11l-5-5-1-4M14 11l5-5 1-4M14 19l-3 6-1 5M14 19l3 6 1 5" /></g> : <>
+            <g className="fa"><circle cx="19" cy="5" r="3.3" fill="currentColor" /><path d="M17 9l-4 10M16 12l5 2 3-4M16 12l2 5 5-1M13 19l6 2v7M13 19l-4 6-5 1" /></g>
+            <g className="fb"><circle cx="19" cy="5" r="3.3" fill="currentColor" /><path d="M17 9l-4 10M16 12l2 5 5-1M16 12l4-1 3-4M13 19l1 6-2 6M13 19l-4 5-3 4" /></g>
+          </>}
+        </svg>
+      </div>
+    </div>
+  )
+}
+
+const WEB_VERSION = __WEB_VERSION__
+const UPDATE_TEXT = {
+  checking: 'Проверяю…', latest: 'У тебя последняя версия', done: 'Обновлено',
+  apk: 'Есть новая версия приложения — открываю загрузку', error: 'Нет связи. Попробуй позже',
+}
+function UpdateButton() {
+  const [st, setSt] = useState('')
+  useEffect(() => {
+    window.onUpdate = s => { setSt(s); if (s !== 'checking') setTimeout(() => setSt(''), 3500) }
+  }, [])
+  const run = () => {
+    if (st === 'checking') return
+    if (window.Android?.update) { setSt('checking'); window.Android.update(WEB_VERSION) }
+    else location.reload()
+  }
+  return (
+    <>
+      <button className={'round-btn sky' + (st === 'checking' ? ' spin' : '')} onClick={run} aria-label="Обновить">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+      </button>
+      {st && <div className="toast">{UPDATE_TEXT[st] || st}</div>}
+    </>
+  )
+}
+
+/* ---------- мелочи ---------- */
+function Sheet({ title, onClose, children }) {
+  return (
+    <div className="overlay" onClick={onClose || undefined}>
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head"><h1>{title}</h1>{onClose && <button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button>}</div>
+        {children}
+      </div>
+    </div>
+  )
+}
+const BackRow = ({ title, onBack }) => (
+  <div className="back-row"><button className="round-btn white" onClick={onBack} aria-label="Назад">‹</button><b>{title}</b></div>
+)
+const List = ({ items, remove, render }) => items.length ? (
+  <div className="list">{items.map(e => (
+    <div key={e.id} className="row"><div className="row-text">{render(e)}</div><button className="del" onClick={() => remove(e.id)} aria-label="Удалить">✕</button></div>
+  ))}</div>
+) : null
+const Check = () => (
+  <svg className="check" viewBox="0 0 80 80" width="84" height="84"><defs><linearGradient id="ck" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF8A3D" /><stop offset="1" stopColor="#FF4D8D" /></linearGradient></defs><circle cx="40" cy="40" r="38" fill="url(#ck)" /><path d="M24 41 l11 11 l21 -23" stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+
+const I = ({ children }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+const IconSun = () => <I><circle cx="12" cy="12" r="4.5" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></I>
+const IconBolt = () => <I><path d="M4 12h3l2-5 4 10 2-5h5" /></I>
+const IconBowl = () => <I><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4" /></I>
+const IconRing = () => <I><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" strokeWidth="3.5" /></I>
+const IconBike = () => <I><circle cx="6" cy="16" r="4" /><circle cx="18" cy="16" r="4" /><path d="M6 16l4-8h5l3 8M10 8l2 8M9 5h3" /></I>
+const IconDumbbell = () => <I><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12" /></I>
+const IconWave = () => <I><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-1" /></I>
+const IconPause = () => <span className="fs-ic"><I><path d="M9 6v12M15 6v12" /></I></span>
+const IconCheck = () => <span className="fs-ic ok"><I><path d="M5 12.5l4.5 4.5L19 7.5" /></I></span>
+const IconTimer = () => <span className="fs-ic"><I><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9" /></I></span>

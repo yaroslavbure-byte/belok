@@ -1,0 +1,30 @@
+name: belok
+description: Подсчёт белка. Android + Windows, офлайн-первый.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  sqlite3: ^2.7.5
+  sqlite3_flutter_libs: ^0.5.32   # свой SQLite с FTS5 на Android и Windows
+  path_provider: ^2.1.5
+  http: ^1.2.2
+  mobile_scanner: ^7.0.1          # только Android; на Windows кнопка камеры скрыта
+  window_manager: ^0.5.0          # узкое окно по центру на Windows
+  open_filex: ^4.7.0              # открыть скачанный APK в установщике Android
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/products.db.gz
+    - assets/db_date.txt

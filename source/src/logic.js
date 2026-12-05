@@ -1,0 +1,130 @@
+export const DEFAULT_PROFILE = {
+  sex: 'm', age: 21, weight: 87, height: 189, goal: 83,
+  dumbbell: 10, bar: 40, proteinPerKg: 1.8,
+}
+
+export const PACES = [
+  // trimp = Edwards heart-rate zone weight 1..5
+  { id: 'vlight', name: 'Очень лёгкий', kcal: 350, trimp: 1 },
+  { id: 'light', name: 'Лёгкий', kcal: 500, trimp: 2 },
+  { id: 'mid', name: 'Средний', kcal: 700, trimp: 3 },
+  { id: 'hard', name: 'Тяжёлый', kcal: 820, trimp: 4 },
+  { id: 'max', name: 'Максимальный', kcal: 1000, trimp: 5 },
+]
+const pace = id => PACES.find(p => p.id === id)
+
+export const bmr = p =>
+  10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'f' ? -161 : 5)
+export const baseDay = p => bmr(p) * 1.2
+
+// 70% main, 30% split evenly across "sometimes"; just main if none
+function mix(main, sometimes, key) {
+  if (!sometimes.length) return pace(main)[key]
+  const rest = sometimes.reduce((s, id) => s + pace(id)[key], 0) / sometimes.length
+  return 0.7 * pace(main)[key] + 0.3 * rest
+}
+
+export function bikeKcal({ minutes, main, sometimes = [], speed }, weight) {
+  let rate = mix(main, sometimes, 'kcal')
+  if (speed > 0) {
+    const target = speed < 15 ? 425 : speed < 20 ? 600 : speed <= 25 ? 700 : 820
+    const shift = Math.max(-0.1, Math.min(0.1, (target / rate - 1) / 2))
+    rate *= 1 + shift
+  }
+  return Math.round(rate * (weight / 87) * (minutes / 60))
+}
+
+export function liftedKg(mode, kg, bodyWeight) {
+  if (mode === 'pair') return kg * 2
+  if (mode === 'body') return bodyWeight
+  return kg
+}
+
+export function setKcal(reps, lifted, bodyWeight, compound) {
+  return Math.max(1, Math.round(reps * (lifted / bodyWeight) * (compound ? 0.55 : 0.28)))
+}
+export function verdict(deficit) {
+  if (deficit > 100) return 'Худеешь'
+  if (deficit >= -100) return 'Примерно ноль'
+  return 'Не худеешь'
+}
+
+export function daysToGoal(p, deficit) {
+  if (!p.goal || deficit <= 0 || p.weight <= p.goal) return null
+  return Math.ceil(((p.weight - p.goal) * 7700) / deficit)
+}
+
+export const todayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/* ---------- Форма по нагрузке (модель Банистера: фитнес 42 дня, усталость 7 дней) ---------- */
+export const rideLoad = r => mix(r.main, r.sometimes || [], 'trimp') * r.minutes
+export const setLoad = (s, bodyWeight) => s.reps * (s.lifted / bodyWeight) * (s.compound === false ? 1 : 2)
+
+export const LEVELS = { set: [0, 20, 45, 75], bike: [0, 25, 55, 90] }
+const MIN_TARGET = { set: 60, bike: 90 } // ≈8 базовых подходов / 30 мин среднего темпа
+
+const dayOf = k => new Date(k + 'T12:00:00')
+
+export function form(entries, type, bodyWeight, today = todayKey()) {
+  const loads = {}
+  for (const e of entries) if (e.type === type)
+    loads[e.date] = (loads[e.date] || 0) + (type === 'bike' ? rideLoad(e) : setLoad(e, bodyWeight))
+  const dates = Object.keys(loads).sort()
+  let ctl = 0, atl = 0
+  if (dates.length) for (let d = dayOf(dates[0]); todayKey(d) <= today; d.setDate(d.getDate() + 1)) {
+    const l = loads[todayKey(d)] || 0
+    ctl += (l - ctl) / 42
+    atl += (l - atl) / 7
+  }
+  const todayLoad = loads[today] || 0
+  const target = Math.max(MIN_TARGET[type], ctl * 2)
+  return { ctl, atl, todayLoad, target, over: ctl > 5 && atl / ctl > 1.5, ...level(ctl, LEVELS[type]) }
+}
+
+export function level(v, steps) {
+  const lvl = steps.filter(s => v >= s).length
+  if (lvl >= 4) return { lvl: 4, progress: 1 }
+  return { lvl, progress: (v - steps[lvl - 1]) / (steps[lvl] - steps[lvl - 1]) }
+}
+
+export const proteinGoal = p => Math.round(p.weight * p.proteinPerKg)
+
+export function dayTotals(list, p) {
+  const sum = (t, k) => list.filter(e => e.type === t).reduce((s, e) => s + e[k], 0)
+  const eaten = sum('kcal', 'value'), protein = sum('protein', 'value')
+  const bike = sum('bike', 'kcal'), strength = sum('set', 'kcal')
+  const burned = baseDay(p) + bike + strength
+  return { eaten, protein, bike, strength, burned, deficit: burned - eaten, trained: list.some(e => e.type === 'set') }
+}
+
+// thresholds in g of protein per kg body weight: ~1.6 is where extra protein stops adding lean mass
+// (Morton 2018 meta-analysis); in a deficit, lower intake means more muscle lost with the fat
+export function muscleToday(t, p) {
+  const gpk = t.protein / p.weight, cut = t.deficit > 100
+  if (gpk >= 3) return { text: 'Перебор — лишний белок мышцам уже не нужен', tone: 'warn' }
+  if (t.protein >= proteinGoal(p)) return { text: t.trained ? 'Норма — мышцы растут' : 'Норма — мышцы не теряешь', tone: 'ok' }
+  if (gpk >= 1.6) return { text: 'Почти норма — не потеряешь', tone: 'ok' }
+  if (gpk >= 1.3) return { text: cut ? 'Почти норма — слегка потеряешь' : 'Почти норма — без роста', tone: 'warn' }
+  if (gpk >= 0.9) return { text: cut ? 'Мало белка — потеряешь немного мышц' : 'Мало белка — мышцы не растут', tone: 'bad' }
+  return { text: cut ? 'Очень мало — теряешь мышцы' : 'Очень мало белка', tone: 'bad' }
+}
+
+// last 7 days that have food logged
+export function bodyStatus(entries, p, today = todayKey()) {
+  const days = []
+  for (let i = 0, d = dayOf(today); i < 7; i++, d.setDate(d.getDate() - 1)) {
+    const list = entries.filter(e => e.date === todayKey(d))
+    if (list.some(e => e.type === 'kcal')) days.push(dayTotals(list, p))
+  }
+  if (!days.length) return null
+  const avg = k => days.reduce((s, t) => s + t[k], 0) / days.length
+  const def = avg('deficit'), proteinOk = avg('protein') >= proteinGoal(p) * 0.9
+  const trained = entries.some(e => e.type === 'set' && dayOf(today) - dayOf(e.date) < 7 * 864e5)
+  return {
+    muscle: proteinOk ? (trained ? 'Держатся и крепнут' : 'Держатся') : def > 100 ? 'Под риском' : 'Без роста',
+    fat: def > 100 ? 'Уходит' : def >= -100 ? 'Стоит' : 'Прибавляется',
+    kgWeek: (def * 7) / 7700,
+    days: days.length,
+  }
+}

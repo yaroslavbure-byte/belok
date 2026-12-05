@@ -3,9 +3,11 @@ import bench1 from './bench1.webp'
 import bench2 from './bench2.webp'
 import seat1 from './seat1.webp'
 import seat2 from './seat2.webp'
+import row1 from './row1.webp'
+import row2 from './row2.webp'
 
 // the user's own drawn frames: [bottom, top] of the movement, crossfaded
-const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2] }
+const IMG_POSES = { dbBench: [bench1, bench2], dbSeated: [seat1, seat2], dbRow: [row1, row2] }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 

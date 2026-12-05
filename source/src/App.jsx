@@ -68,6 +68,7 @@ export default function App() {
       <header className="top">
         <h1 key={tab} className="title-in">{titles[tab]}</h1>
         <div className="top-btns">
+          <CalendarButton entries={entries} p={p} />
           <UpdateButton />
           <button className="round-btn violet" onClick={() => setShowProfile(true)} aria-label="Профиль">
             <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="8" r="4" fill="#fff" /><path d="M4 21c1-5 4.5-7 8-7s7 2 8 7" fill="#fff" /></svg>
@@ -797,6 +798,113 @@ function Runner({ progress, light }) {
           </>}
         </svg>
       </div>
+    </div>
+  )
+}
+
+/* ---------- календарь ---------- */
+const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
+const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+const WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота']
+
+function CalendarButton({ entries, p }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="round-btn cal-btn" onClick={() => setOpen(true)} aria-label="Календарь">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none" /></svg>
+      </button>
+      {open && <Calendar entries={entries} p={p} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function Calendar({ entries, p, onClose }) {
+  const today = L.todayKey()
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const [sel, setSel] = useState(today)
+  const byDate = {}
+  for (const e of entries) (byDate[e.date] ||= []).push(e)
+  const goal = L.proteinGoal(p)
+
+  const first = (month.getDay() + 6) % 7 // monday first
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => L.todayKey(new Date(month.getFullYear(), month.getMonth(), i + 1)))]
+  const shift = d => setMonth(m => new Date(m.getFullYear(), m.getMonth() + d, 1))
+
+  return (
+    <div className="profile cal">
+      <div className="sheet-head"><h1>Календарь</h1><button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button></div>
+      <div className="cal-scroll">
+        <div className="card cal-card">
+          <div className="cal-nav">
+            <button onClick={() => shift(-1)} aria-label="Прошлый месяц">‹</button>
+            <b>{MONTHS[month.getMonth()]} {month.getFullYear()}</b>
+            <button onClick={() => shift(1)} aria-label="Следующий месяц">›</button>
+          </div>
+          <div className="cal-grid">
+            {['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(w => <span key={w} className="cal-wd">{w}</span>)}
+            {cells.map((k, i) => {
+              if (!k) return <span key={'e' + i} />
+              const list = byDate[k] || []
+              const has = t => list.some(e => e.type === t)
+              const protein = list.filter(e => e.type === 'protein').reduce((s, e) => s + e.value, 0)
+              return (
+                <button key={k} className={'cal-day' + (k === sel ? ' sel' : '') + (k === today ? ' today' : '') + (protein >= goal ? ' full' : '') + (k > today ? ' future' : '')} onClick={() => setSel(k)}>
+                  {+k.slice(8)}
+                  <span className="cal-dots">
+                    {has('bike') && <i className="d-bike" />}{has('set') && <i className="d-set" />}{(has('kcal') || has('protein')) && <i className="d-food" />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="cal-legend"><span><i className="d-bike" />вело</span><span><i className="d-set" />силовая</span><span><i className="d-food" />еда</span><span><i className="d-full" />белок добран</span></div>
+        </div>
+        <DayDetail key={sel} date={sel} list={byDate[sel] || []} p={p} />
+      </div>
+    </div>
+  )
+}
+
+function DayDetail({ date, list, p }) {
+  const d = new Date(date + 'T12:00:00')
+  const t = L.dayTotals(list, p)
+  const goal = L.proteinGoal(p)
+  const rides = list.filter(e => e.type === 'bike')
+  const sets = list.filter(e => e.type === 'set')
+  const supps = SUPPS.filter(s => list.some(e => e.type === 'supp' && e.kind === s.id))
+  const groups = {}
+  for (const s of sets) (groups[s.name] ||= []).push(s)
+  const ate = list.some(e => e.type === 'kcal')
+  const m = L.muscleToday(t, p)
+
+  return (
+    <div className="card day-detail">
+      <div className="dd-date"><b>{d.getDate()} {MONTHS_GEN[d.getMonth()]}</b><span>{WEEKDAYS[d.getDay()]}</span></div>
+      {!list.length ? <div className="mini dark">В этот день записей нет.</div> : <>
+        <div className="dd-block">
+          <div className="dd-row"><span>Белок</span><b>{fmt(t.protein)} / {goal} г</b></div>
+          <div className={'pc-note ' + m.tone}>{m.text}</div>
+        </div>
+        {ate && <div className="dd-block">
+          <div className="dd-row"><span>Съел</span><b>{fmt(t.eaten)} ккал</b></div>
+          <div className="dd-row"><span>Итог дня</span><b>{t.deficit > 0 ? '−' : '+'}{fmt(Math.abs(t.deficit))} ккал · {L.verdict(t.deficit).toLowerCase()}</b></div>
+        </div>}
+        <div className="dd-block">
+          <div className="dd-label">Перед тренировкой</div>
+          {supps.length ? <div className="dd-chips">{supps.map(s => <span key={s.id}><s.Art />{s.name}</span>)}</div> : <div className="mini dark">ничего не отмечено</div>}
+        </div>
+        <div className="dd-block">
+          <div className="dd-label">Тренировка</div>
+          {!rides.length && !sets.length && <div className="mini dark">не было</div>}
+          {rides.map(r => <div key={r.id} className="dd-row"><span>Вело {r.minutes} мин · {L.PACES.find(x => x.id === r.main).name.toLowerCase()}</span><b>≈{r.kcal} ккал</b></div>)}
+          {Object.entries(groups).map(([name, g]) => (
+            <div key={name} className="dd-ex"><b>{name}</b><span>{g.map(s => `${s.reps}×${fmt1(s.lifted)}`).join(' · ')} кг</span></div>
+          ))}
+          {(rides.length > 0 || sets.length > 0) && <div className="dd-row total"><span>Сожжено на тренировке</span><b>≈{fmt(t.bike + t.strength)} ккал</b></div>}
+        </div>
+      </>}
     </div>
   )
 }

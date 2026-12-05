@@ -102,12 +102,39 @@ export function level(v, steps) {
 
 export const proteinGoal = p => Math.round(p.weight * p.proteinPerKg)
 
+// the day base (BMR × 1.2) already covers ~3000 everyday steps; only steps above that add, ≈0.5 kcal per 1000 steps per kg
+export const stepKcal = (steps, p) => Math.round(Math.max(0, steps - 3000) * 0.0005 * p.weight)
+
 export function dayTotals(list, p) {
-  const sum = (t, k) => list.filter(e => e.type === t).reduce((s, e) => s + e[k], 0)
+  const sum = (t, k) => list.filter(e => e.type === t).reduce((s, e) => s + (e[k] || 0), 0)
   const eaten = sum('kcal', 'value'), protein = sum('protein', 'value')
   const bike = sum('bike', 'kcal'), strength = sum('set', 'kcal')
-  const burned = baseDay(p) + bike + strength
-  return { eaten, protein, bike, strength, burned, deficit: burned - eaten, trained: list.some(e => e.type === 'set') }
+  const steps = sum('steps', 'value'), walk = stepKcal(steps, p)
+  const burned = baseDay(p) + bike + strength + walk
+  return { eaten, protein, bike, strength, steps, walk, burned, deficit: burned - eaten, trained: list.some(e => e.type === 'set') }
+}
+
+// what went well (and what was missing) on a day — for the morning recap and the 8:00 notification
+export function dayAchievements(list, p, runs = [], date) {
+  const t = dayTotals(list, p), goal = proteinGoal(p)
+  const sets = list.filter(e => e.type === 'set').length
+  const ride = list.filter(e => e.type === 'bike').reduce((a, e) => a + e.minutes, 0)
+  const supps = list.filter(e => e.type === 'supp').map(e => e.kind)
+  const ate = list.some(e => e.type === 'kcal')
+  const good = [], miss = []
+  if (sets) good.push(`💪 Силовая: ${sets} подх.`)
+  if (ride) good.push(`🚴 Вело ${ride} мин`)
+  for (const r of runs.filter(r => r.date === date)) good.push(`🏆 Комплекс выполнен · ≈${r.kcal} ккал`)
+  if (t.protein >= goal) good.push(`🥩 Белок добран — ${Math.round(t.protein)} г`)
+  else if (t.protein > 0) miss.push(`белка не хватило ${Math.round(goal - t.protein)} г`)
+  if (ate && t.deficit > 100) good.push(`🔥 Дефицит ${Math.round(t.deficit)} ккал ≈ −${Math.round(t.deficit / 7.7)} г жира`)
+  else if (ate && t.deficit < -100) miss.push(`профицит ${Math.round(-t.deficit)} ккал`)
+  if (t.steps >= 8000) good.push(`👟 ${t.steps.toLocaleString('ru-RU')} шагов`)
+  if (supps.includes('creatine')) good.push('💊 Креатин принят')
+  if (!sets && !ride) miss.push('тренировки не было')
+  const title = good.length ? (good.length >= 3 ? 'Вчера ты был в ударе! 🔥' : 'Вчера ты молодец!') : 'Вчера без достижений 😔'
+  const text = good.length ? good.join(' · ') : 'Ничего не отмечено. Сегодня новый день — начни с малого: 10 минут на велике или белок к обеду.'
+  return { good, miss, title, text }
 }
 
 // thresholds in g of protein per kg body weight: ~1.6 is where extra protein stops adding lean mass

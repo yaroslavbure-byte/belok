@@ -1,6 +1,14 @@
 package com.forma.app;
+import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -17,10 +25,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 14, APK_VERSION = 8;
+public class MainActivity extends Activity implements SensorEventListener {
+  static final int BUNDLED_WEB = 28, APK_VERSION = 9;
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
   static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/forma-app/Forma.apk";
@@ -44,6 +53,29 @@ public class MainActivity extends Activity {
     w.addJavascriptInterface(new Bridge(), "Android");
     load();
     setContentView(w);
+    Store.schedule(this);
+  }
+
+  // ---- steps: live while the app is open; the 23:55 alarm and the next open catch the rest ----
+  static boolean stepsAllowed(Context c) {
+    return Build.VERSION.SDK_INT < 29 || c.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
+  }
+  Sensor counter() {
+    SensorManager sm = getSystemService(SensorManager.class);
+    return sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+  }
+  void listen() {
+    Sensor s = counter();
+    if (s != null && stepsAllowed(this) && Store.sp(this).getBoolean("stepsOn", false))
+      getSystemService(SensorManager.class).registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
+  }
+  @Override protected void onResume() { super.onResume(); listen(); if (w != null) w.evaluateJavascript("window.onNativeResume && window.onNativeResume()", null); }
+  @Override protected void onPause() { super.onPause(); getSystemService(SensorManager.class).unregisterListener(this); }
+  @Override public void onSensorChanged(SensorEvent e) { Store.steps(this, e.values[0]); }
+  @Override public void onAccuracyChanged(Sensor s, int a) { }
+  @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+    if (code == 11 && stepsAllowed(this)) { Store.sp(this).edit().putBoolean("stepsOn", true).apply(); listen(); }
+    if (w != null) w.evaluateJavascript("window.onNativeResume && window.onNativeResume()", null);
   }
 
   void load() {
@@ -106,6 +138,40 @@ public class MainActivity extends Activity {
   }
 
   class Bridge {
+    @JavascriptInterface public String stepsState() {
+      if (counter() == null) return "none";
+      return stepsAllowed(MainActivity.this) && Store.sp(MainActivity.this).getBoolean("stepsOn", false) ? "on" : "off";
+    }
+    @JavascriptInterface public void enableSteps() {
+      runOnUiThread(() -> {
+        if (stepsAllowed(MainActivity.this)) { Store.sp(MainActivity.this).edit().putBoolean("stepsOn", true).apply(); listen(); }
+        else requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 11);
+      });
+    }
+    @JavascriptInterface public String stepsJson() { return Store.obj(MainActivity.this, "steps").toString(); }
+    @JavascriptInterface public void saveSummary(String day, String title, String text) {
+      try {
+        JSONObject all = Store.obj(MainActivity.this, "summaries");
+        all.put(day, new JSONObject().put("title", title).put("text", text));
+        Store.put(MainActivity.this, "summaries", all);
+      } catch (Exception ignored) { }
+    }
+    @JavascriptInterface public void setReminders(String json) {
+      try { Store.put(MainActivity.this, "reminders", new JSONObject(json)); } catch (Exception ignored) { }
+      if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+        runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 12));
+      Store.schedule(MainActivity.this);
+    }
+    @JavascriptInterface public void setTaken(String day, String kindsJson) {
+      try { JSONObject t = Store.obj(MainActivity.this, "taken"); t.put(day, new JSONArray(kindsJson)); Store.put(MainActivity.this, "taken", t); } catch (Exception ignored) { }
+      Store.schedule(MainActivity.this);
+    }
+    @JavascriptInterface public String pendingTaken() {
+      String s = Store.obj(MainActivity.this, "pending").toString();
+      Store.put(MainActivity.this, "pending", new JSONObject());
+      return s;
+    }
+
     @JavascriptInterface public void setDark(final boolean d) {
       runOnUiThread(() -> applyDark(d));
     }

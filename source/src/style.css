@@ -642,3 +642,49 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .bk-pace.on { background: #1D2B40; } .app.dark .bk-chips button.on, .app.dark .bk-card .chips button.on { background: #93C5FD; color: #17141B; }
 .bodymap { width: 160px; }
 .body-base * { fill: #EDE2EA; } .mus { fill: #E3D4DF; } .mus.s { fill: #F4B3CF; }
+
+/* --- шаги --- */
+.steps-card { padding: 16px 18px; transition: background .6s; }
+.steps-card.done { background: #EEF6FF; }
+.st-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.st-head b { display: block; font-size: 34px; font-weight: 900; line-height: 1.1; } .st-head small { color: #9B8AA3; font-weight: 600; }
+.st-head .shoe { width: 40px; height: 40px; color: #60A5FA; padding: 8px; border-radius: 14px; background: #E5F0FD; box-sizing: content-box; }
+.st-bar { height: 8px; border-radius: 8px; background: #EEF2F8; margin: 12px 0 10px; overflow: hidden; }
+.st-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #A9CCF5, #7DB2EF); transition: width .8s; }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.st-live { font-size: 12.5px; font-weight: 700; color: #2F8F63; } .st-live.off { color: #A797AD; }
+.st-enable { padding: 9px 12px; border-radius: 14px; background: #D7E7FB; color: #1E3A5F; font-weight: 800; font-size: 13px; }
+.st-add { display: flex; gap: 6px; } .st-add button { padding: 8px 10px; border-radius: 12px; background: #F4F8FE; font-weight: 800; font-size: 13px; color: #1E3A5F; }
+.app.dark .steps-card.done { background: #16202D; } .app.dark .st-head .shoe { background: #1D2B40; color: #93C5FD; }
+.app.dark .st-bar { background: #2A2530; } .app.dark .st-bar i { background: #93C5FD; }
+.app.dark .st-add button, .app.dark .st-enable { background: #221E27; color: #93C5FD; }
+
+/* --- напоминание, которое не уходит --- */
+.nag { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 22px; background: #FFF4E5; margin-bottom: 12px; animation: rise .4s both, nag-shake 4s 1s ease-in-out infinite; }
+@keyframes nag-shake { 0%, 90%, 100% { transform: none; } 92% { transform: rotate(-1deg); } 94% { transform: rotate(1deg); } 96% { transform: rotate(-.6deg); } }
+.nag-bell { font-size: 24px; animation: beat 1.4s ease-in-out infinite; }
+.nag div { flex: 1; min-width: 0; } .nag b { display: block; color: #8A4B0F; } .nag span { font-size: 12.5px; color: #B07A45; }
+.nag button { padding: 10px 14px; border-radius: 16px; background: #86E0B0; color: #fff; font-weight: 900; }
+.app.dark .nag { background: #2B2116; } .app.dark .nag b { color: #FCD9A8; } .app.dark .nag span { color: #B9946A; } .app.dark .nag button { background: #4ADE80; color: #10291E; }
+
+/* --- утренние итоги --- */
+.recap-emoji { font-size: 64px; line-height: 1; animation: pop .6s cubic-bezier(.2, .9, .3, 1.4) both; }
+.recap-emoji.sad { animation: pop .6s both, sad-sway 3s 1s ease-in-out infinite; }
+@keyframes sad-sway { 50% { transform: rotate(-8deg) translateY(3px); } }
+.recap-list { display: grid; gap: 8px; margin: 16px 0 6px; text-align: left; }
+.recap-list div { padding: 11px 14px; border-radius: 16px; background: rgba(255, 255, 255, .6); font-weight: 700; animation: rise .45s both; }
+.glass.dark .recap-list div { background: rgba(255, 255, 255, .07); }
+.recap-miss { color: #A07A90; font-size: 13.5px; font-weight: 600; margin: 8px 0 4px; }
+.recap-tip { margin: 14px 0 4px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .5); font-weight: 600; color: #6F5E77; }
+
+/* --- настройки напоминаний --- */
+.rem-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rem-item { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 18px; background: #fff; text-align: left; box-shadow: 0 4px 14px rgba(150, 80, 110, .08); transition: all .25s; opacity: .65; }
+.rem-item.on { opacity: 1; box-shadow: inset 0 0 0 2px #F2B8D6, 0 4px 14px rgba(150, 80, 110, .08); }
+.rem-item b { flex: 1; font-size: 14px; } .rem-item i { font-style: normal; }
+.rem-art { width: 40px; height: 40px; display: grid; place-items: center; font-size: 24px; } .rem-art .supp-art { width: 40px; height: 40px; }
+.rem-item.wide { width: 100%; margin-top: 10px; }
+.rem-time { margin-top: 12px; } .rem-time input { width: 120px; }
+.app.dark .rem-item { background: #19161D; box-shadow: none; } .app.dark .rem-item.on { box-shadow: inset 0 0 0 2px #F2B8D6; }
+.glass { background: rgba(255, 240, 245, .78); } .glass.dark { background: rgba(10, 8, 12, .7); }
+.glass-card { background: rgba(255, 255, 255, .88); } .glass.dark .glass-card { background: rgba(30, 26, 35, .9); }

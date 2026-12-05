@@ -67,13 +67,71 @@ export default function App() {
   const add = e => setEntries(list => [...list, { id: uid(), date: L.todayKey(), ...e }])
   const remove = id => setEntries(list => list.filter(e => e.id !== id))
 
-  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive }
+  // phone-style banners, one at a time
+  const [queue, setQueue] = useState([])
+  const notify = n => setQueue(q => [...q, n])
+  const [reminders, setReminders] = usePersist('fit.reminders', { kinds: ['creatine', 'pills'], time: '20:00', morning: true })
+  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
+
+  // steps from the phone's step counter: one auto entry per day, kept in sync
+  const syncNative = () => {
+    const A = window.Android
+    if (!A?.stepsJson) return
+    try {
+      const steps = JSON.parse(A.stepsJson())
+      setEntries(list => {
+        let changed = false, out = list
+        for (const [date, value] of Object.entries(steps)) {
+          const id = 'auto-steps-' + date, cur = out.find(e => e.id === id)
+          if (cur?.value === value || !value) continue
+          changed = true
+          out = cur ? out.map(e => e.id === id ? { ...e, value } : e) : [...out, { id, date, type: 'steps', value, auto: true }]
+        }
+        // "Выпил ✓" pressed on the reminder notification while the app was closed
+        const pend = JSON.parse(A.pendingTaken?.() || '{}')
+        for (const [date, kinds] of Object.entries(pend)) for (const kind of kinds)
+          if (!out.some(e => e.type === 'supp' && e.date === date && e.kind === kind)) { changed = true; out = [...out, { id: uid(), date, type: 'supp', kind }] }
+        return changed ? out : list
+      })
+    } catch { /* bridge missing on older APK */ }
+  }
+  useEffect(() => {
+    syncNative(); window.onNativeResume = syncNative
+    const t = setInterval(syncNative, 15000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify(reminders)) } catch { /* old APK */ } }, [JSON.stringify(reminders)])
+  const takenKey = today.filter(e => e.type === 'supp').map(e => e.kind).sort().join(',')
+  useEffect(() => { try { window.Android?.setTaken?.(day, JSON.stringify(takenKey ? takenKey.split(',') : [])) } catch { /* old APK */ } }, [takenKey, day])
+  // tomorrow at 8:00 the phone shows how today went
+  const todayAch = L.dayAchievements(today, p, runs, day)
+  useEffect(() => { try { window.Android?.saveSummary?.(day, todayAch.title, todayAch.text) } catch { /* old APK */ } }, [todayAch.text, day])
+
+  // small wins of the day → banner once per day
+  const [flags, setFlags] = usePersist('fit.dayFlags', { date: '', keys: [] })
+  const tt = L.dayTotals(today, p)
+  const wins = [
+    tt.protein >= L.proteinGoal(p) && ['protein', { title: 'Белок добран! 🥩', text: 'Ты справился — мышцы сегодня в безопасности.', c1: '#86E0B0', c2: '#4FBF8B', Icon: () => <IconCheckBold /> }],
+    tt.steps >= 10000 && ['steps', { title: '10 000 шагов! 👟', text: `Это ещё ≈${L.stepKcal(tt.steps, p)} ккал сверху. Ноги скажут спасибо.`, c1: '#93C5FD', c2: '#60A5FA', Icon: () => <IconShoe /> }],
+  ].filter(Boolean)
+  const winKey = wins.map(w => w[0]).join(',')
+  useEffect(() => {
+    const keys = flags.date === day ? flags.keys : []
+    const fresh = wins.filter(([k]) => !keys.includes(k))
+    if (!fresh.length) { if (flags.date !== day) setFlags({ date: day, keys: [] }); return }
+    fresh.forEach(([, n]) => notify(n))
+    setFlags({ date: day, keys: [...keys, ...fresh.map(([k]) => k)] })
+  }, [winKey, day])
+
+  // morning recap of yesterday, once a day after 8:00
+  const [recapSeen, setRecapSeen] = usePersist('fit.recapSeen', '')
+  const yKey = (() => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return L.todayKey(d) })()
+  const showRecap = new Date().getHours() >= 8 && recapSeen !== day && entries.some(e => e.date < day)
 
   // level-up celebrations: full-screen on the Fitness tab, a phone-style banner elsewhere
   const levels = { set: L.form(entries, 'set', p.weight).lvl, bike: L.form(entries, 'bike', p.weight).lvl, focus: L.focus(entries).lvl }
   const [seen, setSeen] = usePersist('fit.seenLevels', null)
   const [told, setTold] = usePersist('fit.toldLevels', null)
-  const [banner, setBanner] = useState(null)
   const lk = `${levels.set}${levels.bike}${levels.focus}`
   useEffect(() => {
     if (!seen || !told) { setSeen(s => s || levels); setTold(t => t || levels); return }
@@ -81,7 +139,7 @@ export default function App() {
     if (Object.keys(levels).some(k => levels[k] < seen[k])) setSeen(lower(seen))
     if (Object.keys(levels).some(k => levels[k] < told[k])) setTold(lower(told))
     const up = Object.keys(levels).find(k => levels[k] > told[k])
-    if (up && tab !== 'fit') { setBanner({ k: up, lvl: levels[up] }); setTold({ ...told, [up]: levels[up] }) }
+    if (up && tab !== 'fit') { notify({ ...levelNotice(up, levels[up]), go: 'fit' }); setTold({ ...told, [up]: levels[up] }) }
   }, [lk, tab, !seen])
   const celebrate = tab === 'fit' && seen && Object.keys(levels).find(k => levels[k] > seen[k])
 
@@ -103,6 +161,7 @@ export default function App() {
         </div>
       </header>
       <main key={tab} className="tab-in">
+        {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} />}
         {tab === 'today' && <Today {...ctx} />}
         {tab === 'train' && <Training {...ctx} />}
         {tab === 'food' && <Food {...ctx} />}
@@ -113,15 +172,16 @@ export default function App() {
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}><Icon />{label}</button>
         ))}
       </nav>
-      {banner && tab !== 'fit' && <LevelBanner {...banner} onOpen={() => { setBanner(null); setTab('fit') }} onHide={() => setBanner(null)} />}
+      {queue[0] && <Notice key={queue.length + queue[0].title} n={queue[0]} onOpen={() => { setQueue(q => q.slice(1)); if (queue[0].go) setTab(queue[0].go) }} onHide={() => setQueue(q => q.slice(1))} />}
+      {showRecap && !celebrate && <Recap a={L.dayAchievements(entries.filter(e => e.date === yKey), p, runs, yKey)} onClose={() => setRecapSeen(day)} />}
       {celebrate && <LevelUp k={celebrate} lvl={levels[celebrate]} onClose={() => { setSeen({ ...seen, [celebrate]: levels[celebrate] }); setTold(t => ({ ...t, [celebrate]: Math.max(t[celebrate], levels[celebrate]) })) }} />}
-      {showProfile && <Profile p={p} theme={theme} setTheme={setTheme} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
+      {showProfile && <Profile p={p} theme={theme} setTheme={setTheme} reminders={reminders} setReminders={setReminders} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
     </div>
   )
 }
 
 /* ---------- Сегодня ---------- */
-function Today({ p, today, setTab }) {
+function Today({ p, today, setTab, add }) {
   const t = L.dayTotals(today, p)
   const { eaten, bike, strength, burned, deficit, protein } = t
   const sets = today.filter(e => e.type === 'set')
@@ -149,6 +209,7 @@ function Today({ p, today, setTab }) {
         <Runner progress={protein / goal} />
         <div className={'pc-note ' + L.muscleToday(t, p).tone}>{L.muscleToday(t, p).text}</div>
       </div>
+      <StepsCard today={today} p={p} add={add} />
       <div className="tiles">
         <button className="tile" onClick={() => setTab('train')}>
           <span className="dot blue"><IconBolt /></span>
@@ -351,15 +412,75 @@ function LevelUp({ k, lvl, onClose }) {
   )
 }
 
-function LevelBanner({ k, lvl, onOpen, onHide }) {
+const levelNotice = (k, lvl) => {
   const m = LEVEL_META[k]
+  return { title: `Поздравляем! ${m.name} — уровень ${lvl}`, text: LEVEL_LINES[lvl] || 'Так держать!', c1: m.c1, c2: m.c2, Icon: m.Icon }
+}
+
+function Notice({ n, onOpen, onHide }) {
   useEffect(() => { const t = setTimeout(onHide, 5000); return () => clearTimeout(t) }, [])
   return createPortal(
     <button className="lvl-banner" onClick={onOpen}>
-      <span className="lb-icon" style={{ background: `linear-gradient(135deg, ${m.c1}, ${m.c2})` }}><m.Icon /></span>
-      <span className="lb-text"><span className="lb-app">Форма · сейчас</span><b>Поздравляем! {m.name} — уровень {lvl}</b><span>{LEVEL_LINES[lvl] || 'Так держать!'}</span></span>
+      <span className="lb-icon" style={{ background: `linear-gradient(135deg, ${n.c1}, ${n.c2})` }}><n.Icon /></span>
+      <span className="lb-text"><span className="lb-app">Форма · сейчас</span><b>{n.title}</b><span>{n.text}</span></span>
     </button>,
     document.body
+  )
+}
+
+function Recap({ a, onClose }) {
+  const good = a.good.length > 0
+  return createPortal(
+    <div className="glass recap" onClick={onClose}>
+      <div className="glass-card" onClick={e => e.stopPropagation()}>
+        <div className={'recap-emoji' + (good ? '' : ' sad')}>{good ? (a.good.length >= 3 ? '🔥' : '🌟') : '😔'}</div>
+        <div className="g-title">{good ? a.title.replace(' 🔥', '') : 'Вчера без достижений'}</div>
+        <div className="g-sub">{good ? 'Вот что у тебя получилось:' : 'Ничего не отмечено. Не страшно — сегодня новый день.'}</div>
+        {good && <div className="recap-list">{a.good.map((g, i) => <div key={i} style={{ animationDelay: `${.15 + i * .12}s` }}>{g}</div>)}</div>}
+        {a.miss.length > 0 && <div className="recap-miss">Можно лучше: {a.miss.join(', ')}</div>}
+        {!good && <div className="recap-tip">Начни с малого: 10 минут на велике или белок к обеду — и завтра здесь будет ачивка.</div>}
+        <button className="main-btn" onClick={onClose}>{good ? 'Продолжаем!' : 'Сегодня исправлюсь'}</button>
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+// reminder time passed and something is not taken yet: a card that stays until marked
+function Nag({ today, reminders, add }) {
+  const [hm, setHm] = useState(() => new Date().toTimeString().slice(0, 5))
+  useEffect(() => { const t = setInterval(() => setHm(new Date().toTimeString().slice(0, 5)), 30000); return () => clearInterval(t) }, [])
+  const miss = reminders.kinds.filter(k => !today.some(e => e.type === 'supp' && e.kind === k))
+  if (!miss.length || hm < reminders.time) return null
+  const names = miss.map(k => SUPPS.find(s => s.id === k)?.name.toLowerCase()).join(' и ')
+  return (
+    <div className="nag">
+      <span className="nag-bell">🔔</span>
+      <div><b>Не забудь: {names}</b><span>напоминание не уйдёт, пока не отметишь</span></div>
+      <button onClick={() => miss.forEach(kind => add({ type: 'supp', kind }))}>Выпил ✓</button>
+    </div>
+  )
+}
+
+function StepsCard({ today, p, add }) {
+  const [state, setState] = useState(() => { try { return window.Android?.stepsState?.() || 'web' } catch { return 'web' } })
+  useEffect(() => { const t = setInterval(() => { try { setState(window.Android?.stepsState?.() || 'web') } catch { /* old APK */ } }, 3000); return () => clearInterval(t) }, [])
+  const steps = today.filter(e => e.type === 'steps').reduce((a, e) => a + e.value, 0)
+  const goal = 10000, kcal = L.stepKcal(steps, p)
+  return (
+    <div className={'card steps-card' + (steps >= goal ? ' done' : '')}>
+      <div className="st-head">
+        <div><span className="ex-label">Шаги</span><b>{steps.toLocaleString('ru-RU')}</b><small>из {goal.toLocaleString('ru-RU')}{kcal ? ` · +${kcal} ккал` : ''}</small></div>
+        <IconShoe />
+      </div>
+      <div className="st-bar"><i style={{ width: Math.min(100, steps / goal * 100) + '%' }} /></div>
+      <div className="st-row">
+        {state === 'off' && <button className="st-enable" onClick={() => window.Android.enableSteps()}>Считать шаги телефоном</button>}
+        {state === 'on' && <span className="st-live">● телефон считает шаги</span>}
+        {(state === 'none' || state === 'web') && <span className="st-live off">датчика шагов нет — добавляй вручную</span>}
+        <div className="st-add">{[500, 1000, 2000].map(n => <button key={n} onClick={() => add({ type: 'steps', value: n })}>+{n}</button>)}</div>
+      </div>
+    </div>
   )
 }
 
@@ -450,6 +571,7 @@ function PlanView({ plan, ctx, back }) {
     setRuns(rs => [...rs, { planId: plan.id, date: L.todayKey(), kcal: data.kcal, volume: data.volume, sets: data.sets, minutes: data.minutes }])
     setActive(null)
     setSummary(data)
+    ctx.notify({ title: `Достижение: «${plan.name}» 🏆`, text: `Комплекс выполнен · ≈${fmt(data.kcal)} ккал`, c1: '#C9B0FF', c2: '#9F7AEA', Icon: () => <IconCheckBold /> })
   }
 
   return (
@@ -1044,7 +1166,7 @@ function BarbellArt({ kg }) {
   )
 }
 
-function Profile({ p, theme, setTheme, onSave, onClose }) {
+function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose }) {
   const [f, setF] = useState(() => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? fmt1(v) : v])))
   const [page, setPage] = useState(0)
   const pager = useRef(null)
@@ -1107,6 +1229,22 @@ function Profile({ p, theme, setTheme, onSave, onClose }) {
         <div><b>{Math.round(goalG / 0.17)} г</b><span>творога</span></div>
       </div>
       <div className="pg-text small">Лучше делить на 3–5 приёмов по {Math.round(d.weight * 0.4)} г — так усваивается лучше.</div>
+    </>,
+    <>
+      <div className="pg-title">Напоминания</div>
+      <div className="pg-text">Если к этому времени не отметишь — телефон будет напоминать каждые 30 минут, пока не нажмёшь «Выпил».</div>
+      <div className="rem-list">
+        {SUPPS.map(sp => (
+          <button key={sp.id} className={'rem-item' + (reminders.kinds.includes(sp.id) ? ' on' : '')}
+            onClick={() => setReminders(r => ({ ...r, kinds: r.kinds.includes(sp.id) ? r.kinds.filter(k => k !== sp.id) : [...r.kinds, sp.id] }))}>
+            <span className="rem-art"><sp.Art /></span><b>{sp.name}</b><i>{reminders.kinds.includes(sp.id) ? '🔔' : '🔕'}</i>
+          </button>
+        ))}
+      </div>
+      <label className="pf rem-time"><span>Время напоминания</span><input type="time" value={reminders.time} onChange={e => e.target.value && setReminders(r => ({ ...r, time: e.target.value }))} /></label>
+      <button className={'rem-item wide' + (reminders.morning ? ' on' : '')} onClick={() => setReminders(r => ({ ...r, morning: !r.morning }))}>
+        <span className="rem-art">☀️</span><b>Итоги вчерашнего дня в 8:00</b><i>{reminders.morning ? '🔔' : '🔕'}</i>
+      </button>
     </>,
     <>
       <div className="pg-title">Твой день</div>
@@ -1359,3 +1497,5 @@ const IconHeart = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="cu
 const IconBoltFill = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M13.5 2.5L5 13.5h6l-1.5 8L18 10.5h-6z" /></svg>
 const IconEye = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>
 const IconClock = () => <span className="fs-ic"><I><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></I></span>
+const IconCheckBold = () => <I><path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="3" /></I>
+const IconShoe = () => <svg className="shoe" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 16.5V9.5c0-.8.7-1.3 1.4-1l2.6 1.2 2-2.7 3 3.5c1.5 1.7 3.6 2.7 5.9 2.7H19c1.1 0 2 .9 2 2v1.3c0 .5-.4 1-1 1H4c-.6 0-1-.5-1-1z" /><path d="M3 15h18M9 12l1.5-1.2M11.5 13.5l1.4-1.2" /></svg>

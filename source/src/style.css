@@ -380,8 +380,20 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 /* --- нарисованные кадры пользователя: плавный переход низ ↔ верх --- */
 .img-fig { position: relative; }
 .img-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.img-fig .img-top { animation: press 2.6s ease-in-out infinite; }
-@keyframes press { 0%, 18% { opacity: 0; } 42%, 64% { opacity: 1; } 88%, 100% { opacity: 0; } }
+/* only one frame is ever visible: a hard swap, softened by the new frame settling into place */
+.img-fig img:first-child { animation: flip-down 2.4s infinite; }
+.img-fig .img-top { animation: flip-up 2.4s infinite; }
+@keyframes flip-down {
+  0% { opacity: 1; transform: translateY(-3%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  14% { opacity: 1; transform: translateY(0); }
+  49.9% { opacity: 1; } 50%, 100% { opacity: 0; }
+}
+@keyframes flip-up {
+  0%, 49.9% { opacity: 0; }
+  50% { opacity: 1; transform: translateY(3%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  64% { opacity: 1; transform: translateY(0); }
+  99.9% { opacity: 1; } 100% { opacity: 0; }
+}
 
 /* --- тёмный стиль: та же эстетика, что у «Фитнеса» — тёмные плашки, пастельные акценты вместо яркого оранжевого --- */
 .app.dark .hero { background: #19161D; box-shadow: none; transition: background .55s; }

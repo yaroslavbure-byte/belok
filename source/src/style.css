@@ -688,3 +688,5 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .rem-item { background: #19161D; box-shadow: none; } .app.dark .rem-item.on { box-shadow: inset 0 0 0 2px #F2B8D6; }
 .glass { background: rgba(255, 240, 245, .78); } .glass.dark { background: rgba(10, 8, 12, .7); }
 .glass-card { background: rgba(255, 255, 255, .88); } .glass.dark .glass-card { background: rgba(30, 26, 35, .9); }
+.nag.cardio { background: #EAF2FD; } .nag.cardio b { color: #1E3A5F; } .nag.cardio span { color: #5E7AA0; } .nag.cardio button { background: #7DB2EF; }
+.app.dark .nag.cardio { background: #16202D; } .app.dark .nag.cardio b { color: #BFDBFE; } .app.dark .nag.cardio span { color: #7F9BC2; } .app.dark .nag.cardio button { background: #93C5FD; color: #17141B; }

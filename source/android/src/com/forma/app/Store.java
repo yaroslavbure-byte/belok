@@ -18,7 +18,7 @@ import org.json.JSONObject;
 // Shared state for the page bridge and the alarm receiver: steps per day, reminders, day summaries.
 final class Store {
   static final String CH = "forma";
-  static final int N_REMIND = 1, N_MORNING = 2;
+  static final int N_REMIND = 1, N_MORNING = 2, N_CARDIO = 3;
 
   static SharedPreferences sp(Context c) { return c.getSharedPreferences("forma", Context.MODE_PRIVATE); }
   static String day(long t) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(t)); }
@@ -75,6 +75,7 @@ final class Store {
     at(c, AlarmReceiver.SNAP, next(23, 55));
     if (r.optBoolean("morning", true)) at(c, AlarmReceiver.MORNING, next(8, 0));
     else c.getSystemService(AlarmManager.class).cancel(alarm(c, AlarmReceiver.MORNING));
+    cardio(c, r);
     JSONArray kinds = r.optJSONArray("kinds");
     if (kinds == null || kinds.length() == 0) {
       c.getSystemService(AlarmManager.class).cancel(alarm(c, AlarmReceiver.REMIND)); cancel(c, N_REMIND); return;
@@ -86,6 +87,26 @@ final class Store {
     // reminder time already passed today and something is still missing: start nagging right away
     if (past && missing(c).length() > 0 && now.get(Calendar.HOUR_OF_DAY) < 23) at(c, AlarmReceiver.REMIND, System.currentTimeMillis() + 60 * 1000);
     else { at(c, AlarmReceiver.REMIND, next(h, m)); if (missing(c).length() == 0) cancel(c, N_REMIND); }
+  }
+
+  static boolean cardioDone(Context c) {
+    JSONArray t = obj(c, "taken").optJSONArray(today());
+    if (t != null) for (int i = 0; i < t.length(); i++) if ("cardio".equals(t.optString(i))) return true;
+    return false;
+  }
+
+  // no ride today: ping at the chosen time and once more at 21:00; a logged ride cancels it
+  static void cardio(Context c, JSONObject r) {
+    AlarmManager am = c.getSystemService(AlarmManager.class);
+    if (!r.optBoolean("cardio", true)) { am.cancel(alarm(c, AlarmReceiver.CARDIO)); cancel(c, N_CARDIO); return; }
+    String[] hm = r.optString("cardioTime", "19:00").split(":");
+    int h = Integer.parseInt(hm[0]), m = Integer.parseInt(hm[1]);
+    long first = next(h, m);
+    if (cardioDone(c)) { cancel(c, N_CARDIO); at(c, AlarmReceiver.CARDIO, first); return; }
+    Calendar now = Calendar.getInstance();
+    boolean pastFirst = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE) >= h * 60 + m;
+    long second = next(21, 0);
+    at(c, AlarmReceiver.CARDIO, pastFirst && h < 21 && second < first ? second : first);
   }
 
   // reminder kinds still not taken today

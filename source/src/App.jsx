@@ -70,7 +70,8 @@ export default function App() {
   // phone-style banners, one at a time
   const [queue, setQueue] = useState([])
   const notify = n => setQueue(q => [...q, n])
-  const [reminders, setReminders] = usePersist('fit.reminders', { kinds: ['creatine', 'pills'], time: '20:00', morning: true })
+  const [savedRem, setReminders] = usePersist('fit.reminders', {})
+  const reminders = { kinds: ['creatine', 'pills'], time: '20:00', morning: true, cardio: true, cardioTime: '19:00', ...savedRem }
   const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
 
   // steps from the phone's step counter: one auto entry per day, kept in sync
@@ -101,7 +102,8 @@ export default function App() {
     return () => clearInterval(t)
   }, [])
   useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify(reminders)) } catch { /* old APK */ } }, [JSON.stringify(reminders)])
-  const takenKey = today.filter(e => e.type === 'supp').map(e => e.kind).sort().join(',')
+  // 'cardio' rides along with taken supplements so the phone knows a ride was logged today
+  const takenKey = [...today.filter(e => e.type === 'supp').map(e => e.kind), ...(today.some(e => e.type === 'bike') ? ['cardio'] : [])].sort().join(',')
   useEffect(() => { try { window.Android?.setTaken?.(day, JSON.stringify(takenKey ? takenKey.split(',') : [])) } catch { /* old APK */ } }, [takenKey, day])
   // tomorrow at 8:00 the phone shows how today went
   const todayAch = L.dayAchievements(today, p, runs, day)
@@ -161,7 +163,7 @@ export default function App() {
         </div>
       </header>
       <main key={tab} className="tab-in">
-        {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} />}
+        {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} goTrain={() => setTab('train')} />}
         {tab === 'today' && <Today {...ctx} />}
         {tab === 'train' && <Training {...ctx} />}
         {tab === 'food' && <Food {...ctx} />}
@@ -447,18 +449,26 @@ function Recap({ a, onClose }) {
 }
 
 // reminder time passed and something is not taken yet: a card that stays until marked
-function Nag({ today, reminders, add }) {
+function Nag({ today, reminders, add, goTrain }) {
   const [hm, setHm] = useState(() => new Date().toTimeString().slice(0, 5))
   useEffect(() => { const t = setInterval(() => setHm(new Date().toTimeString().slice(0, 5)), 30000); return () => clearInterval(t) }, [])
   const miss = reminders.kinds.filter(k => !today.some(e => e.type === 'supp' && e.kind === k))
-  if (!miss.length || hm < reminders.time) return null
+  const noCardio = reminders.cardio && hm >= reminders.cardioTime && !today.some(e => e.type === 'bike')
+  const cardioCard = noCardio && (
+    <div className="nag cardio">
+      <span className="nag-bell">🚴</span>
+      <div><b>Кардио сегодня ещё не было</b><span>30 минут на велике ≈ −350 ккал</span></div>
+      <button onClick={goTrain}>Крутить</button>
+    </div>
+  )
+  if (!miss.length || hm < reminders.time) return cardioCard || null
   const names = miss.map(k => SUPPS.find(s => s.id === k)?.name.toLowerCase()).join(' и ')
   return (
-    <div className="nag">
+    <>{cardioCard}<div className="nag">
       <span className="nag-bell">🔔</span>
       <div><b>Не забудь: {names}</b><span>напоминание не уйдёт, пока не отметишь</span></div>
       <button onClick={() => miss.forEach(kind => add({ type: 'supp', kind }))}>Выпил ✓</button>
-    </div>
+    </div></>
   )
 }
 
@@ -1236,13 +1246,17 @@ function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose 
       <div className="rem-list">
         {SUPPS.map(sp => (
           <button key={sp.id} className={'rem-item' + (reminders.kinds.includes(sp.id) ? ' on' : '')}
-            onClick={() => setReminders(r => ({ ...r, kinds: r.kinds.includes(sp.id) ? r.kinds.filter(k => k !== sp.id) : [...r.kinds, sp.id] }))}>
+            onClick={() => setReminders(r => ({ ...r, kinds: reminders.kinds.includes(sp.id) ? reminders.kinds.filter(k => k !== sp.id) : [...reminders.kinds, sp.id] }))}>
             <span className="rem-art"><sp.Art /></span><b>{sp.name}</b><i>{reminders.kinds.includes(sp.id) ? '🔔' : '🔕'}</i>
           </button>
         ))}
       </div>
       <label className="pf rem-time"><span>Время напоминания</span><input type="time" value={reminders.time} onChange={e => e.target.value && setReminders(r => ({ ...r, time: e.target.value }))} /></label>
-      <button className={'rem-item wide' + (reminders.morning ? ' on' : '')} onClick={() => setReminders(r => ({ ...r, morning: !r.morning }))}>
+      <button className={'rem-item wide' + (reminders.cardio ? ' on' : '')} onClick={() => setReminders(r => ({ ...r, cardio: !reminders.cardio }))}>
+        <span className="rem-art">🚴</span><b>Если не было кардио</b><i>{reminders.cardio ? '🔔' : '🔕'}</i>
+      </button>
+      {reminders.cardio && <label className="pf rem-time"><span>Напомнить про кардио в</span><input type="time" value={reminders.cardioTime} onChange={e => e.target.value && setReminders(r => ({ ...r, cardioTime: e.target.value }))} /></label>}
+      <button className={'rem-item wide' + (reminders.morning ? ' on' : '')} onClick={() => setReminders(r => ({ ...r, morning: !reminders.morning }))}>
         <span className="rem-art">☀️</span><b>Итоги вчерашнего дня в 8:00</b><i>{reminders.morning ? '🔔' : '🔕'}</i>
       </button>
     </>,

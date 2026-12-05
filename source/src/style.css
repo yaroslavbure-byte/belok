@@ -376,3 +376,9 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .ex-card svg line { stroke: #2A2530; }
 .app.dark .fit-sub { background: #221E27; }
 .app.dark .supp.on small { color: rgba(255, 255, 255, .9); }
+
+/* --- нарисованные кадры пользователя: плавный переход низ ↔ верх --- */
+.img-fig { position: relative; }
+.img-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.img-fig .img-top { animation: press 2.6s ease-in-out infinite; }
+@keyframes press { 0%, 18% { opacity: 0; } 42%, 64% { opacity: 1; } 88%, 100% { opacity: 0; } }

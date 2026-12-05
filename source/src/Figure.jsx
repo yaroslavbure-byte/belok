@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react'
+import bench1 from './bench1.webp'
+import bench2 from './bench2.webp'
+
+// the user's own drawn frames: [bottom, top] of the movement
+const IMG_POSES = { dbBench: [bench1, bench2] }
 
 const INK = '#2B1B3A', FRONT = '#FF8A3D', BACK = '#FF5E8A', BODY = '#FF6F61'
 
@@ -174,6 +179,16 @@ function Me({ hand }) {
 const ME_POSES = { curl: [[63, 73], [70, 45]] }
 
 export default function Figure({ pose, size = 120 }) {
+  if (IMG_POSES[pose]) return (
+    <div className="img-fig" style={{ width: size, height: size }} aria-hidden="true">
+      <img src={IMG_POSES[pose][0]} alt="" />
+      <img src={IMG_POSES[pose][1]} alt="" className="img-top" />
+    </div>
+  )
+  return <SvgFigure pose={pose} size={size} />
+}
+
+function SvgFigure({ pose, size }) {
   const [up, setUp] = useState(false)
   useEffect(() => {
     const t = setInterval(() => setUp(u => !u), 1000)

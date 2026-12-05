@@ -492,3 +492,153 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .lb-icon svg { width: 22px; height: 22px; }
 .lb-text { display: flex; flex-direction: column; min-width: 0; } .lb-text b { font-size: 15px; } .lb-text span { color: rgba(255, 255, 255, .7); font-size: 13px; }
 .lb-text .lb-app { font-size: 11px; color: rgba(255, 255, 255, .5); text-transform: uppercase; letter-spacing: .4px; }
+
+/* --- история --- */
+.hist-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
+.hist-head .link-btn { padding: 0 4px; }
+.hist-empty { margin: 0 4px 6px; }
+.hist-day { margin-bottom: 14px; }
+.hist-date { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 4px -4px; }
+.hist-date b { font-size: 17px; } .hist-date span { color: #9B8AA3; font-weight: 600; font-size: 14px; }
+.app.dark .hist-date span { color: #9F95A8; }
+
+/* --- «Мои комплексы» большой карточкой рядом с вело и силовой --- */
+.plans-big { margin-top: 14px; border-radius: 30px; padding: 18px 16px 16px 26px; background: #E9E1FB; color: #4C2F8F; animation: rise .5s .1s both; }
+.pb-head { display: flex; align-items: center; justify-content: space-between; }
+.pb-head > span { font-size: 24px; font-weight: 800; }
+.plan-art { width: 104px; height: 92px; animation: bob 3s ease-in-out infinite; }
+.pb-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pb-chip { display: flex; flex-direction: column; align-items: flex-start; padding: 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, .75); color: #3B2366; min-width: 92px; text-align: left; transition: transform .15s; }
+.pb-chip:active { transform: scale(.95); }
+.pb-chip b { font-size: 16px; } .pb-chip span { font-size: 12px; font-weight: 600; color: #8C79B8; }
+.pb-chip.live { background: #fff; box-shadow: inset 0 0 0 2px #86E0B0; } .pb-chip.live span { color: #2F8F63; }
+.pb-chip.add { align-items: center; background: rgba(255, 255, 255, .4); border: 1.5px dashed #B7A3E8; min-width: 70px; }
+.pb-chip.add b { font-size: 20px; line-height: 1; }
+.pb-new { display: flex; gap: 8px; margin-top: 10px; } .pb-new .field { margin: 0; flex: 1; }
+.pb-create { padding: 0 18px; border-radius: 18px; background: #9F7AEA; color: #fff; font-weight: 800; }
+.app.dark .plans-big { background: #221B33; color: #C9B0FF; }
+.app.dark .pb-chip { background: rgba(255, 255, 255, .07); color: #EDE6FF; } .app.dark .pb-chip span { color: #A08CC8; }
+.app.dark .pb-chip.add { background: transparent; border-color: #4C3D73; }
+.app.dark .pb-chip.live { box-shadow: inset 0 0 0 2px #4ADE80; } .app.dark .pb-chip.live span { color: #4ADE80; }
+.app.dark .pb-create { background: #C9B0FF; color: #17141B; }
+
+/* --- светлый стиль: спокойная пастель вместо яркого оранжевого и зелёного --- */
+.hero { background: linear-gradient(135deg, #FAD3E2 0%, #EBC9F2 100%); color: #3B2340; box-shadow: 0 14px 30px rgba(196, 140, 190, .28); }
+.hero .mini { opacity: .75; }
+.hero::before { background: linear-gradient(135deg, #CDEFD9 0%, #B6E6D2 100%); }
+.hero.green { color: #1F5A41; box-shadow: 0 14px 30px rgba(110, 190, 150, .28); }
+.runner.light { color: #3B2340; } .runner.light .track { background: rgba(59, 35, 64, .12); } .runner.light .track i { background: #3B2340; }
+.hero.green .runner.light { color: #1F5A41; } .hero.green .runner.light .track i { background: #1F5A41; }
+.runner .track i { background: linear-gradient(90deg, #F7B7D0, #D9A8EE); }
+.runner.done:not(.light) .track i { background: linear-gradient(90deg, #A8E6CF, #86E0B0); }
+.main-btn { background: #F2B8D6; color: #3B2340; box-shadow: 0 10px 22px rgba(232, 150, 190, .3); }
+.seg button.on, .sex button.on, .prot button.on, .theme-pick button.on, .cal-day.sel { background: #F2B8D6; color: #3B2340; box-shadow: none; }
+.prot button.on small { color: #7A5470; }
+.dots button.on { background: #E59CC1; }
+.pill.sel { color: #2B1B3A; }
+.pill.sel.orange { background: #F9DCE8; color: #B03A73; }
+.pill.sel.blue { background: #CFE3FA; color: #1E3A5F; } .pill.sel.sky { background: #D6F1FA; color: #15506A; } .pill.sel.green { background: #CDEFD9; color: #14532D; }
+.round-btn.orange { background: #F9DCE8; color: #B03A73; box-shadow: none; }
+.choice.blue { background: #D7E7FB; color: #1E3A5F; box-shadow: 0 10px 24px rgba(100, 150, 220, .18); }
+.choice.green { background: #D3F1DE; color: #155E36; box-shadow: 0 10px 24px rgba(90, 180, 130, .18); }
+.supp.on { background: #DFF5E8; color: #1F5A41; box-shadow: inset 0 0 0 1.5px #86E0B0; }
+.supp.on small { color: #2F8F63; } .supp.on .supp-check { background: #86E0B0; color: #fff; }
+.prot-goal { background: #DFF5E8; color: #1F5A41; }
+.sum .big-sum { background: #FAD3E2; color: #3B2340; } .sum .big-sum span { color: #7A5470; }
+.dot.orange { background: #F9DCE8; color: #B03A73; } .dot.blue { background: #D7E7FB; color: #1E3A5F; }
+.plan-go.live, .plan-item.done .pi-check, .pick-row.on .pick-mark { background: #86E0B0; color: #fff; }
+.protein-card.done { background: #EEF9F2; }
+.pc-note.ok { color: #2F8F63; }
+/* dark keeps its own palette */
+.app.dark .hero { color: #fff; } .app.dark .hero.green { color: #fff; }
+.app.dark .main-btn, .app.dark .seg button.on { color: #17141B; }
+.app.dark .pill.sel { color: #fff; } .app.dark .pill.sel.orange { color: #F2B8D6; }
+.app.dark .choice.blue { color: #93C5FD; } .app.dark .choice.green { color: #86EFAC; }
+.app.dark .supp.on { color: #4ADE80; }
+
+/* --- экран упражнения --- */
+.ex-head { padding: 16px 16px 14px; background: linear-gradient(180deg, #FDF0F5, #fff 70%); }
+.ex-tags { display: flex; gap: 6px; margin-top: 4px; }
+.ex-tags span { padding: 5px 11px; border-radius: 99px; background: #F5EDF7; color: #7A5470; font-size: 12px; font-weight: 700; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.set-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border-radius: 14px; background: #F2FBF5; color: #1F5A41; font-weight: 700; font-size: 14px; }
+.set-chip i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #86E0B0; color: #fff; display: grid; place-items: center; font-size: 11px; }
+.set-chip button { width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 77, 141, .1); color: #E0569A; font-size: 11px; font-weight: 900; }
+.ex-block { padding: 16px; }
+.ex-label { font-size: 13px; font-weight: 800; color: #9B8AA3; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+.ex-block .weight { margin-top: 0; }
+.ex-block .weight-in { background: #FBF6F9; box-shadow: none; }
+.ex-block .pill { background: #FBF6F9; box-shadow: none; }
+.ex-block .pill.sel.green { background: #CDEFD9; }
+.app.dark .ex-head { background: #19161D; } .app.dark .ex-tags span { background: #2A2530; color: #CFC8D6; }
+.app.dark .set-chip { background: #10291E; color: #4ADE80; } .app.dark .set-chip i { background: #4ADE80; color: #10291E; }
+.app.dark .ex-block .weight-in, .app.dark .ex-block .pill { background: #221E27; } .app.dark .ex-block .pill.sel.green { background: #14532D; }
+
+/* --- «Что качает» --- */
+.muscle-card { padding: 16px; }
+.mc-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+.mc-body { display: flex; gap: 12px; align-items: center; }
+.bodymap { width: 150px; flex: none; }
+.body-base * { fill: #F1E8EF; }
+.mus { fill: #E8DCE5; transition: fill .3s; }
+.mus.s { fill: #F7C6DA; }
+.mus.p { fill: #E0569A; animation: mus-glow 1.8s ease-in-out infinite; }
+@keyframes mus-glow { 50% { fill: #F07AB3; } }
+.bm-label { font-size: 9px; fill: #B3A3B9; text-anchor: middle; font-weight: 700; }
+.mc-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mc-item b { display: block; font-size: 15px; color: #C23F80; } .mc-item span { font-size: 13px; color: #6F5E77; line-height: 1.35; }
+.mc-help { font-size: 12px; color: #A797AD; font-weight: 600; }
+.app.dark .body-base * { fill: #26212B; } .app.dark .mus { fill: #2E2834; } .app.dark .mus.s { fill: #6B3F57; }
+.app.dark .mus.p { fill: #F2B8D6; animation: none; } .app.dark .mc-item b { color: #F2B8D6; } .app.dark .mc-item span { color: #A79FB0; }
+
+/* --- список упражнений --- */
+.ex-card { padding: 0 0 14px; overflow: hidden; gap: 4px; }
+.ex-pic { width: 100%; display: grid; place-items: center; padding: 10px 0 2px; background: linear-gradient(180deg, #F8EEF6, transparent); }
+.ex-name { padding: 0 10px; } .ex-grp { color: #B3A3B9; font-size: 12px; font-weight: 700; }
+.app.dark .ex-pic { background: linear-gradient(180deg, #221E27, transparent); }
+
+/* --- история-аккордеон --- */
+.hist-card { padding: 18px 16px; }
+.acc { border-radius: 18px; background: #FBF6F9; margin-top: 8px; overflow: hidden; }
+.acc.sub { background: #fff; margin: 6px 0 0; }
+.acc-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; text-align: left; }
+.acc-head b { flex: 1; font-size: 16px; } .acc-head span { min-width: 26px; padding: 2px 8px; border-radius: 99px; background: #F2E6EE; color: #7A5470; font-size: 12px; font-weight: 800; text-align: center; }
+.acc-head i { font-style: normal; font-size: 20px; color: #B3A3B9; transition: transform .25s; }
+.acc.open > .acc-head i { transform: rotate(90deg); }
+.acc-body { padding: 0 10px 10px; animation: rise .25s both; }
+.acc-body .list { margin-top: 4px; } .acc-body .row { box-shadow: none; background: #FBF6F9; }
+.app.dark .acc { background: #221E27; } .app.dark .acc.sub { background: #19161D; } .app.dark .acc-head span { background: #2A2530; color: #CFC8D6; }
+.app.dark .acc-body .row { background: #221E27; }
+
+/* --- велотренажёр --- */
+.bk-hero { display: flex; align-items: center; justify-content: space-between; border-radius: 30px; padding: 18px 14px 18px 24px; background: linear-gradient(135deg, #D7E7FB, #E3DCFB); color: #1E3A5F; margin-top: 4px; }
+.bk-est { display: flex; flex-direction: column; } .bk-est > span { font-size: 14px; font-weight: 600; opacity: .7; }
+.bk-est b { font-size: 46px; font-weight: 900; line-height: 1.1; letter-spacing: -1px; } .bk-est b small { font-size: 18px; letter-spacing: 0; }
+.bk-hero .choice-art { width: 110px; height: 100px; }
+.bk-card { padding: 16px; }
+.bk-time { display: flex; align-items: center; gap: 12px; }
+.bk-time .round-btn { width: 54px; height: 54px; font-size: 26px; }
+.bk-min { flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 6px; background: #F4F8FE; border-radius: 22px; padding: 8px; }
+.bk-min input { width: 90px; text-align: right; border: 0; outline: none; background: transparent; font-size: 38px; font-weight: 900; }
+.bk-min span { color: #7A8CA8; font-weight: 700; flex: 1; }
+.bk-chips button.on, .bk-card .chips button.on { background: #1E3A5F; color: #fff; }
+.bk-paces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bk-pace { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 2px 10px; border-radius: 18px; background: #F4F8FE; transition: all .2s; }
+.bk-pace .bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+.bk-pace .bars i { width: 5px; border-radius: 3px; background: #D6E0EE; }
+.bk-pace .bars i.f { background: #8FB6E8; }
+.bk-pace b { font-size: 11.5px; color: #4A5D7A; }
+.bk-pace.on { background: #1E3A5F; } .bk-pace.on .bars i.f { background: #93C5FD; } .bk-pace.on .bars i { background: #34507A; } .bk-pace.on b { color: #fff; }
+.bk-pace.some { box-shadow: inset 0 0 0 2px #8FB6E8; }
+.bk-sub { font-size: 13px; color: #8A9AB3; font-weight: 700; margin: 14px 2px 0; }
+.bk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bk-two label { display: flex; flex-direction: column; }
+.bk-two input { border: 0; outline: none; background: #F4F8FE; border-radius: 16px; padding: 14px; font-size: 20px; font-weight: 800; width: 100%; }
+.bk-two small { color: #A0AEC3; font-size: 12px; font-weight: 600; margin-top: 6px; }
+.bk-two label.off input { opacity: .4; }
+.app.dark .bk-hero { background: linear-gradient(135deg, #1A2536, #221B33); color: #DCE8FA; }
+.app.dark .bk-min, .app.dark .bk-pace, .app.dark .bk-two input { background: #221E27; color: #F2EEF5; }
+.app.dark .bk-pace .bars i { background: #34303B; } .app.dark .bk-pace b { color: #CFC8D6; }
+.app.dark .bk-pace.on { background: #1D2B40; } .app.dark .bk-chips button.on, .app.dark .bk-card .chips button.on { background: #93C5FD; color: #17141B; }
+.bodymap { width: 160px; }
+.body-base * { fill: #EDE2EA; } .mus { fill: #E3D4DF; } .mus.s { fill: #F4B3CF; }

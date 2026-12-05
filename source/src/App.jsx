@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
+import { MuscleCard, groupOf, GROUPS } from './muscles.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
 
@@ -168,6 +169,44 @@ function Today({ p, today, setTab }) {
   )
 }
 
+const entryRow = e => e.type === 'bike'
+  ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()}{e.hr ? ` · пульс ${e.hr}` : ''} · ≈{e.kcal} ккал</span></>
+  : <><b>{e.name}</b><span>{e.reps} × {fmt1(e.lifted)} кг · ≈{e.kcal} ккал</span></>
+
+const dayLabel = k => {
+  if (k === L.todayKey()) return 'сегодня'
+  const d = new Date(k + 'T12:00:00'); return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
+}
+
+// every logged set and ride in folding tabs: Кардио, Силовые → Ноги / Руки / ...; deleting updates Fitness at once
+function HistoryAccordion({ entries, remove }) {
+  const [open, setOpen] = useState({})
+  const toggle = k => setOpen(o => ({ ...o, [k]: !o[k] }))
+  const rides = entries.filter(e => e.type === 'bike').reverse()
+  const sets = entries.filter(e => e.type === 'set').reverse()
+  const groups = GROUPS.map(g => [g, sets.filter(e => groupOf(e.exId) === g)]).filter(([, l]) => l.length)
+  const row = e => <><b>{e.type === 'bike' ? `Вело ${e.minutes} мин` : e.name}</b><span>{dayLabel(e.date)} · {e.type === 'bike'
+    ? `${L.PACES.find(x => x.id === e.main).name.toLowerCase()}${e.hr ? ` · пульс ${e.hr}` : ''}` : `${e.reps} × ${fmt1(e.lifted)} кг`} · ≈{e.kcal} ккал</span></>
+  const Section = ({ id, title, count, children, sub }) => (
+    <div className={'acc' + (sub ? ' sub' : '') + (open[id] ? ' open' : '')}>
+      <button className="acc-head" onClick={() => toggle(id)}><b>{title}</b><span>{count}</span><i>›</i></button>
+      {open[id] && <div className="acc-body">{children}</div>}
+    </div>
+  )
+  return (
+    <div className="card hist-card">
+      <div className="fb-title">История</div>
+      {!rides.length && !sets.length && <div className="mini dark">Засчитанные подходы и заезды появятся здесь — лишнее можно удалить.</div>}
+      {rides.length > 0 && <Section id="cardio" title="Кардио" count={rides.length}>
+        <Section id="bike" title="Велотренажёр" count={rides.length} sub><List items={rides} remove={remove} render={row} /></Section>
+      </Section>}
+      {sets.length > 0 && <Section id="strength" title="Силовые" count={sets.length}>
+        {groups.map(([g, l]) => <Section key={g} id={'g' + g} title={g} count={l.length} sub><List items={l} remove={remove} render={row} /></Section>)}
+      </Section>}
+    </div>
+  )
+}
+
 /* ---------- Тренировка ---------- */
 function Training(ctx) {
   const [view, setView] = useState(() => ctx.active ? 'plan:' + ctx.active.planId : 'home')
@@ -176,7 +215,6 @@ function Training(ctx) {
   if (view === 'strength') return <Strength {...ctx} done={() => setView('home')} />
   const plan = view.startsWith('plan:') && ctx.plans.find(x => x.id === view.slice(5))
   if (plan) return <PlanView plan={plan} ctx={ctx} back={() => setView('home')} />
-  const blocks = today.filter(e => e.type === 'bike' || e.type === 'set')
   return (
     <>
       <div className="big-choice">
@@ -185,10 +223,7 @@ function Training(ctx) {
       </div>
       <Plans plans={ctx.plans} setPlans={ctx.setPlans} active={ctx.active} open={id => setView('plan:' + id)} />
       <Supplements today={today} add={ctx.add} remove={remove} />
-      {blocks.length > 0 && <h2>Сегодня засчитано</h2>}
-      <List items={blocks.slice().reverse()} remove={remove} render={e => e.type === 'bike'
-        ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()} · ≈{e.kcal} ккал</span></>
-        : <><b>{e.name}</b><span>{e.reps} × {fmt1(e.lifted)} кг · ≈{e.kcal} ккал</span></>} />
+      <HistoryAccordion entries={ctx.entries} remove={remove} />
     </>
   )
 }
@@ -206,15 +241,14 @@ function levelChange(name, entries, entry, p) {
 const TIMES = [[15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '1 ч'], [90, '1.5 ч'], [120, '2 ч'], [180, '3 ч']]
 
 function Bike({ p, add, entries, done, onSaved }) {
-  const [minutes, setMinutes] = useState(null)
-  const [own, setOwn] = useState('')
+  const [mins, setMins] = useState(0)
   const [main, setMain] = useState(null)
   const [some, setSome] = useState([])
   const [speed, setSpeed] = useState('')
   const [hr, setHr] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(BIKE_LINES)
-  const mins = minutes || num(own)
+  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, speed: num(speed), hr: num(hr) }, p.weight, p) : 0
 
   const submit = () => {
     const ride = { minutes: mins, main, sometimes: some, speed: num(speed), hr: num(hr) }
@@ -224,7 +258,7 @@ function Bike({ p, add, entries, done, onSaved }) {
     onSaved?.(entry.id)
     setResult({ kcal: entry.kcal, line: pick(), change })
   }
-  const again = () => { setResult(null); setMinutes(null); setOwn(''); setMain(null); setSome([]) }
+  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]) }
 
   if (result) return (
     <div className="card result">
@@ -241,26 +275,46 @@ function Bike({ p, add, entries, done, onSaved }) {
   return (
     <>
       <BackRow title="Велотренажёр" onBack={done} />
-      <h2>Время</h2>
-      <div className="grid4">
-        {TIMES.map(([m, t]) => <button key={m} className={'pill' + (minutes === m ? ' sel blue' : '')} onClick={() => { setMinutes(m); setOwn('') }}>{t}</button>)}
-        <input className="pill input" inputMode="numeric" placeholder="мин" value={own} onChange={e => { setOwn(e.target.value.replace(/\D/g, '')); setMinutes(null) }} />
-      </div>
-      <h2>Темп</h2>
-      <div className="grid2">
-        {L.PACES.map(x => <button key={x.id} className={'pill' + (main === x.id ? ' sel blue' : '')} onClick={() => { setMain(x.id); setSome(s => s.filter(i => i !== x.id)) }}>{x.name}</button>)}
-      </div>
-      {main && <>
-        <h2>Иногда <small>если темп гулял</small></h2>
-        <div className="grid2">
-          {L.PACES.filter(x => x.id !== main).map(x => <button key={x.id} className={'pill small' + (some.includes(x.id) ? ' sel sky' : '')} onClick={() => setSome(s => s.includes(x.id) ? s.filter(i => i !== x.id) : [...s, x.id])}>{x.name}</button>)}
+      <div className="bk-hero">
+        <div className="bk-est">
+          <span>примерно</span>
+          <b>{est ? fmt(est) : '—'}<small> ккал</small></b>
+          <span>{mins ? `${mins} мин` : 'выбери время'}{main ? ` · ${L.PACES.find(x => x.id === main).name.toLowerCase()}` : ''}{num(hr) ? ' · по пульсу' : ''}</span>
         </div>
-      </>}
-      <h2>Средний пульс <small>если знаешь — ккал точнее</small></h2>
-      <input className="field" inputMode="numeric" placeholder="уд/мин" value={hr} onChange={e => setHr(e.target.value.replace(/\D/g, ''))} />
-      {!num(hr) && <><h2>Скорость <small>можно пропустить</small></h2>
-      <input className="field" inputMode="decimal" placeholder="км/ч" value={speed} onChange={e => setSpeed(e.target.value)} /></>}
-      <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать</button>
+        <BikeArt />
+      </div>
+      <div className="card bk-card">
+        <div className="ex-label">Время</div>
+        <div className="bk-time">
+          <button className="round-btn orange" onClick={() => setMins(m => Math.max(0, m - 5))} aria-label="Минус 5 минут">−</button>
+          <label className="bk-min"><input inputMode="numeric" value={mins || ''} placeholder="0" onChange={e => setMins(+e.target.value.replace(/\D/g, '').slice(0, 3))} /><span>мин</span></label>
+          <button className="round-btn orange" onClick={() => setMins(m => m + 5)} aria-label="Плюс 5 минут">+</button>
+        </div>
+        <div className="chips bk-chips">{TIMES.map(([m, t]) => <button key={m} className={mins === m ? 'on' : ''} onClick={() => setMins(m)}>{t}</button>)}</div>
+      </div>
+      <div className="card bk-card">
+        <div className="ex-label">Темп</div>
+        <div className="bk-paces">
+          {L.PACES.map((x, i) => (
+            <button key={x.id} className={'bk-pace' + (main === x.id ? ' on' : '') + (some.includes(x.id) ? ' some' : '')}
+              onClick={() => { setMain(x.id); setSome(s => s.filter(k => k !== x.id)) }}>
+              <span className="bars">{[0, 1, 2, 3, 4].map(j => <i key={j} className={j <= i ? 'f' : ''} style={{ height: 8 + j * 6 }} />)}</span>
+              <b>{['Оч. лёгкий', 'Лёгкий', 'Средний', 'Тяжёлый', 'Макс'][i]}</b>
+            </button>
+          ))}
+        </div>
+        {main && <>
+          <div className="bk-sub">иногда, если темп гулял</div>
+          <div className="chips">{L.PACES.filter(x => x.id !== main).map(x => (
+            <button key={x.id} className={some.includes(x.id) ? 'on' : ''} onClick={() => setSome(s => s.includes(x.id) ? s.filter(k => k !== x.id) : [...s, x.id])}>{x.name}</button>
+          ))}</div>
+        </>}
+      </div>
+      <div className="card bk-card bk-two">
+        <label><span className="ex-label">Пульс</span><input inputMode="numeric" placeholder="уд/мин" value={hr} onChange={e => setHr(e.target.value.replace(/\D/g, '').slice(0, 3))} /><small>ккал точнее</small></label>
+        <label className={num(hr) ? 'off' : ''}><span className="ex-label">Скорость</span><input inputMode="decimal" placeholder="км/ч" value={speed} disabled={!!num(hr)} onChange={e => setSpeed(e.target.value)} /><small>{num(hr) ? 'не нужна с пульсом' : 'необязательно'}</small></label>
+      </div>
+      <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать{est ? ` · ≈${fmt(est)} ккал` : ''}</button>
     </>
   )
 }
@@ -318,21 +372,40 @@ function Plans({ plans, setPlans, active, open }) {
     setPlans(ps => [...ps, plan]); setNaming(false); setName(''); open(plan.id)
   }
   return (
-    <div className="card plans-card">
-      <div className="fb-title">Мои комплексы</div>
-      {plans.map(pl => (
-        <button key={pl.id} className="plan-row" onClick={() => open(pl.id)}>
-          <div><b>{pl.name}</b><span>{pl.items.length ? `${pl.items.length} упр.` : 'пусто'}{active?.planId === pl.id ? ' · идёт сейчас' : ''}</span></div>
-          <span className={'plan-go' + (active?.planId === pl.id ? ' live' : '')}>›</span>
-        </button>
-      ))}
-      {naming
-        ? <div className="plan-new">
-          <input className="field" autoFocus placeholder="Например, Ноги" value={name} onChange={e => setName(e.target.value)} />
-          <button className="main-btn" disabled={!name.trim()} onClick={create}>Создать</button>
-        </div>
-        : <button className="link-btn" onClick={() => setNaming(true)}>+ Новый комплекс</button>}
+    <div className="plans-big">
+      <div className="pb-head"><span>Мои комплексы</span><PlanArt /></div>
+      <div className="pb-list">
+        {plans.map(pl => (
+          <button key={pl.id} className={'pb-chip' + (active?.planId === pl.id ? ' live' : '')} onClick={() => open(pl.id)}>
+            <b>{pl.name}</b><span>{active?.planId === pl.id ? 'идёт сейчас' : pl.items.length ? `${pl.items.length} упр.` : 'пусто'}</span>
+          </button>
+        ))}
+        {!naming && <button className="pb-chip add" onClick={() => setNaming(true)}><b>+</b><span>новый</span></button>}
+      </div>
+      {naming && <div className="pb-new">
+        <input className="field" autoFocus placeholder="Например, Ноги" value={name} onChange={e => setName(e.target.value)} />
+        <button className="pb-create" disabled={!name.trim()} onClick={create}>Создать</button>
+      </div>}
     </div>
+  )
+}
+
+function PlanArt() {
+  return (
+    <svg viewBox="0 0 110 100" className="choice-art plan-art">
+      <ellipse cx="55" cy="95" rx="36" ry="3.5" fill="rgba(0,0,0,.12)" />
+      <rect x="24" y="12" width="62" height="80" rx="10" fill="#FFFFFF" stroke="#D9CCF5" strokeWidth="2" />
+      <rect x="40" y="6" width="30" height="13" rx="5" fill="#9F7AEA" />
+      <circle cx="55" cy="12" r="2.6" fill="#E9E1FB" />
+      {[32, 50, 68].map((y, i) => (
+        <g key={y}>
+          <rect x="33" y={y - 5} width="11" height="11" rx="3.5" fill={i < 2 ? '#86E0B0' : '#EFE9FB'} />
+          {i < 2 && <path d={`M35.5 ${y + .5}l2.6 2.6 4-4.8`} stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+          <rect x="49" y={y - 3} width={i === 1 ? 22 : 28} height="5" rx="2.5" fill="#D9CCF5" />
+        </g>
+      ))}
+      <g transform="translate(74 70) rotate(-25)"><rect x="-13" y="-2.2" width="26" height="4.4" rx="2.2" fill="#2B2F35" /><rect x="-17" y="-7" width="5" height="14" rx="2" fill="#15171A" /><rect x="12" y="-7" width="5" height="14" rx="2" fill="#15171A" /></g>
+    </svg>
   )
 }
 
@@ -500,8 +573,9 @@ function Strength({ p, setProfile, add, remove, today, entries, custom, setCusto
       <div className="ex-grid">
         {list.map(x => (
           <button key={x.id} className="ex-card" onClick={() => setEx(x)}>
-            <Figure pose={x.pose} size={96} />
-            <span>{x.name}</span>
+            <span className="ex-pic"><Figure pose={x.pose} size={104} /></span>
+            <span className="ex-name">{x.name}</span>
+            <small className="ex-grp">{groupOf(x.id)}</small>
           </button>
         ))}
       </div>
@@ -558,9 +632,13 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
     <>
       <BackRow title={ex.name} onBack={other} />
       <div className="card ex-head">
-        <Figure pose={ex.pose} size={150} />
-        {sets.length > 0 && <List items={sets} remove={remove} render={s => <b>{s.reps} × {fmt1(s.lifted)} кг</b>} />}
+        <Figure pose={ex.pose} size={170} />
+        <div className="ex-tags"><span>{{ one: 'одна гантель', pair: 'две гантели', bar: 'штанга', own: 'свой вес', body: 'вес тела' }[ex.mode]}</span><span>{ex.compound ? 'базовое' : 'изолирующее'}</span></div>
+        {sets.length > 0 && <div className="set-chips">{sets.map((s, i) => (
+          <span key={s.id} className="set-chip"><i>{i + 1}</i>{s.reps} × {fmt1(s.lifted)} кг<button onClick={() => remove(s.id)} aria-label="Удалить подход">✕</button></span>
+        ))}</div>}
       </div>
+      <MuscleCard exId={ex.id} />
       {result ? (
         <div className="card result">
           <Check />
@@ -577,19 +655,22 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
         </div>
       ) : (
         <>
-          {ex.mode !== 'body' && <>
+          {ex.mode !== 'body' && <div className="card ex-block">
+            <div className="ex-label">Вес</div>
             <div className="weight">
               <button className="round-btn big orange" onClick={() => step(-2.5)}>−2.5</button>
               <input className="weight-in" inputMode="decimal" value={kg} onChange={e => setKg(e.target.value)} />
               <button className="round-btn big orange" onClick={() => step(2.5)}>+2.5</button>
             </div>
             <div className="caption">{caption}</div>
-          </>}
+          </div>}
           {ex.mode === 'body' && <div className="caption">вес тела · {p.weight} кг</div>}
-          <h2>Повторения</h2>
-          <div className="grid3">
-            {[6, 8, 10, 12, 15].map(n => <button key={n} className={'pill' + (!own && reps === n ? ' sel green' : '')} onClick={() => { setReps(n); setOwn('') }}>{n}</button>)}
-            <input className="pill input" inputMode="numeric" placeholder="своё" value={own} onChange={e => setOwn(e.target.value.replace(/\D/g, ''))} />
+          <div className="card ex-block">
+            <div className="ex-label">Повторения</div>
+            <div className="grid3">
+              {[6, 8, 10, 12, 15].map(n => <button key={n} className={'pill' + (!own && reps === n ? ' sel green' : '')} onClick={() => { setReps(n); setOwn('') }}>{n}</button>)}
+              <input className="pill input" inputMode="numeric" placeholder="своё" value={own} onChange={e => setOwn(e.target.value.replace(/\D/g, ''))} />
+            </div>
           </div>
           <button className="main-btn" disabled={!r || (ex.mode !== 'body' && !w)} onClick={submit}>Засчитать подход</button>
         </>

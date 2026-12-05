@@ -1,3 +1,5 @@
+import bodyFront from './body_front.webp'
+import bodyBack from './body_back.webp'
 // what each exercise trains: p = main muscles, s = helpers, say = the result in plain words
 export const EX_MUSCLES = {
   // гантели
@@ -84,54 +86,52 @@ const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки',
 export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Плечи', 'Пресс', 'Кисть', 'Другое']
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
-// smooth body silhouette (100×200) for both sides; muscles are clipped to it so they stay inside the outline
-const BODY = 'M50 3c-7.5 0-12 5.2-12 12.5 0 5.4 2.6 9.4 6 11.4l-.6 4.6c-6.3 1.4-13.6 3.4-17.6 7.2-3.6 3.4-4.6 8.6-5.4 15.4l-3.2 24c-.9 6.4-2.4 12.4-2.2 17.2l3.6 1.2 3.4-14.4 4.6-21.4 2.2-9.2c.4 6.6.8 12.6.6 18.4-.2 7.2-2.2 13.8-3.4 20.6-1.9 10.4-2.4 21.6-1.4 32l2.4 30c.4 6.2.2 12 1 18.2h8.2l1-19.2 2-30.4 2.4-24.6h1.6l2.4 24.6 2 30.4 1 19.2h8.2c.8-6.2.6-12 1-18.2l2.4-30c1-10.4.5-21.6-1.4-32-1.2-6.8-3.2-13.4-3.4-20.6-.2-5.8.2-11.8.6-18.4l2.2 9.2 4.6 21.4 3.4 14.4 3.6-1.2c.2-4.8-1.3-10.8-2.2-17.2l-3.2-24c-.8-6.8-1.8-12-5.4-15.4-4-3.8-11.3-5.8-17.6-7.2l-.6-4.6c3.4-2 6-6 6-11.4C62 8.2 57.5 3 50 3z'
+// muscle spots in body_front/back.webp pixels (370×740); only worked muscles are drawn, as a blurred red glow
 const FRONT = {
-  delts: [['e', 28, 45, 8, 9, -25], ['e', 72, 45, 8, 9, 25]],
-  chest: [['e', 40, 56, 11, 8, 8], ['e', 60, 56, 11, 8, -8]],
-  biceps: [['e', 22.5, 67, 5, 11, 12], ['e', 77.5, 67, 5, 11, -12]],
-  forearms: [['e', 17.5, 92, 4.6, 12, 12], ['e', 82.5, 92, 4.6, 12, -12]],
-  abs: [['r', 43, 66, 14, 34]],
-  obliques: [['e', 36.5, 84, 4.2, 11, -6], ['e', 63.5, 84, 4.2, 11, 6]],
-  quads: [['e', 42.5, 128, 8.5, 22, 4], ['e', 57.5, 128, 8.5, 22, -4]],
-  calves: [['e', 42, 174, 5, 14, 0], ['e', 58, 174, 5, 14, 0]],
+  traps: [[166, 140, 14, 9], [206, 140, 14, 9]],
+  delts: [[116, 162, 19, 24, -20], [256, 162, 19, 24, 20]],
+  chest: [[152, 188, 32, 21, 8], [220, 188, 32, 21, -8]],
+  biceps: [[101, 226, 13, 30, 12], [271, 226, 13, 30, -12]],
+  forearms: [[78, 300, 12, 34, 14], [294, 300, 12, 34, -14]],
+  abs: [[186, 268, 24, 52]],
+  obliques: [[150, 272, 11, 34, -6], [222, 272, 11, 34, 6]],
+  quads: [[150, 432, 27, 66, 4], [222, 432, 27, 66, -4]],
+  calves: [[142, 572, 15, 42, 0], [230, 572, 15, 42, 0]],
 }
 const BACK = {
-  traps: [['p', 'M50 28L64 41 50 58 36 41z']],
-  delts: [['e', 28, 45, 8, 9, -25], ['e', 72, 45, 8, 9, 25]],
-  upperBack: [['e', 50, 52, 12, 7, 0]],
-  lats: [['e', 38, 68, 8, 15, 14], ['e', 62, 68, 8, 15, -14]],
-  triceps: [['e', 22.5, 67, 5, 11, 12], ['e', 77.5, 67, 5, 11, -12]],
-  forearms: [['e', 17.5, 92, 4.6, 12, 12], ['e', 82.5, 92, 4.6, 12, -12]],
-  lowerBack: [['r', 44, 78, 12, 20]],
-  glutes: [['e', 42, 112, 9, 9, 0], ['e', 58, 112, 9, 9, 0]],
-  hamstrings: [['e', 42.5, 140, 7.5, 19, 3], ['e', 57.5, 140, 7.5, 19, -3]],
-  calves: [['e', 42, 174, 6, 14, 0], ['e', 58, 174, 6, 14, 0]],
+  traps: [[188, 162, 44, 30]],
+  delts: [[118, 166, 19, 23, -20], [258, 166, 19, 23, 20]],
+  upperBack: [[188, 206, 30, 24]],
+  lats: [[150, 244, 22, 42, 12], [226, 244, 22, 42, -12]],
+  triceps: [[103, 218, 13, 30, 12], [273, 218, 13, 30, -12]],
+  forearms: [[80, 298, 12, 34, 14], [296, 298, 12, 34, -14]],
+  lowerBack: [[188, 288, 22, 26]],
+  glutes: [[164, 342, 27, 26], [212, 342, 27, 26]],
+  hamstrings: [[156, 432, 22, 56, 3], [222, 432, 22, 56, -3]],
+  calves: [[150, 562, 18, 42, 0], [228, 562, 18, 42, 0]],
 }
-const shape = (sh, cls, key) => sh[0] === 'e'
-  ? <ellipse key={key} className={cls} cx={sh[1]} cy={sh[2]} rx={sh[3]} ry={sh[4]} transform={`rotate(${sh[5]} ${sh[1]} ${sh[2]})`} />
-  : sh[0] === 'r' ? <rect key={key} className={cls} x={sh[1]} y={sh[2]} width={sh[3]} height={sh[4]} rx="5" />
-    : <path key={key} className={cls} d={sh[1]} />
 
 export function BodyMap({ exId }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
-  const cls = k => 'mus' + (m.p.includes(k) ? ' p' : m.s.includes(k) ? ' s' : '')
-  const side = (map, x, label, id) => (
+  const side = (map, img, x, label, id) => (
     <g transform={`translate(${x} 0)`}>
-      <clipPath id={id}><path d={BODY} /></clipPath>
-      <path d={BODY} className="body-base" />
-      <g clipPath={`url(#${id})`}>
-        {Object.entries(map).map(([k, list]) => list.map((sh, i) => shape(sh, cls(k), k + i)))}
-        {id === 'bmF' && <path d="M50 66v34M43 77.5h14M43 88.5h14" className="abs-lines" />}
+      <mask id={id}><image href={img} width="370" height="740" /></mask>
+      <image href={img} width="370" height="740" />
+      <g mask={`url(#${id})`} filter="url(#bmGlow)">
+        {Object.entries(map).flatMap(([k, list]) => {
+          const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
+          return t ? list.map(([cx, cy, rx, ry, r = 0], i) =>
+            <ellipse key={k + i} className={'mus ' + t} cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(${r} ${cx} ${cy})`} />) : []
+        })}
       </g>
-      <path d={BODY} className="body-line" />
-      <text x="50" y="214" className="bm-label">{label}</text>
+      <text x="185" y="768" className="bm-label">{label}</text>
     </g>
   )
   return (
-    <svg viewBox="0 0 210 218" className="bodymap" aria-hidden="true">
-      {side(FRONT, 0, 'спереди', 'bmF')}
-      {side(BACK, 110, 'сзади', 'bmB')}
+    <svg viewBox="0 0 760 780" className="bodymap" aria-hidden="true">
+      <filter id="bmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
+      {side(FRONT, bodyFront, 0, 'спереди', 'bmF')}
+      {side(BACK, bodyBack, 390, 'сзади', 'bmB')}
     </svg>
   )
 }

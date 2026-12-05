@@ -1,0 +1,8 @@
+{
+ "build": 26120570,
+ "apk": "belok.apk",
+ "win": "belok-windows.zip",
+ "db": "products.db.gz",
+ "db_date": "2026-12-05",
+ "db_count": 325717
+}

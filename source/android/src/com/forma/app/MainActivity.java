@@ -19,7 +19,7 @@ import java.net.URL;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 5, APK_VERSION = 5;
+  static final int BUNDLED_WEB = 6, APK_VERSION = 6;
   static final String BASE = "https://raw.githubusercontent.com/yaroslavbure-byte/belok/forma-app/";
   static final String ASSET = "file:///android_asset/index.html";
   WebView w;

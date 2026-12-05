@@ -149,8 +149,8 @@ function Training(ctx) {
   return (
     <>
       <div className="big-choice">
-        <button className="choice blue" onClick={() => setView('bike')}><IconBike />Велотренажёр</button>
-        <button className="choice green" onClick={() => setView('strength')}><IconDumbbell />Силовая</button>
+        <button className="choice blue" onClick={() => setView('bike')}><span>Велотренажёр</span><BikeArt /></button>
+        <button className="choice green" onClick={() => setView('strength')}><span>Силовая</span><DumbbellPhotoArt /></button>
       </div>
       <Supplements today={today} add={ctx.add} remove={remove} />
       {blocks.length > 0 && <h2>Сегодня засчитано</h2>}
@@ -432,6 +432,55 @@ function Fitness({ entries, p, today, add, remove }) {
       </div>
       <div className="how">Уровень — твоя форма за последние 6 недель (модель нагрузки Банистера). Тренируешься регулярно — растёт. Пропускаешь — медленно падает. Один заезд даёт немного, решает регулярность.</div>
     </>
+  )
+}
+
+function BikeArt() {
+  return (
+    <svg viewBox="0 0 120 110" className="choice-art">
+      <ellipse cx="60" cy="104" rx="46" ry="4" fill="rgba(0,0,0,.18)" />
+      <rect x="10" y="94" width="44" height="7" rx="3.5" fill="#1F2227" />
+      <rect x="66" y="94" width="46" height="7" rx="3.5" fill="#1F2227" />
+      <path d="M40 96l18-12 22 12" stroke="#2A2E35" strokeWidth="6" fill="none" strokeLinejoin="round" />
+      <path d="M38 50l8 34" stroke="#2A2E35" strokeWidth="6" strokeLinecap="round" />
+      <path d="M27 44h24q4 0 3 4l-1 2H30q-4 0-4-3z" fill="#1A1C20" />
+      <path d="M78 88L92 22" stroke="#2A2E35" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M44 66q2-16 18-16h10q8 0 8 10v18q0 16-16 16H54q-12 0-11-12z" fill="#4A4F57" />
+      <path d="M46 70q4-10 16-12" stroke="#2A2E35" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M48 76h14M47 81h14" stroke="#2A2E35" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="66" cy="76" r="7" fill="#1A1C20" stroke="#38BDF8" strokeWidth="2.5" />
+      <path d="M66 76l7 10" stroke="#C9CED6" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="69" y="85" width="9" height="3.5" rx="1.5" fill="#1A1C20" />
+      <rect x="84" y="42" width="7" height="15" rx="3" fill="#F2F4F7" />
+      <rect x="84.5" y="40" width="6" height="3" rx="1" fill="#38BDF8" />
+      <path d="M86 20h14l2-6" stroke="#1A1C20" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M86 21l-8-8" stroke="#1A1C20" strokeWidth="5" strokeLinecap="round" />
+      <rect x="86" y="15" width="12" height="7" rx="2" fill="#3A3F47" />
+    </svg>
+  )
+}
+
+function DumbbellPhotoArt() {
+  const plate = (cx, s) => (
+    <g>
+      <ellipse cx={cx} cy="55" rx={11 * s} ry={30 * s} fill="#15171A" />
+      <ellipse cx={cx + 3 * s} cy="55" rx={11 * s} ry={30 * s} fill="#25282D" />
+      <ellipse cx={cx + 3 * s} cy="55" rx={7 * s} ry={20 * s} fill="none" stroke="#1A1C20" strokeWidth="1.5" />
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 130 110" className="choice-art">
+      <ellipse cx="65" cy="100" rx="50" ry="4" fill="rgba(0,0,0,.18)" />
+      <rect x="4" y="51" width="22" height="8" rx="3" fill="url(#chrome)" />
+      <path d="M8 51v8M12 51v8M16 51v8M20 51v8" stroke="#8C939E" strokeWidth="1.2" />
+      <rect x="104" y="51" width="22" height="8" rx="3" fill="url(#chrome)" />
+      <path d="M110 51v8M114 51v8M118 51v8M122 51v8" stroke="#8C939E" strokeWidth="1.2" />
+      {plate(22, 0.85)}{plate(31, 1)}
+      <rect x="44" y="50" width="42" height="10" rx="5" fill="#1C1E22" />
+      <path d="M50 52h30" stroke="#3A3F47" strokeWidth="1.5" />
+      {plate(86, 1)}{plate(97, 0.85)}
+      <defs><linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F5F6F8" /><stop offset=".5" stopColor="#B8BEC8" /><stop offset="1" stopColor="#E6E8EC" /></linearGradient></defs>
+    </svg>
   )
 }
 

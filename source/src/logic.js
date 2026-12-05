@@ -69,7 +69,7 @@ export const todayKey = (d = new Date()) =>
 
 /* ---------- Форма по нагрузке (модель Банистера: фитнес 42 дня, усталость 7 дней) ---------- */
 export const rideLoad = r => mix(r.main, r.sometimes || [], 'trimp') * r.minutes
-export const setLoad = (s, bodyWeight) => s.reps * (s.lifted / bodyWeight) * (s.compound === false ? 1 : 2)
+export const setLoad = (s, bodyWeight) => (s.unit === 'сек' ? s.reps / 3 : s.reps) * (s.lifted / bodyWeight) * (s.compound === false ? 1 : 2)
 
 export const LEVELS = { set: [0, 20, 45, 75], bike: [0, 25, 55, 90] }
 const MIN_TARGET = { set: 60, bike: 90 } // ≈8 базовых подходов / 30 мин среднего темпа

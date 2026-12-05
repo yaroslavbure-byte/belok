@@ -1,84 +1,137 @@
-// what each exercise trains: p = main muscles, s = helpers
+// what each exercise trains: p = main muscles, s = helpers, say = the result in plain words
 export const EX_MUSCLES = {
-  dbBench: { p: ['chest'], s: ['delts', 'triceps'] },
-  dbIncline: { p: ['chest', 'delts'], s: ['triceps'] },
-  dbSeated: { p: ['delts'], s: ['triceps', 'traps'] },
-  dbRow: { p: ['lats', 'upperBack'], s: ['biceps', 'forearms'] },
-  curl: { p: ['biceps'], s: ['forearms'] },
-  french: { p: ['triceps'], s: [] },
-  fly: { p: ['chest'], s: ['delts'] },
-  lateral: { p: ['delts'], s: ['traps'] },
-  dbSquat: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'] },
-  dbLunge: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'] },
-  dbRow2: { p: ['lats', 'upperBack'], s: ['biceps', 'lowerBack'] },
-  squat: { p: ['quads', 'glutes'], s: ['hamstrings', 'lowerBack'] },
-  deadlift: { p: ['glutes', 'hamstrings', 'lowerBack'], s: ['quads', 'traps', 'forearms'] },
-  rdl: { p: ['hamstrings', 'glutes'], s: ['lowerBack'] },
-  bench: { p: ['chest'], s: ['delts', 'triceps'] },
-  ohp: { p: ['delts'], s: ['triceps', 'traps'] },
-  row: { p: ['lats', 'upperBack'], s: ['biceps', 'lowerBack'] },
-  lunge: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'] },
+  // гантели
+  dbBench: { p: ['chest'], s: ['delts', 'triceps'], say: 'Грудь станет шире и плотнее, футболка будет сидеть лучше.' },
+  dbIncline: { p: ['chest', 'delts'], s: ['triceps'], say: 'Верх груди станет выпуклым — грудь «заполнит» футболку у ключиц.' },
+  dbSeated: { p: ['delts'], s: ['triceps', 'traps'], say: 'Плечи станут шире — фигура превращается в букву V.' },
+  dbOhp: { p: ['delts'], s: ['triceps', 'traps', 'abs'], say: 'Плечи станут круглыми и широкими, корпус крепче.' },
+  dbRow: { p: ['lats', 'upperBack'], s: ['biceps', 'forearms'], say: 'Спина станет шире и толще, осанка ровнее.' },
+  dbRow2: { p: ['lats', 'upperBack'], s: ['biceps', 'lowerBack'], say: 'Спина станет шире и мощнее сзади.' },
+  curl: { p: ['biceps'], s: ['forearms'], say: 'Руки станут больше спереди — бицепс «горкой».' },
+  concCurl: { p: ['biceps'], s: [], say: 'Бицепс станет выше и рельефнее — пик руки при сгибании.' },
+  hammer: { p: ['biceps', 'forearms'], s: [], say: 'Руки станут толще сбоку, предплечья мощнее.' },
+  french: { p: ['triceps'], s: [], say: 'Руки станут толще — трицепс это ⅔ объёма руки.' },
+  frenchLying: { p: ['triceps'], s: [], say: 'Руки станут толще и плотнее сзади.' },
+  kickback: { p: ['triceps'], s: ['delts'], say: 'Задняя часть руки подтянется и станет рельефной — без «кисели».' },
+  fly: { p: ['chest'], s: ['delts'], say: 'Грудь растягивается и становится шире по краям.' },
+  pullover: { p: ['chest', 'lats'], s: ['triceps'], say: 'Грудная клетка и спина шире — торс объёмнее.' },
+  lateral: { p: ['delts'], s: ['traps'], say: 'Средние дельты — плечи станут шире в стороны, талия визуально уже.' },
+  frontRaise: { p: ['delts'], s: ['chest'], say: 'Передние дельты — плечи станут объёмнее спереди.' },
+  rearFly: { p: ['delts', 'upperBack'], s: [], say: 'Задние дельты — плечи круглые со всех сторон, осанка лучше.' },
+  shrug: { p: ['traps'], s: ['forearms'], say: 'Трапеции вырастут — мощная шея и верх спины.' },
+  dbSquat: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'], say: 'Ноги станут мускулистее, ягодицы крепче.' },
+  dbLunge: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'], say: 'Ноги и ягодицы станут подтянутыми и сильными.' },
+  dbRdl: { p: ['hamstrings', 'glutes'], s: ['lowerBack'], say: 'Задняя часть ног и ягодицы — нога объёмнее сбоку, попа крепче.' },
+  dbCalf: { p: ['calves'], s: [], say: 'Икры станут больше — голень красивой формы.' },
+  // штанга
+  squat: { p: ['quads', 'glutes'], s: ['hamstrings', 'lowerBack'], say: 'Ноги станут большими и сильными — король упражнений.' },
+  deadlift: { p: ['glutes', 'hamstrings', 'lowerBack'], s: ['quads', 'traps', 'forearms'], say: 'Всё тело станет сильнее: спина, ноги, хват.' },
+  rdl: { p: ['hamstrings', 'glutes'], s: ['lowerBack'], say: 'Задняя поверхность ног и ягодицы станут крепкими.' },
+  bench: { p: ['chest'], s: ['delts', 'triceps'], say: 'Грудь и руки станут мощнее — главный жим.' },
+  ohp: { p: ['delts'], s: ['triceps', 'traps'], say: 'Плечи станут широкими и сильными.' },
+  row: { p: ['lats', 'upperBack'], s: ['biceps', 'lowerBack'], say: 'Спина станет толще и шире.' },
+  lunge: { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'], say: 'Ноги и ягодицы станут сильными и рельефными.' },
+  // кисть
+  wristCurl: { p: ['forearms'], s: [], say: 'Предплечья станут толще, хват крепче.' },
+  revWristCurl: { p: ['forearms'], s: [], say: 'Верх предплечья — рука ниже локтя станет рельефной.' },
+  radial: { p: ['forearms'], s: [], say: 'Запястья крепче — меньше травм в жимах.' },
+  pronation: { p: ['forearms'], s: [], say: 'Сильные вращения кисти — запястья и локти здоровее.' },
+  fingerCurl: { p: ['forearms'], s: [], say: 'Пальцы станут цепкими, гантели не выскальзывают.' },
+  farmer: { p: ['forearms', 'traps'], s: ['abs'], say: 'Железный хват и мощные трапеции.' },
+  deadHang: { p: ['forearms'], s: ['lats'], say: 'Хват крепче, спина расслабляется и вытягивается.' },
+  squeeze: { p: ['forearms'], s: [], say: 'Сильная кисть — рукопожатие как тиски.' },
+  roller: { p: ['forearms'], s: ['delts'], say: 'Предплечья «забиваются» — рука толще ниже локтя.' },
+  pinch: { p: ['forearms'], s: [], say: 'Сильные пальцы и большой палец — хват не сдаётся.' },
+  // свой вес
+  pullup: { p: ['lats', 'biceps'], s: ['upperBack', 'forearms'], say: 'Спина станет широкой — главный путь к V-силуэту.' },
+  chinup: { p: ['biceps', 'lats'], s: ['forearms'], say: 'Бицепс и спина вырастут одновременно.' },
+  dips: { p: ['triceps', 'chest'], s: ['delts'], say: 'Руки толще, низ груди плотнее.' },
+  pushup: { p: ['chest', 'triceps'], s: ['delts', 'abs'], say: 'Грудь и руки крепче — можно делать где угодно.' },
+  widePushup: { p: ['chest'], s: ['delts'], say: 'Грудь станет шире.' },
+  diamondPushup: { p: ['triceps'], s: ['chest'], say: 'Руки станут толще — трицепс работает по максимуму.' },
+  bodySquat: { p: ['quads', 'glutes'], s: ['calves'], say: 'Ноги и ягодицы подтянутся без всякого железа.' },
+  bwLunge: { p: ['quads', 'glutes'], s: ['hamstrings'], say: 'Ноги станут рельефнее, баланс лучше.' },
+  bridge: { p: ['glutes'], s: ['hamstrings', 'lowerBack'], say: 'Ягодицы станут крепче и выше, поясница не болит.' },
+  // пресс
+  crunch: { p: ['abs'], s: [], say: 'Верх пресса — кубики станут заметнее (при низком жире).' },
+  legRaise: { p: ['abs'], s: [], say: 'Низ живота подтянется — нижние кубики.' },
+  hangRaise: { p: ['abs', 'forearms'], s: ['obliques'], say: 'Весь пресс плюс хват — самое мощное упражнение на живот.' },
+  plank: { p: ['abs'], s: ['obliques', 'delts'], say: 'Живот плоский и крепкий, спина защищена.' },
+  bicycle: { p: ['obliques', 'abs'], s: [], say: 'Косые мышцы — бока подтянутые, талия красивее.' },
+  twist: { p: ['obliques'], s: ['abs'], say: 'Бока и талия — живот выглядит собранным.' },
+  climber: { p: ['abs'], s: ['quads', 'delts'], say: 'Пресс плюс сжигание ккал — сердце тоже работает.' },
 }
 
 export const MUSCLE_INFO = {
-  chest: ['Грудные', 'Делают грудь шире и плотнее, футболка сидит лучше. Толкают вес от себя.'],
-  delts: ['Дельты (плечи)', 'Ширина плеч и силуэт «V» — визуально тело шире, талия уже.'],
+  chest: ['Грудные', 'Делают грудь шире и плотнее. Толкают вес от себя.'],
+  delts: ['Дельты (плечи)', 'Ширина плеч и силуэт «V» — тело шире, талия уже.'],
   biceps: ['Бицепс', 'Объём руки спереди, «горка» при сгибании. Сгибает локоть.'],
-  triceps: ['Трицепс', 'Около ⅔ объёма руки — именно он делает руку толще. Разгибает локоть.'],
+  triceps: ['Трицепс', 'Около ⅔ объёма руки — именно он делает руку толще.'],
   forearms: ['Предплечья', 'Сильный хват и рельеф ниже локтя.'],
-  traps: ['Трапеции', 'Мощная шея и верх спины, плечи не опускаются.'],
+  traps: ['Трапеции', 'Мощная шея и верх спины.'],
   lats: ['Широчайшие', 'Ширина спины — главная мышца V-силуэта.'],
-  upperBack: ['Верх спины', 'Ровная осанка и плотная спина, плечи развёрнуты.'],
-  lowerBack: ['Поясница', 'Держит корпус ровно, защищает спину в тяге и приседе.'],
+  upperBack: ['Верх спины', 'Ровная осанка, плечи развёрнуты.'],
+  lowerBack: ['Поясница', 'Держит корпус ровно, защищает спину.'],
   quads: ['Квадрицепс', 'Передняя поверхность бедра — сила и объём ног.'],
-  glutes: ['Ягодицы', 'Форма и мощность: самые сильные мышцы тела, двигают таз.'],
-  hamstrings: ['Бицепс бедра', 'Задняя поверхность бедра, бережёт колени, делает ногу объёмной сбоку.'],
+  glutes: ['Ягодицы', 'Самые сильные мышцы тела — форма и мощность.'],
+  hamstrings: ['Бицепс бедра', 'Задняя поверхность бедра, бережёт колени.'],
   calves: ['Икры', 'Форма голени и устойчивость стопы.'],
+  abs: ['Пресс', 'Кубики и плоский живот, крепкий корпус.'],
+  obliques: ['Косые', 'Бока и талия — живот выглядит собранным.'],
 }
 
-const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки', triceps: 'Руки', forearms: 'Руки', traps: 'Спина', lats: 'Спина', upperBack: 'Спина', lowerBack: 'Спина', quads: 'Ноги', glutes: 'Ноги', hamstrings: 'Ноги', calves: 'Ноги' }
-export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Плечи', 'Другое']
+const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки', triceps: 'Руки', forearms: 'Кисть', traps: 'Спина', lats: 'Спина', upperBack: 'Спина', lowerBack: 'Спина', quads: 'Ноги', glutes: 'Ноги', hamstrings: 'Ноги', calves: 'Ноги', abs: 'Пресс', obliques: 'Пресс' }
+export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Плечи', 'Пресс', 'Кисть', 'Другое']
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
-// stylised body, front (x≈50) and back (x≈150); each muscle shape gets class p / s / none
-const SHAPES = {
-  delts: [['e', 28, 38, 8, 7], ['e', 72, 38, 8, 7], ['e', 128, 38, 8, 7], ['e', 172, 38, 8, 7]],
-  chest: [['e', 41, 48, 9.5, 7.5], ['e', 59, 48, 9.5, 7.5]],
-  biceps: [['e', 24, 57, 5.2, 10], ['e', 76, 57, 5.2, 10]],
-  forearms: [['e', 21, 81, 4.4, 11], ['e', 79, 81, 4.4, 11], ['e', 121, 81, 4.4, 11], ['e', 179, 81, 4.4, 11]],
-  quads: [['e', 42, 123, 8, 20], ['e', 58, 123, 8, 20]],
-  calves: [['e', 42, 166, 5.5, 15], ['e', 58, 166, 5.5, 15], ['e', 142, 166, 6, 14], ['e', 158, 166, 6, 14]],
-  traps: [['p', 'M138 31 L162 31 L150 47 Z']],
-  upperBack: [['e', 150, 52, 14, 8]],
-  lats: [['e', 136, 66, 7, 13], ['e', 164, 66, 7, 13]],
-  lowerBack: [['r', 143, 75, 14, 17]],
-  triceps: [['e', 124, 57, 5.2, 10], ['e', 176, 57, 5.2, 10]],
-  glutes: [['e', 142, 106, 9, 8], ['e', 158, 106, 9, 8]],
-  hamstrings: [['e', 142, 131, 7.5, 16], ['e', 158, 131, 7.5, 16]],
+// smooth body silhouette (100×200) for both sides; muscles are clipped to it so they stay inside the outline
+const BODY = 'M50 3c-7.5 0-12 5.2-12 12.5 0 5.4 2.6 9.4 6 11.4l-.6 4.6c-6.3 1.4-13.6 3.4-17.6 7.2-3.6 3.4-4.6 8.6-5.4 15.4l-3.2 24c-.9 6.4-2.4 12.4-2.2 17.2l3.6 1.2 3.4-14.4 4.6-21.4 2.2-9.2c.4 6.6.8 12.6.6 18.4-.2 7.2-2.2 13.8-3.4 20.6-1.9 10.4-2.4 21.6-1.4 32l2.4 30c.4 6.2.2 12 1 18.2h8.2l1-19.2 2-30.4 2.4-24.6h1.6l2.4 24.6 2 30.4 1 19.2h8.2c.8-6.2.6-12 1-18.2l2.4-30c1-10.4.5-21.6-1.4-32-1.2-6.8-3.2-13.4-3.4-20.6-.2-5.8.2-11.8.6-18.4l2.2 9.2 4.6 21.4 3.4 14.4 3.6-1.2c.2-4.8-1.3-10.8-2.2-17.2l-3.2-24c-.8-6.8-1.8-12-5.4-15.4-4-3.8-11.3-5.8-17.6-7.2l-.6-4.6c3.4-2 6-6 6-11.4C62 8.2 57.5 3 50 3z'
+const FRONT = {
+  delts: [['e', 28, 45, 8, 9, -25], ['e', 72, 45, 8, 9, 25]],
+  chest: [['e', 40, 56, 11, 8, 8], ['e', 60, 56, 11, 8, -8]],
+  biceps: [['e', 22.5, 67, 5, 11, 12], ['e', 77.5, 67, 5, 11, -12]],
+  forearms: [['e', 17.5, 92, 4.6, 12, 12], ['e', 82.5, 92, 4.6, 12, -12]],
+  abs: [['r', 43, 66, 14, 34]],
+  obliques: [['e', 36.5, 84, 4.2, 11, -6], ['e', 63.5, 84, 4.2, 11, 6]],
+  quads: [['e', 42.5, 128, 8.5, 22, 4], ['e', 57.5, 128, 8.5, 22, -4]],
+  calves: [['e', 42, 174, 5, 14, 0], ['e', 58, 174, 5, 14, 0]],
 }
-const shape = (sh, cls, key) => sh[0] === 'e' ? <ellipse key={key} className={cls} cx={sh[1]} cy={sh[2]} rx={sh[3]} ry={sh[4]} />
-  : sh[0] === 'r' ? <rect key={key} className={cls} x={sh[1]} y={sh[2]} width={sh[3]} height={sh[4]} rx="4" />
+const BACK = {
+  traps: [['p', 'M50 28L64 41 50 58 36 41z']],
+  delts: [['e', 28, 45, 8, 9, -25], ['e', 72, 45, 8, 9, 25]],
+  upperBack: [['e', 50, 52, 12, 7, 0]],
+  lats: [['e', 38, 68, 8, 15, 14], ['e', 62, 68, 8, 15, -14]],
+  triceps: [['e', 22.5, 67, 5, 11, 12], ['e', 77.5, 67, 5, 11, -12]],
+  forearms: [['e', 17.5, 92, 4.6, 12, 12], ['e', 82.5, 92, 4.6, 12, -12]],
+  lowerBack: [['r', 44, 78, 12, 20]],
+  glutes: [['e', 42, 112, 9, 9, 0], ['e', 58, 112, 9, 9, 0]],
+  hamstrings: [['e', 42.5, 140, 7.5, 19, 3], ['e', 57.5, 140, 7.5, 19, -3]],
+  calves: [['e', 42, 174, 6, 14, 0], ['e', 58, 174, 6, 14, 0]],
+}
+const shape = (sh, cls, key) => sh[0] === 'e'
+  ? <ellipse key={key} className={cls} cx={sh[1]} cy={sh[2]} rx={sh[3]} ry={sh[4]} transform={`rotate(${sh[5]} ${sh[1]} ${sh[2]})`} />
+  : sh[0] === 'r' ? <rect key={key} className={cls} x={sh[1]} y={sh[2]} width={sh[3]} height={sh[4]} rx="5" />
     : <path key={key} className={cls} d={sh[1]} />
 
 export function BodyMap({ exId }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const cls = k => 'mus' + (m.p.includes(k) ? ' p' : m.s.includes(k) ? ' s' : '')
+  const side = (map, x, label, id) => (
+    <g transform={`translate(${x} 0)`}>
+      <clipPath id={id}><path d={BODY} /></clipPath>
+      <path d={BODY} className="body-base" />
+      <g clipPath={`url(#${id})`}>
+        {Object.entries(map).map(([k, list]) => list.map((sh, i) => shape(sh, cls(k), k + i)))}
+        {id === 'bmF' && <path d="M50 66v34M43 77.5h14M43 88.5h14" className="abs-lines" />}
+      </g>
+      <path d={BODY} className="body-line" />
+      <text x="50" y="214" className="bm-label">{label}</text>
+    </g>
+  )
   return (
-    <svg viewBox="0 0 200 196" className="bodymap" aria-hidden="true">
-      {[50, 150].map(x => (
-        <g key={x} className="body-base">
-          <circle cx={x} cy="16" r="10" />
-          <rect x={x - 4} y="24" width="8" height="8" rx="2" />
-          <rect x={x - 21} y="30" width="42" height="70" rx="14" />
-          <rect x={x - 18} y="94" width="36" height="16" rx="7" />
-          <ellipse cx={x - 26} cy="60" rx="6" ry="16" /><ellipse cx={x + 26} cy="60" rx="6" ry="16" />
-          <ellipse cx={x - 8} cy="140" rx="9" ry="44" /><ellipse cx={x + 8} cy="140" rx="9" ry="44" />
-        </g>
-      ))}
-      <rect className={cls('abs')} x="42" y="58" width="16" height="34" rx="5" />
-      {Object.entries(SHAPES).map(([k, list]) => list.map((sh, i) => shape(sh, cls(k), k + i)))}
-      <text x="50" y="194" className="bm-label">спереди</text>
-      <text x="150" y="194" className="bm-label">сзади</text>
+    <svg viewBox="0 0 210 218" className="bodymap" aria-hidden="true">
+      {side(FRONT, 0, 'спереди', 'bmF')}
+      {side(BACK, 110, 'сзади', 'bmB')}
     </svg>
   )
 }
@@ -88,7 +141,7 @@ export function MuscleCard({ exId }) {
   if (!m) return null
   return (
     <div className="card muscle-card">
-      <div className="mc-title">Что качает</div>
+      <div className="mc-say">{m.say}</div>
       <div className="mc-body">
         <BodyMap exId={exId} />
         <div className="mc-list">

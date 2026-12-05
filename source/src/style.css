@@ -690,3 +690,28 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .glass-card { background: rgba(255, 255, 255, .88); } .glass.dark .glass-card { background: rgba(30, 26, 35, .9); }
 .nag.cardio { background: #EAF2FD; } .nag.cardio b { color: #1E3A5F; } .nag.cardio span { color: #5E7AA0; } .nag.cardio button { background: #7DB2EF; }
 .app.dark .nag.cardio { background: #16202D; } .app.dark .nag.cardio b { color: #BFDBFE; } .app.dark .nag.cardio span { color: #7F9BC2; } .app.dark .nag.cardio button { background: #93C5FD; color: #17141B; }
+
+/* --- вкладки категорий силовой --- */
+.cat-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 2px -18px 0; padding-left: 18px; padding-right: 18px; scrollbar-width: none; }
+.cat-tabs::-webkit-scrollbar { display: none; }
+.cat-tabs button { flex: none; display: flex; align-items: center; gap: 6px; padding: 11px 16px; border-radius: 18px; background: #fff; font-weight: 800; font-size: 15px; color: #8A7891; box-shadow: 0 4px 14px rgba(150, 80, 110, .08); transition: all .2s; }
+.cat-tabs button small { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #F5EDF7; color: #9B8AA3; }
+.cat-tabs button.on { background: #F2B8D6; color: #3B2340; } .cat-tabs button.on small { background: rgba(255, 255, 255, .6); color: #7A5470; }
+.app.dark .cat-tabs button { background: #19161D; color: #9F95A8; box-shadow: none; } .app.dark .cat-tabs button small { background: #2A2530; }
+.app.dark .cat-tabs button.on { background: #F2B8D6; color: #17141B; }
+.body-cap { margin: 6px 0 2px; }
+
+/* --- «что качает»: красивая модель --- */
+.mc-say { font-size: 17px; font-weight: 800; line-height: 1.35; color: #3B2340; padding: 2px 2px 10px; }
+.muscle-card .mc-title { display: none; }
+.bodymap { width: 168px; }
+.body-base { fill: #F4ECF2; }
+.body-line { fill: none; stroke: #D9C7D6; stroke-width: 1.4; }
+.mus { fill: transparent; stroke: rgba(170, 130, 160, .35); stroke-width: .8; transition: fill .3s; }
+.mus.s { fill: #F6C2D8; stroke: none; }
+.mus.p { fill: url(#none); fill: #E0569A; stroke: none; animation: mus-glow 1.8s ease-in-out infinite; }
+.abs-lines { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1; }
+.bm-label { font-size: 10px; fill: #B3A3B9; text-anchor: middle; font-weight: 700; }
+.app.dark .mc-say { color: #F2EEF5; }
+.app.dark .body-base { fill: #221E27; } .app.dark .body-line { stroke: #3A3540; } .app.dark .mus { stroke: rgba(255, 255, 255, .08); }
+.app.dark .mus.s { fill: #6B3F57; } .app.dark .mus.p { fill: #F2B8D6; animation: none; }

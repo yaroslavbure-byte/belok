@@ -36,13 +36,47 @@ const BAR_EX = [
 ].map(([id, name]) => ({ id, name, pose: id, mode: 'bar', compound: true }))
 
 const DB_EX = [
-  ['dbBench', 'Жим гантелей лёжа', 'pair', true], ['dbSeated', 'Жим гантелей сидя', 'pair', true],
-  ['dbIncline', 'Жим гантелей на наклонной', 'pair', true],
-  ['dbRow', 'Тяга гантели в наклоне', 'one', true], ['curl', 'Сгибания на бицепс', 'pair', false],
-  ['french', 'Французский жим', 'one', false], ['fly', 'Разведения лёжа', 'pair', false],
-  ['lateral', 'Махи в стороны', 'pair', false], ['dbSquat', 'Приседания с гантелями', 'pair', true],
-  ['dbLunge', 'Выпады с гантелями', 'pair', true], ['dbRow2', 'Тяга к поясу', 'pair', true],
-].map(([id, name, mode, compound]) => ({ id, name, pose: id, mode, compound }))
+  ['dbBench', 'Жим гантелей лёжа', 'pair', true], ['dbIncline', 'Жим гантелей на наклонной', 'pair', true],
+  ['dbSeated', 'Жим гантелей сидя', 'pair', true], ['dbOhp', 'Жим гантелей стоя', 'pair', true],
+  ['curl', 'Сгибания на бицепс', 'pair', false], ['concCurl', 'Концентрированные сгибания', 'one', false],
+  ['hammer', 'Молотки', 'pair', false, 'curl'],
+  ['frenchLying', 'Французский жим с гантелью', 'one', false], ['french', 'Разгибание гантели из-за головы', 'one', false],
+  ['kickback', 'Разгибание рук в наклоне', 'one', false],
+  ['lateral', 'Махи в стороны', 'pair', false], ['frontRaise', 'Махи перед собой', 'pair', false],
+  ['rearFly', 'Разведения в наклоне', 'pair', false], ['fly', 'Разведения лёжа', 'pair', false],
+  ['pullover', 'Пуловер', 'one', true],
+  ['dbRow', 'Тяга гантели одной рукой', 'one', true], ['dbRow2', 'Тяга двух гантелей в наклоне', 'pair', true],
+  ['shrug', 'Шраги с гантелями', 'pair', false],
+  ['dbSquat', 'Приседания с гантелями', 'pair', true], ['dbLunge', 'Выпады с гантелями', 'pair', true],
+  ['dbRdl', 'Румынская тяга с гантелями', 'pair', true], ['dbCalf', 'Подъёмы на носки', 'pair', false],
+].map(([id, name, mode, compound, pose]) => ({ id, name, pose: pose || id, mode, compound }))
+
+// load = share of body weight actually moved; unit 'сек' = holds counted in seconds
+const GRIP_EX = [
+  ['wristCurl', 'Сгибания кистей с гантелью', 'one', false, 'wrist'], ['revWristCurl', 'Разгибания кистей', 'one', false, 'wrist'],
+  ['radial', 'Отведения кисти («молоточек»)', 'one', false, 'wrist'], ['pronation', 'Повороты кисти с гантелью', 'one', false, 'wrist'],
+  ['fingerCurl', 'Перекаты гантели в пальцах', 'one', false, 'wrist'], ['farmer', 'Фермерская прогулка', 'pair', true, 'farmer', 'сек'],
+  ['pinch', 'Щипковый хват (блин или книга)', 'pair', false, 'farmer', 'сек'], ['deadHang', 'Вис на турнике', 'body', false, 'hang', 'сек', .2],
+  ['squeeze', 'Эспандер или мячик', 'body', false, 'squeeze', null, .05], ['roller', 'Скручивание груза на палке', 'body', false, 'roller', null, .15],
+].map(([id, name, mode, compound, pose, unit, load]) => ({ id, name, pose, mode, compound, unit, load }))
+
+const BODY_EX = [
+  ['pullup', 'Подтягивания', true, 'pullup', 1], ['chinup', 'Подтягивания обратным хватом', true, 'pullup', 1],
+  ['dips', 'Отжимания на брусьях', true, 'dips', .9], ['pushup', 'Отжимания', true, 'pushup', .65],
+  ['widePushup', 'Широкие отжимания', true, 'pushup', .65], ['diamondPushup', 'Отжимания «алмаз»', false, 'pushup', .65],
+  ['bodySquat', 'Приседания', true, 'bodySquat', .7], ['bwLunge', 'Выпады', true, 'bwLunge', .7],
+  ['bridge', 'Ягодичный мост', false, 'bridge', .5],
+].map(([id, name, compound, pose, load]) => ({ id, name, pose, mode: 'body', compound, load }))
+
+const ABS_EX = [
+  ['crunch', 'Скручивания', false, 'crunch', .3], ['legRaise', 'Подъём ног лёжа', false, 'legRaise', .35],
+  ['hangRaise', 'Подъём ног в висе', true, 'hangRaise', .45], ['plank', 'Планка', false, 'plank', .25, 'сек'],
+  ['bicycle', 'Велосипед', false, 'bicycle', .3], ['twist', 'Русские скручивания', false, 'twist', .3],
+  ['climber', 'Скалолаз', true, 'climber', .3],
+].map(([id, name, compound, pose, load, unit]) => ({ id, name, pose, mode: 'body', compound, load, unit }))
+
+const CATS = [['db', 'Гантели', DB_EX], ['bar', 'Гриф', BAR_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX], ['grip', 'Кисть', GRIP_EX]]
+const allEx = custom => [...CATS.flatMap(c => c[2]), ...custom]
 
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
 
@@ -234,7 +268,7 @@ function Today({ p, today, setTab, add }) {
 
 const entryRow = e => e.type === 'bike'
   ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()}{e.hr ? ` · пульс ${e.hr}` : ''} · ≈{e.kcal} ккал</span></>
-  : <><b>{e.name}</b><span>{e.reps} × {fmt1(e.lifted)} кг · ≈{e.kcal} ккал</span></>
+  : <><b>{e.name}</b><span>{setText(e)} · ≈{e.kcal} ккал</span></>
 
 const dayLabel = k => {
   if (k === L.todayKey()) return 'сегодня'
@@ -249,7 +283,7 @@ function HistoryAccordion({ entries, remove }) {
   const sets = entries.filter(e => e.type === 'set').reverse()
   const groups = GROUPS.map(g => [g, sets.filter(e => groupOf(e.exId) === g)]).filter(([, l]) => l.length)
   const row = e => <><b>{e.type === 'bike' ? `Вело ${e.minutes} мин` : e.name}</b><span>{dayLabel(e.date)} · {e.type === 'bike'
-    ? `${L.PACES.find(x => x.id === e.main).name.toLowerCase()}${e.hr ? ` · пульс ${e.hr}` : ''}` : `${e.reps} × ${fmt1(e.lifted)} кг`} · ≈{e.kcal} ккал</span></>
+    ? `${L.PACES.find(x => x.id === e.main).name.toLowerCase()}${e.hr ? ` · пульс ${e.hr}` : ''}` : setText(e)} · ≈{e.kcal} ккал</span></>
   const Section = ({ id, title, count, children, sub }) => (
     <div className={'acc' + (sub ? ' sub' : '') + (open[id] ? ' open' : '')}>
       <button className="acc-head" onClick={() => toggle(id)}><b>{title}</b><span>{count}</span><i>›</i></button>
@@ -290,6 +324,8 @@ function Training(ctx) {
     </>
   )
 }
+// how a logged set reads: 10 × 20 кг, 12 раз (own body weight), 45 сек (holds)
+const setText = e => e.unit === 'сек' ? `${e.reps} сек` : e.mode === 'body' ? `${e.reps} раз` : `${e.reps} × ${fmt1(e.lifted)} кг`
 const fmt1 = n => String(Math.round(n * 10) / 10).replace('.', ',')
 
 function LevelLine({ change }) {
@@ -551,7 +587,7 @@ function PlanView({ plan, ctx, back }) {
   const ids = mine ? active.ids : []
   const addId = id => setActive(a => ({ ...a, ids: [...a.ids, id] }))
   const sess = entries.filter(e => ids.includes(e.id))
-  const all = [...BAR_EX, ...DB_EX, ...custom]
+  const all = allEx(custom)
   const setItems = f => setPlans(ps => ps.map(x => x.id === plan.id ? { ...x, items: f(x.items) } : x))
 
   if (summary) return <PlanDone s={summary} onClose={() => { setSummary(null); back() }} />
@@ -567,7 +603,7 @@ function PlanView({ plan, ctx, back }) {
       name: plan.name,
       kcal: sess.reduce((a, e) => a + (e.kcal || 0), 0),
       sets: sets.length,
-      volume: Math.round(sets.reduce((a, e) => a + e.reps * e.lifted, 0)),
+      volume: Math.round(sets.reduce((a, e) => a + (e.mode === 'body' || e.unit ? 0 : e.reps * e.lifted), 0)),
       bikeMin: sess.filter(e => e.type === 'bike').reduce((a, e) => a + e.minutes, 0),
       minutes: Math.max(1, Math.round((Date.now() - active.start) / 60000)),
       strength: { gain: (s1.v - s0.v) * 100, from: s0.lvl, to: s1.lvl },
@@ -594,7 +630,7 @@ function PlanView({ plan, ctx, back }) {
           const done = it.kind === 'bike' ? sess.filter(e => e.type === 'bike') : sess.filter(e => e.type === 'set' && e.exId === it.exId)
           const note = !done.length ? 'не начато'
             : it.kind === 'bike' ? `${done.reduce((a, e) => a + e.minutes, 0)} мин · ≈${done.reduce((a, e) => a + e.kcal, 0)} ккал`
-              : `${done.length} ${done.length === 1 ? 'подход' : done.length < 5 ? 'подхода' : 'подходов'} · ${done.map(e => `${e.reps}×${fmt1(e.lifted)}`).join(', ')}`
+              : `${done.length} ${done.length === 1 ? 'подход' : done.length < 5 ? 'подхода' : 'подходов'} · ${done.map(setText).join(', ')}`
           return (
             <div key={it.id} className={'plan-item' + (done.length ? ' done' : '')}>
               <button className="pi-main" onClick={() => setRun(it.kind === 'bike' ? { kind: 'bike' } : { kind: 'ex', ex })}>
@@ -617,7 +653,7 @@ function PlanView({ plan, ctx, back }) {
       {picking && <Sheet title="Добавить" onClose={() => setPicking(false)}>
         <PickRow label="Велотренажёр" on={plan.items.some(x => x.kind === 'bike')} art={<BikeArt />}
           onPick={() => setItems(items => items.some(x => x.kind === 'bike') ? items : [...items, { id: uid(), kind: 'bike' }])} />
-        {[['Гантели', DB_EX], ['Гриф', BAR_EX], ['Мои', custom]].filter(([, l]) => l.length).map(([t, l]) => (
+        {[...CATS.map(c => [c[1], c[2]]), ['Мои', custom]].filter(([, l]) => l.length).map(([t, l]) => (
           <div key={t}>
             <h2>{t}</h2>
             {l.map(x => <PickRow key={x.id} label={x.name} on={plan.items.some(i => i.exId === x.id)} art={<Figure pose={x.pose} size={44} />}
@@ -692,14 +728,13 @@ function Strength({ p, setProfile, add, remove, today, entries, custom, setCusto
   if (ex) return <Exercise ex={ex} {...{ p, setProfile, add, remove, today, entries }}
     onSet={id => setSessionIds(s => [...s, id])} other={() => setEx(null)} finish={finish} />
 
-  const list = filter === 'bar' ? BAR_EX : filter === 'db' ? DB_EX : custom
+  const cats = [...CATS, ...(custom.length ? [['own', 'Мои', custom]] : [])]
+  const list = (cats.find(c => c[0] === filter) || cats[0])[2]
   return (
     <>
       <BackRow title="Силовая" onBack={sessionIds.length ? finish : done} />
-      <div className="seg">
-        <button className={filter === 'db' ? 'on' : ''} onClick={() => setFilter('db')}>Гантели</button>
-        <button className={filter === 'bar' ? 'on' : ''} onClick={() => setFilter('bar')}>Гриф</button>
-        {custom.length > 0 && <button className={filter === 'own' ? 'on' : ''} onClick={() => setFilter('own')}>Мои</button>}
+      <div className="cat-tabs">
+        {cats.map(([id, label, l]) => <button key={id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>{label}<small>{l.length}</small></button>)}
       </div>
       <button className="link-btn" onClick={() => setAdding(true)}>+ Своё упражнение</button>
       <div className="ex-grid">
@@ -738,12 +773,13 @@ function CustomEx({ onSave, onClose }) {
 function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other, finish }) {
   const invKey = ex.mode === 'bar' ? 'bar' : ex.mode === 'one' || ex.mode === 'pair' ? 'dumbbell' : null
   const [kg, setKg] = useState(String(invKey ? p[invKey] : ex.kg || 0).replace('.', ','))
-  const [reps, setReps] = useState(10)
+  const [reps, setReps] = useState(ex.unit === 'сек' ? 30 : 10)
   const [own, setOwn] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(SET_LINES)
   const w = num(kg)
-  const lifted = L.liftedKg(ex.mode, w, p.weight)
+  const lifted = ex.mode === 'body' ? Math.round(p.weight * (ex.load ?? 1) * 10) / 10 : L.liftedKg(ex.mode, w, p.weight)
+  const secs = ex.unit === 'сек'
   const r = own ? num(own) : reps
   const sets = today.filter(e => e.type === 'set' && e.exId === ex.id)
 
@@ -751,7 +787,8 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
   const submit = () => {
     if (invKey && w !== p[invKey]) setProfile({ ...p, [invKey]: w })
     const id = uid()
-    const entry = { id, type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, kcal: L.setKcal(r, lifted, p.weight, ex.compound) }
+    const eff = secs ? r / 3 : r // ~3 s of holding ≈ one rep of work
+    const entry = { id, type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: L.setKcal(eff, lifted, p.weight, ex.compound) }
     const change = levelChange('Силовая масса', entries, entry, p)
     add(entry)
     onSet(id)
@@ -767,7 +804,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
         <Figure pose={ex.pose} size={170} />
         <div className="ex-tags"><span>{{ one: 'одна гантель', pair: 'две гантели', bar: 'штанга', own: 'свой вес', body: 'вес тела' }[ex.mode]}</span><span>{ex.compound ? 'базовое' : 'изолирующее'}</span></div>
         {sets.length > 0 && <div className="set-chips">{sets.map((s, i) => (
-          <span key={s.id} className="set-chip"><i>{i + 1}</i>{s.reps} × {fmt1(s.lifted)} кг<button onClick={() => remove(s.id)} aria-label="Удалить подход">✕</button></span>
+          <span key={s.id} className="set-chip"><i>{i + 1}</i>{setText(s)}<button onClick={() => remove(s.id)} aria-label="Удалить подход">✕</button></span>
         ))}</div>}
       </div>
       <MuscleCard exId={ex.id} />
@@ -796,11 +833,11 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
             </div>
             <div className="caption">{caption}</div>
           </div>}
-          {ex.mode === 'body' && <div className="caption">вес тела · {p.weight} кг</div>}
+          {ex.mode === 'body' && <div className="caption body-cap">свой вес · работаешь примерно с {fmt1(lifted)} кг</div>}
           <div className="card ex-block">
-            <div className="ex-label">Повторения</div>
+            <div className="ex-label">{secs ? 'Секунды' : 'Повторения'}</div>
             <div className="grid3">
-              {[6, 8, 10, 12, 15].map(n => <button key={n} className={'pill' + (!own && reps === n ? ' sel green' : '')} onClick={() => { setReps(n); setOwn('') }}>{n}</button>)}
+              {(secs ? [20, 30, 45, 60, 90] : [6, 8, 10, 12, 15]).map(n => <button key={n} className={'pill' + (!own && reps === n ? ' sel green' : '')} onClick={() => { setReps(n); setOwn('') }}>{n}</button>)}
               <input className="pill input" inputMode="numeric" placeholder="своё" value={own} onChange={e => setOwn(e.target.value.replace(/\D/g, ''))} />
             </div>
           </div>
@@ -1429,7 +1466,7 @@ function DayDetail({ date, list, p }) {
           {!rides.length && !sets.length && <div className="mini dark">не было</div>}
           {rides.map(r => <div key={r.id} className="dd-row"><span>Вело {r.minutes} мин · {L.PACES.find(x => x.id === r.main).name.toLowerCase()}</span><b>≈{r.kcal} ккал</b></div>)}
           {Object.entries(groups).map(([name, g]) => (
-            <div key={name} className="dd-ex"><b>{name}</b><span>{g.map(s => `${s.reps}×${fmt1(s.lifted)}`).join(' · ')} кг</span></div>
+            <div key={name} className="dd-ex"><b>{name}</b><span>{g.map(setText).join(' · ')}</span></div>
           ))}
           {(rides.length > 0 || sets.length > 0) && <div className="dd-row total"><span>Сожжено на тренировке</span><b>≈{fmt(t.bike + t.strength)} ккал</b></div>}
         </div>

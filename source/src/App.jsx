@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
 import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO } from './muscles.jsx'
 import * as L from './logic.js'
-import { PreShow, CreatineShow, BoostChip } from './Boost.jsx'
-import { pushData, getToken, setToken } from './sync.js'
+import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
+import { pushData, getToken, setToken, readPartner } from './sync.js'
 import runnerImg from './runner.webp'
 
 function usePersist(key, init) {
@@ -77,8 +77,24 @@ const ABS_EX = [
   ['climber', 'Скалолаз', true, 'climber', .3],
 ].map(([id, name, compound, pose, load, unit]) => ({ id, name, pose, mode: 'body', compound, load, unit }))
 
-const CATS = [['db', 'Гантели', DB_EX], ['bar', 'Гриф', BAR_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX], ['grip', 'Кисть', GRIP_EX]]
-const allEx = custom => [...CATS.flatMap(c => c[2]), ...custom]
+// her app: legs & glutes and short no-equipment cardio instead of grip work
+const LEGS_EX = [
+  ['hipThrust', 'Ягодичный мост с гантелью', 'one', true, 'bridge'], ['bulgarian', 'Болгарские выпады', 'pair', true, 'dbLunge'],
+  ['sumoSquat', 'Сумо-присед с гантелью', 'one', true, 'dbSquat'], ['stepUp', 'Зашагивания на стул', 'pair', true, 'dbLunge'],
+  ['dbRdl', 'Румынская тяга с гантелями', 'pair', true], ['reverseLunge', 'Обратные выпады', 'body', true, 'bwLunge'],
+  ['donkeyKick', 'Отведение ноги назад', 'body', false, 'bridge'], ['sideLeg', 'Отведение ноги в сторону лёжа', 'body', false, 'bridge'],
+  ['singleBridge', 'Мост на одной ноге', 'body', false, 'bridge'], ['dbCalf', 'Подъёмы на носки', 'pair', false],
+].map(([id, name, mode, compound, pose]) => ({ id, name, pose: pose || id, mode, compound, load: mode === 'body' ? .5 : undefined }))
+// met = 2024 Compendium calisthenics, vigorous (jumping jacks ~8, high knees ~8, burpees ~8)
+const CARDIO_EX = [
+  ['jacks', 'Прыжки «звёздочка»', 'bodySquat', 8], ['highKnees', 'Бег на месте, колени вверх', 'bwLunge', 8],
+  ['skaters', 'Конькобежец', 'bwLunge', 7], ['squatJump', 'Приседания с выпрыгиванием', 'bodySquat', 8],
+  ['burpeeLite', 'Бёрпи без прыжка', 'pushup', 7], ['climberC', 'Скалолаз в темпе', 'climber', 8],
+].map(([id, name, pose, met]) => ({ id, name, pose, mode: 'body', compound: true, unit: 'сек', met }))
+const CATS = __HER__
+  ? [['db', 'Гантели', DB_EX], ['legs', 'Ноги', LEGS_EX], ['cardio', 'Кардио', CARDIO_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX]]
+  : [['db', 'Гантели', DB_EX], ['bar', 'Гриф', BAR_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX], ['grip', 'Кисть', GRIP_EX]]
+const allEx = custom => [...new Map([...CATS.flatMap(c => c[2]), ...custom].map(x => [x.id, x])).values()]
 
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
 
@@ -110,7 +126,18 @@ export default function App() {
   const notify = n => setQueue(q => [...q, n])
   const [savedRem, setReminders] = usePersist('fit.reminders', {})
   const reminders = { kinds: ['creatine', 'pills'], time: '20:00', morning: true, cardio: true, cardioTime: '19:00', ...savedRem }
-  const ctx = { p, setProfile, entries, today, add, remove, setTask, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
+  const [nudges, setNudges] = usePersist('fit.nudges', [])  // short notes to the partner ("ты забыла кардио")
+  const [seenN, setSeenN] = usePersist('fit.nudgeSeen', [])
+  const [partner, setPartner] = useState(null)
+  useEffect(() => {
+    if (!getToken()) return
+    const pull = () => readPartner().then(d => d && setPartner(d)).catch(() => {})
+    pull(); const t = setInterval(pull, 60000); return () => clearInterval(t)
+  }, [])
+  const incoming = (partner?.nudges || []).filter(n => Date.now() - n.at < 2 * 864e5 && !seenN.includes(n.id))
+  const sendNudge = text => setNudges(n => [...n.slice(-9), { id: uid(), text, at: Date.now() }])
+  useEffect(() => { if (!getToken() || !nudges.length) return; const t = setTimeout(doSync, 800); return () => clearTimeout(t) }, [nudges])
+  const ctx = { p, setProfile, entries, today, add, remove, setTask, partner, sendNudge, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
 
   // steps from the phone's step counter: one auto entry per day, kept in sync
   const syncNative = () => {
@@ -141,7 +168,7 @@ export default function App() {
   }, [])
   // send data to the private repo ~15 s after the last change (and once on open), so Claude can read it
   const [sync, setSync] = useState(null)
-  const doSync = () => pushData(entries, p, { custom, plans }).then(r => setSync({ ...r, at: Date.now() })).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
+  const doSync = () => pushData(entries, p, { custom, plans, nudges }).then(r => setSync({ ...r, at: Date.now() })).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
   useEffect(() => { if (!getToken()) return; const t = setTimeout(doSync, 15000); return () => clearTimeout(t) }, [entries, p])
   const hold = entries.some(e => e.type === 'mark' || e.type === 'reset')  // the check-in reminder only once it is in use
   useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify({ ...reminders, hold })) } catch { /* old APK */ } }, [JSON.stringify(reminders), hold])
@@ -206,6 +233,7 @@ export default function App() {
         </div>
       </header>
       <main key={tab} className="tab-in">
+        {incoming.slice(0, 1).map(n => <div key={n.id} className="nudge-in"><span>💬</span><b>{__HER__ ? 'Он' : 'Она'}: {n.text}</b><button onClick={() => setSeenN(s => [...s.slice(-30), n.id])}>Ок</button></div>)}
         {task && <TaskChip task={task} today={today} p={p} onDone={() => { if (task.kind === 'bike') add({ type: 'bike', minutes: task.amount, main: task.main, sometimes: [], kcal: task.kcal }); setTask(null) }} onCancel={() => setTask(null)} />}
         {(() => { const b = today.find(e => e.type === 'supp' && e.kind === 'pre' && e.boost && !e.boostOff); return b && <BoostChip key={b.id} entry={b} onOff={() => patch(b.id, { boostOff: true })} /> })()}
         {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} goTrain={() => setTab('train')} />}
@@ -364,7 +392,7 @@ function Today({ p, today, entries, setTab, add }) {
           <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
         </button>
       </div>
-      <Hold entries={entries} add={add} />
+      {!__HER__ && <Hold entries={entries} add={add} />}
     </>
   )
 }
@@ -437,20 +465,22 @@ function BalanceCard({ today, entries, p, open }) {
 
 function Balance({ today, entries, p, back, setTask }) {
   const [more, setMore] = useState(0)
+  const [mode, setMode] = useState('eat')
   const [pick, setPick] = useState(null)
   const factor = L.bikeFactor(entries, p)
   const kcalOf = w => w.kind === 'bike' ? L.bikeKcal({ minutes: w.amount, main: w.main }, p, factor) : w.kind === 'steps' ? Math.round(w.amount * 0.0005 * p.weight) : 0
   const stepsNow = today.filter(e => e.type === 'steps').reduce((s, e) => s + e.value, 0)
-  const b = L.balance(today, p, L.bikeFactor(entries, p), more)
+  const eatMore = mode === 'eat' ? more : 0
+  const b = L.balance(today, p, factor, eatMore, mode === 'burn' ? more : 0)
   return (
     <>
       <div className="back-row"><button className="round-btn" onClick={back} aria-label="Назад">‹</button><b>Баланс дня</b></div>
       <div className={'card bal-hero ' + balTone(b.deficit)}>
-        <div className="bal-nums"><div><small>съел</small><b>{fmt(b.eaten + more)}</b></div><div><small>сжёг</small><b>{fmt(b.burned)}</b></div><div><small>{b.deficit >= 0 ? 'дефицит' : 'профицит'}</small><b>{fmt(Math.abs(b.deficit))}</b></div></div>
+        <div className="bal-nums"><div><small>съел</small><b>{fmt(b.eaten + eatMore)}</b></div><div><small>сжёг</small><b>{fmt(b.burned)}</b></div><div><small>{b.deficit >= 0 ? 'дефицит' : 'профицит'}</small><b>{fmt(Math.abs(b.deficit))}</b></div></div>
         <div className="bal-say">{b.deficit >= L.SAFE_DEFICIT ? 'Ты в минусе с запасом — худеешь.' : b.deficit > 0 ? 'Минус есть, но маленький: ошибка подсчёта может съесть его.' : 'Сейчас ты в плюсе — жир не уходит.'}</div>
       </div>
       <div className="card ex-block">
-        <div className="ex-label">Хочу съесть ещё</div>
+        <div className="seg2">{[['eat', 'Хочу съесть ещё'], ['burn', 'Хочу сжечь ещё']].map(([k, t]) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => { setMode(k); setPick(null) }}>{t}</button>)}</div>
         <div className="weight">
           <button className="round-btn big orange" onClick={() => setMore(m => Math.max(0, m - 100))} aria-label="Меньше">−</button>
           <div className="weight-in sets-n">{more}<small> ккал</small></div>
@@ -459,13 +489,13 @@ function Balance({ today, entries, p, back, setTask }) {
         <div className="chips">{[200, 400, 600, 1000].map(v => <button key={v} className={more === v ? 'on' : ''} onClick={() => setMore(v)}>{v}</button>)}</div>
       </div>
       {b.need > 0 ? <div className="card bal-ways">
-        <div className="ex-label">{more ? `Съешь ${more} — сожги столько же, ≈${fmt(b.need)} ккал. Любой вариант:` : `Чтобы остаться в минусе ${L.SAFE_DEFICIT}, сожги ≈${fmt(b.need)} ккал — любой вариант:`}</div>
+        <div className="ex-label">{mode === 'burn' && more ? `Сжечь ${more} ккал — после этого минус станет ${fmt(b.after)}. Любой вариант:` : more ? `Съешь ${more} — сожги столько же, ≈${fmt(b.need)} ккал. Любой вариант:` : `Чтобы остаться в минусе ${L.SAFE_DEFICIT}, сожги ≈${fmt(b.need)} ккал — любой вариант:`}</div>
         {b.ways.map(w => <div key={w.what} className={'bal-way' + (w.kind ? ' tap' : '') + (pick === w.what ? ' on' : '')} onClick={() => w.kind && setPick(pick === w.what ? null : w.what)}>
           <div className="bw-row"><span>{w.what}</span><b>{fmt(w.amount)} {w.unit}</b></div>
           {pick === w.what && <div className="bw-go"><span>сожжёшь ≈{fmt(kcalOf(w))} ккал</span>
             <button onClick={e => { e.stopPropagation(); setTask({ ...w, kcal: kcalOf(w), ...(w.kind === 'steps' ? { target: stepsNow + w.amount } : {}), at: Date.now() }); back() }}>Начать</button></div>}
         </div>)}
-      </div> : <div className="card bal-ways ok"><b>Ничего делать не нужно.</b><span>{more ? `Даже с +${more} ккал` : 'Сейчас'} ты в минусе {fmt(b.deficit)} ккал — запас {fmt(b.room)} ккал.</span></div>}
+      </div> : <div className="card bal-ways ok"><b>Ничего делать не нужно.</b><span>{eatMore ? `Даже с +${eatMore} ккал` : 'Сейчас'} ты в минусе {fmt(b.deficit)} ккал — запас {fmt(b.room)} ккал.</span></div>}
       <div className="bal-note">Цель — минус {L.SAFE_DEFICIT} ккал в день (≈0,5 кг жира в неделю). Этот запас покрывает ошибку подсчёта, так что даже при неточности ты не уйдёшь в «поддержание».</div>
     </>
   )
@@ -1014,7 +1044,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
   const submit = () => {
     if (invKey && w !== p[invKey]) setProfile({ ...p, [invKey]: w })
     const eff = secs ? r / 3 : r // ~3 s of holding ≈ one rep of work
-    const made = Array.from({ length: count }, () => ({ id: uid(), type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: L.setKcal(eff, lifted, p.weight, ex.compound) }))
+    const made = Array.from({ length: count }, () => ({ id: uid(), type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: ex.met ? Math.round((ex.met - 1) * L.bmr(p) / 1440 * r / 60) : L.setKcal(eff, lifted, p.weight, ex.compound) }))  // timed cardio: net MET burn
     const change = levelChange('Силовая масса', [...entries, ...made.slice(0, -1).map(e => ({ date: L.todayKey(), ...e }))], made[made.length - 1], p)
     made.forEach(e => { add(e); onSet(e.id) })
     setResult({ kcal: made.reduce((a, e) => a + e.kcal, 0), count, line: pick(), change })
@@ -1084,10 +1114,58 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
 }
 
 /* ---------- Еда ---------- */
+// honest weight: readings jump with water, the trend line is what is really happening; profile weight follows the trend
+function WeightRow({ entries, p, add, remove, setProfile }) {
+  const [open, setOpen] = useState(false)
+  const [val, setVal] = useState('')
+  const pts = L.weightTrend(entries)
+  const last = pts[pts.length - 1]
+  const weekAgo = [...pts].reverse().find(x => Date.parse(last?.date) - Date.parse(x.date) >= 6 * 864e5)
+  const chk = L.weightCheck(entries, p)
+  const save = () => {
+    const v = num(val); if (!(v > 25 && v < 300)) return
+    const next = [...entries, { type: 'weight', value: v, date: L.todayKey() }]
+    add({ type: 'weight', value: v }); setVal('')
+    const t = L.weightTrend(next).pop().trend
+    setProfile(pp => ({ ...pp, weight: t }))
+  }
+  const W = 300, H = 70, ws = pts.flatMap(x => [x.w, x.trend]), lo = Math.min(...ws) - .3, hi = Math.max(...ws) + .3
+  const X = i => pts.length < 2 ? W / 2 : 8 + i * (W - 16) / (pts.length - 1), Y = v => H - 6 - (v - lo) / (hi - lo || 1) * (H - 12)
+  return (
+    <div className={'week-row wt-row' + (open ? ' open' : '')}>
+      <button className="wt-head" onClick={() => setOpen(o => !o)}>
+        <span>Вес</span><b>{last ? `${fmt1(last.trend)} кг` : 'добавь'}</b>
+        {weekAgo && <small className={last.trend <= weekAgo.trend ? 'down' : 'up'}>{last.trend <= weekAgo.trend ? '↓' : '↑'}{fmt1(Math.abs(last.trend - weekAgo.trend))} за неделю</small>}
+      </button>
+      {open && <div className="wt-body">
+        {pts.length > 0 && <svg viewBox={`0 0 ${W} ${H}`} className="wt-chart">
+          <polyline points={pts.map((x, i) => `${X(i)},${Y(x.trend)}`).join(' ')} />
+          {pts.map((x, i) => <circle key={x.date} cx={X(i)} cy={Y(x.w)} r="3" />)}
+        </svg>}
+        <small>Точки — весы, линия — «честный» вес: он не прыгает от воды, соли и цикла. По нему и подстраивается профиль.</small>
+        <div className="wt-add"><input inputMode="decimal" placeholder="вес утром, кг" value={val} onChange={e => setVal(e.target.value.replace(/[^\d.,]/g, '').slice(0, 5))} /><button onClick={save} disabled={!val}>Записать</button></div>
+        {chk && chk.offset != null && <small className="wt-chk">За {chk.span} дн. по калориям должно было быть {chk.predicted > 0 ? '+' : ''}{fmt1(chk.predicted)} кг, по весам {chk.actual > 0 ? '+' : ''}{fmt1(chk.actual)} кг. {Math.abs(chk.offset) < 100 ? 'Подсчёт точный.' : chk.offset > 0 ? `Ты тратишь ≈${fmt(chk.offset)} ккал/день больше, чем считает приложение.` : `Ты тратишь ≈${fmt(-chk.offset)} ккал/день меньше расчёта — ешь чуть меньше или добавь кардио.`}</small>}
+        {chk && chk.offset == null && <small className="wt-chk">Через 2 недели взвешиваний и записанной еды скажу, насколько точно приложение считает твой расход.</small>}
+        {[...entries].filter(e => e.type === 'weight').slice(-4).reverse().map(e => <div key={e.id} className="wt-item"><span>{e.date.slice(8)}.{e.date.slice(5, 7)}</span><b>{fmt1(e.value)} кг</b><button onClick={() => remove(e.id)} aria-label="Удалить">✕</button></div>)}
+      </div>}
+    </div>
+  )
+}
+
 // quiet weekly view: one bad day inside a good week still nets a loss
 function WeekRow({ entries, p }) {
   const [open, setOpen] = useState(false)
   const w = L.weekBalance(entries, p, L.todayKey())
+  if (p.week > 0) {
+    const u = L.weekUsed(entries, L.todayKey()), left = p.week - u.eaten
+    return (
+      <button className={'week-row' + (left >= 0 ? ' ok' : ' bad')} onClick={() => setOpen(o => !o)}>
+        <span>Неделя</span><b>{fmt(u.eaten)} / {fmt(p.week)}</b>
+        <small>{left >= 0 ? `осталось ${fmt(left)} ккал на ${u.daysLeft} ${plural(u.daysLeft, 'день', 'дня', 'дней')} — ≈${fmt(left / u.daysLeft)} в день` : `перебор ${fmt(-left)} ккал — раздели его на оставшиеся дни или сожги в «Балансе дня»`}</small>
+        {open && w.days > 0 && <small>Баланс за 7 дней: {w.deficit > 0 ? '−' : '+'}{fmt(Math.abs(w.deficit))} ккал (≈{w.deficit > 0 ? '−' : '+'}{fmt(Math.abs(w.fatG))} г жира).</small>}
+      </button>
+    )
+  }
   if (!w.days) return null
   return (
     <button className={'week-row' + (w.deficit > 0 ? ' ok' : ' bad')} onClick={() => setOpen(o => !o)}>
@@ -1097,7 +1175,7 @@ function WeekRow({ entries, p }) {
   )
 }
 
-function Food({ p, today, entries, add, remove }) {
+function Food({ p, today, entries, add, remove, setProfile }) {
   const [mode, setMode] = useState('kcal')
   const [val, setVal] = useState('')
   const kcal = sumBy(today.filter(e => e.type === 'kcal'), 'value')
@@ -1136,6 +1214,7 @@ function Food({ p, today, entries, add, remove }) {
       </div>
       <button className="main-btn" disabled={!num(val)} onClick={save}>Записать</button>
       <List items={items} remove={remove} render={e => <b>{e.type === 'kcal' ? `${fmt1(e.value)} ккал` : `${fmt1(e.value)} г белка`}</b>} />
+      <WeightRow entries={entries} p={p} add={add} remove={remove} setProfile={setProfile} />
       <WeekRow entries={entries} p={p} />
     </>
   )
@@ -1240,7 +1319,44 @@ function DayBody({ entries, p }) {
   )
 }
 
-function Fitness({ entries, p }) {
+const NUDGES = __HER__ ? ['Ты забыл сделать кардио', 'Не забудь белок', 'Пора на велик 🚴', 'Горжусь тобой ❤️'] : ['Ты забыла сделать кардио', 'Не забудь белок', 'Пора на велик 🚴', 'Горжусь тобой ❤️']
+
+// partner's day from their synced file: food, burn, workouts, body map; plus quick notes to them
+function PartnerCard({ d, send }) {
+  const [open, setOpen] = useState(false)
+  const [sent, setSent] = useState(null)
+  const [own, setOwn] = useState('')
+  const today = L.todayKey(), pp = d.profile
+  const list = (d.entries || []).filter(e => e.date === today)
+  const two = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)
+  const t = L.dayTotals(list, pp)
+  const m = dayMuscles(list, (d.entries || []).filter(e => e.date < today && e.date >= two), L.rideLoad)
+  const rides = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set').length
+  const who = __HER__ ? 'Он' : 'Она'
+  const go = text => { if (!text.trim()) return; send(text.trim()); setSent(text.trim()); setOwn(''); setTimeout(() => setSent(null), 2500) }
+  return (
+    <div className="pt-card">
+      <button className="fx-head pt-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <div><b>{who} сегодня</b><span className={t.deficit > 0 ? 'ok' : 'warn'}>{list.length ? `${t.deficit > 0 ? '−' : '+'}${fmt(Math.abs(Math.round(t.deficit)))} ккал · белок ${fmt(t.protein)}/${L.proteinGoal(pp)}` : 'пока без записей'}</span></div>
+        <span className="fx-head-r"><small>{open ? 'свернуть' : 'смотреть'}</small></span>
+      </button>
+      {open && <div className="db pt-body">
+        <div className="pt-nums"><div><small>{__HER__ ? 'съел' : 'съела'}</small><b>{fmt(t.eaten)}</b></div><div><small>{__HER__ ? 'сжёг' : 'сожгла'}</small><b>{fmt(Math.round(t.burned))}</b></div><div><small>белок</small><b>{fmt(t.protein)} г</b></div></div>
+        <BodyMap load={m.load} />
+        <div className="pt-line">{rides.length ? `Вело ${rides.reduce((s, r) => s + r.minutes, 0)} мин` : 'Без кардио'} · {sets ? `${sets} ${plural(sets, 'подход', 'подхода', 'подходов')}` : 'без силовых'} · шаги {fmt(t.steps)}</div>
+        <div className="pt-send">
+          <b>Написать {__HER__ ? 'ему' : 'ей'}</b>
+          <div className="pt-chips">{NUDGES.map(n => <button key={n} onClick={() => go(n)}>{n}</button>)}</div>
+          <div className="wt-add"><input placeholder="своё сообщение" value={own} onChange={e => setOwn(e.target.value.slice(0, 80))} /><button onClick={() => go(own)} disabled={!own.trim()}>→</button></div>
+          {sent && <small className="pt-sent">✓ отправлено: «{sent}» — {__HER__ ? 'он увидит' : 'она увидит'}, когда откроет приложение</small>}
+        </div>
+        <small className="pt-at">обновлено {new Date(d.exported).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small>
+      </div>}
+    </div>
+  )
+}
+
+function Fitness({ entries, p, partner, sendNudge }) {
   const [detail, setDetail] = useState(null)
   const [open, setOpen] = useState(false)
   const s = L.form(entries, 'set', p.weight), c = L.form(entries, 'bike', p.weight)
@@ -1254,6 +1370,7 @@ function Fitness({ entries, p }) {
         <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'pulse' + (active ? ' on' : '')} /></span>
       </button>
       <div className={'fx-day' + (open ? ' open' : '')}><div>{open && <DayBody entries={entries} p={p} />}</div></div>
+      {partner && <PartnerCard d={partner} send={sendNudge} />}
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
         plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />
@@ -1430,6 +1547,7 @@ function Supplements({ today, entries, add, remove }) {
       const to = L.creatineSat([...entries, { type: 'supp', kind: 'creatine', date: L.todayKey() }], L.todayKey())
       return setShow({ id, from, to, days: Math.round(to / 100 * 24) })
     }
+    if (__HER__ && id === 'pills') { add({ type: 'supp', kind: id }); return setShow({ id }) }
     add({ type: 'supp', kind: id })
   }
   return (
@@ -1449,6 +1567,7 @@ function Supplements({ today, entries, add, remove }) {
         })}
       </div>
       {show?.id === 'pre' && <PreShow onDone={boost => { add({ type: 'supp', kind: 'pre', ...(boost ? { boost: Date.now() } : {}) }); setShow(null) }} />}
+      {show?.id === 'pills' && <PillsShow onDone={() => setShow(null)} />}
       {show?.id === 'creatine' && <CreatineShow from={show.from} to={show.to} days={show.days} onDone={() => setShow(null)} />}
     </div>
   )
@@ -1533,7 +1652,7 @@ function CreatineArt() {
 /* ---------- Профиль ---------- */
 const toProfile = f => {
   const d = L.DEFAULT_PROFILE, n = k => num(f[k]) > 0 ? num(f[k]) : d[k]
-  return { sex: f.sex, age: n('age'), weight: n('weight'), height: n('height'), goal: num(f.goal) || 0, fat: Math.min(60, num(f.fat) || 0), dumbbell: n('dumbbell'), bar: n('bar'), proteinPerKg: n('proteinPerKg') }
+  return { sex: f.sex, age: n('age'), weight: n('weight'), height: n('height'), goal: num(f.goal) || 0, fat: Math.min(60, num(f.fat) || 0), dumbbell: n('dumbbell'), bar: n('bar'), proteinPerKg: n('proteinPerKg'), week: Math.round(num(f.week) || 0) }
 }
 
 function Stepper({ value, onChange, step, unit }) {
@@ -1607,6 +1726,8 @@ function Profile({ p, entries, sync, doSync, theme, setTheme, reminders, setRemi
   const d = toProfile(f)
   const go = i => pager.current.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' })
   const bmi = d.weight / (d.height / 100) ** 2
+  const maint = L.maintenance(entries, d, L.todayKey())
+  const plans = L.weekPlans(maint, d)
   const goalG = L.proteinGoal(d)
 
   const pages = [
@@ -1664,6 +1785,25 @@ function Profile({ p, entries, sync, doSync, theme, setTheme, reminders, setRemi
         <div><b>{Math.round(goalG / 0.17)} г</b><span>творога</span></div>
       </div>
       <div className="pg-text small">Лучше делить на 3–5 приёмов по {Math.round(d.weight * 0.4)} г — так усваивается лучше.</div>
+    </>,
+    <>
+      <div className="pg-title">Неделя</div>
+      <div className="pg-text">Твой реальный расход ≈ {fmt(maint)} ккал в день (по последним дням с едой). Выбери, сколько есть за неделю:</div>
+      <div className="wk-plans">
+        {plans.map(w => (
+          <button key={w.id} className={num(f.week) === w.week ? 'on' : ''} onClick={() => { set('week')(String(w.week)); set('proteinPerKg')(fmt1(w.prot)) }}>
+            <b>{w.name}</b><span className="wk-k">{fmt(w.week)}</span><small>≈{fmt(w.perDay)}/день · −{fmt1(w.kgWeek)} кг/нед</small><small>белок {fmt1(w.prot)} г/кг</small>
+          </button>
+        ))}
+      </div>
+      <div className="pg-label">Своё число на неделю <small>0 — без лимита</small></div>
+      <Stepper value={f.week ?? '0'} onChange={set('week')} step={500} unit="ккал" />
+      {d.week > 0 && <div className="pg-text small wk-say">{(() => {
+        const perDay = d.week / 7, def = maint - perDay, kg = def * 7 / 7700
+        return perDay < L.bmr(d) ? `≈${fmt(perDay)} в день — меньше обмена в покое (${fmt(L.bmr(d))}). Так тело начнёт экономить энергию и есть мышцы — лучше выбрать больше.`
+          : def <= 0 ? `≈${fmt(perDay)} в день — это поддержание или набор, не похудение.`
+          : `≈${fmt(perDay)} в день, минус ≈${fmt(def)} → ≈−${fmt1(kg)} кг в неделю. Белок держи ${def >= 750 ? '2,0–2,2' : def >= 500 ? '1,8–2,0' : '1,6–1,8'} г/кг, силовые 2–3 раза в неделю — чтобы уходил жир, а не мышцы.`
+      })()}</div>}
     </>,
     <>
       <div className="pg-title">Напоминания</div>
@@ -1908,7 +2048,12 @@ function UpdateButton() {
   const run = () => {
     if (st === 'checking') return
     if (window.Android?.update) { setSt('checking'); window.Android.update(WEB_VERSION) }
-    else location.reload()
+    else { // web / iPhone home-screen app: compare with the published version.json, reload past caches if newer
+      setSt('checking')
+      fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json())
+        .then(v => { if (v.web > WEB_VERSION) { window.onUpdate('done'); setTimeout(() => location.replace('./?v=' + v.web), 600) } else window.onUpdate('latest') })
+        .catch(() => window.onUpdate('error'))
+    }
   }
   return (
     <>

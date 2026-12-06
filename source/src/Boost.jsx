@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as L from './logic.js'
 import bodyFront from './body_front.webp'
+import pill1 from './pills1.webp'
+import pill2 from './pills2.webp'
+import pill3 from './pills3.webp'
 import bag1 from './bag_cre1.webp'
 import bag2 from './bag_cre2.webp'
 import bag3 from './bag_cre3.webp'
@@ -121,6 +124,13 @@ export function CreatineShow({ from, to, days, onDone }) {
   const left = Math.max(0, Math.ceil((100 - to) / 100 * 24))
   return <SuppShow kind="cre" frames={BAG} f={f} color="#38BDF8" title={`Креатин · запас ${pct}%`} sub={`день ${days} из ~24`} pct={pct}
     note={to >= 100 ? 'бак полный — 3–5 г в день держат уровень · нажми, чтобы закрыть' : `до полного ≈ ${left} дн. · нажми, чтобы закрыть`} onClose={onDone} />
+}
+
+const PILLS = [pill1, pill2, pill3]
+// blister spins in, a pill gets pushed out and drops
+export function PillsShow({ onDone }) {
+  const f = useFrames([0, 1500, 2100])
+  return <SuppShow kind="pills" frames={PILLS} f={f} color="#F472B6" title="Таблетки" sub="приняла ✓" note="отмечено на сегодня · нажми, чтобы закрыть" onClose={onDone} />
 }
 
 // pinned under the header while the pre-workout works; tap → buffs and an off switch

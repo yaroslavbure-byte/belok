@@ -1,7 +1,6 @@
-export const DEFAULT_PROFILE = {
-  sex: 'm', age: 21, weight: 87, height: 189, goal: 83,
-  dumbbell: 10, bar: 40, proteinPerKg: 1.8,
-}
+export const DEFAULT_PROFILE = typeof __HER__ !== 'undefined' && __HER__
+  ? { sex: 'f', age: 21, weight: 58.5, height: 167, goal: 0, dumbbell: 3, bar: 20, proteinPerKg: 1.6 }
+  : { sex: 'm', age: 21, weight: 87, height: 189, goal: 83, dumbbell: 10, bar: 40, proteinPerKg: 1.8 }
 
 export const PACES = [
   // hr = middle of the Polar / Edwards heart-rate zone as share of max HR; trimp = Edwards zone weight 1..5
@@ -273,11 +272,11 @@ export function reportText(entries, p, today, days = 28) {
 
 // "stay in a deficit" helper: target 500 kcal/day keeps you losing even if burn is overestimated by ~15%
 export const SAFE_DEFICIT = 500
-export function balance(list, p, factor = 1, eatMore = 0) {
+export function balance(list, p, factor = 1, eatMore = 0, burnMore = 0) {
   const t = dayTotals(list, p)
   const deficit = Math.round(t.deficit - eatMore)
   // planning to eat X → burn exactly X (keeps today's balance as it is); otherwise top up to the safe deficit
-  const need = eatMore > 0 ? eatMore : Math.max(0, SAFE_DEFICIT - deficit)
+  const need = eatMore > 0 ? eatMore : burnMore > 0 ? burnMore : Math.max(0, SAFE_DEFICIT - deficit)
   const perMin = id => bikeKcal({ minutes: 60, main: id }, p, factor) / 60
   const ways = need ? [
     { what: 'Вело, лёгкий темп', kind: 'bike', main: 'light', amount: Math.ceil(need / perMin('light') / 5) * 5, unit: 'мин' },
@@ -285,7 +284,7 @@ export function balance(list, p, factor = 1, eatMore = 0) {
     { what: 'Быстрая ходьба', kind: 'steps', amount: Math.ceil(need / (0.0005 * p.weight) / 500) * 500, unit: 'шагов' },
     { what: 'Или просто не доесть', amount: need, unit: 'ккал' },
   ] : []
-  return { eaten: t.eaten, burned: Math.round(t.burned), deficit, need, room: Math.max(0, deficit - SAFE_DEFICIT), ways }
+  return { eaten: t.eaten, burned: Math.round(t.burned), deficit, after: deficit + burnMore, need, room: Math.max(0, deficit - SAFE_DEFICIT), ways }
 }
 
 // last 7 days with food logged: one bad day inside a good week still nets a loss
@@ -295,4 +294,60 @@ export function weekBalance(entries, p, today) {
   const logged = Object.values(days).filter(l => l.some(e => e.type === 'kcal'))
   const sum = logged.reduce((s, l) => s + dayTotals(l, p).deficit, 0)
   return { days: logged.length, deficit: Math.round(sum), fatG: Math.round(sum / 7.7) }
+}
+
+// real daily burn from the last 14 logged days (training included); fallback = sedentary base × 1.3
+export function maintenance(entries, p, today) {
+  const t = Date.parse(today), days = {}
+  for (const e of entries) { const a = (t - Date.parse(e.date)) / 864e5; if (a >= 1 && a <= 14) (days[e.date] ||= []).push(e) }
+  const l = Object.values(days).filter(x => x.some(e => e.type === 'kcal'))
+  return Math.round(l.length >= 3 ? l.reduce((s, x) => s + dayTotals(x, p).burned, 0) / l.length : baseDay(p) * 1.3)
+}
+
+// weekly calorie plans: ~7700 kcal ≈ 1 kg fat; never plan to eat below resting burn; bigger deficit → more protein (Helms 2014)
+export function weekPlans(maint, p) {
+  const floor = bmr(p)
+  return [['soft', 'Мягко', 300, 1.6], ['std', 'Стандарт', 500, 1.8], ['cut', 'Сушка', 750, 2.0], ['hard', 'Жёстко', 1000, 2.2]].map(([id, name, def, prot]) => {
+    const perDay = Math.max(floor, maint - def)
+    return { id, name, perDay: Math.round(perDay), week: Math.round(perDay * 7 / 100) * 100, kgWeek: Math.round((maint - perDay) * 7 / 7700 * 10) / 10, prot, floor: perDay === floor }
+  })
+}
+
+// calendar week (Mon–Sun) eaten so far against the weekly budget
+export function weekUsed(entries, today) {
+  const d = new Date(today + 'T12:00:00'), dow = (d.getDay() + 6) % 7
+  const mon = new Date(d - dow * 864e5).toISOString().slice(0, 10)
+  const eaten = entries.filter(e => e.type === 'kcal' && e.date >= mon && e.date <= today).reduce((s, e) => s + e.value, 0)
+  return { eaten, daysLeft: 7 - dow }
+}
+
+// "honest weight": scale readings jump ±1–2 kg with water/salt; a 20%-per-day moving average (~1 week of smoothing) shows the real trend
+export function weightTrend(entries) {
+  const byDay = {}
+  for (const e of entries) if (e.type === 'weight' && e.value > 0) byDay[e.date] = e.value  // last reading of the day wins
+  const days = Object.keys(byDay).sort()
+  let trend = null, prev = null
+  const points = days.map(d => {
+    const w = byDay[d]
+    if (trend == null) trend = w
+    else { const gap = Math.max(1, Math.round((Date.parse(d) - Date.parse(prev)) / 864e5)); trend += (1 - 0.8 ** gap) * (w - trend) }
+    prev = d
+    return { date: d, w, trend: Math.round(trend * 10) / 10 }
+  })
+  return points
+}
+
+// what the calorie log predicts vs what the trend did: tells how far off the burn estimate is (needs ≥14 days)
+export function weightCheck(entries, p) {
+  const pts = weightTrend(entries)
+  if (pts.length < 2) return null
+  const a = pts[0], b = pts[pts.length - 1]
+  const span = Math.round((Date.parse(b.date) - Date.parse(a.date)) / 864e5)
+  const days = {}
+  for (const e of entries) if (e.date >= a.date && e.date < b.date) (days[e.date] ||= []).push(e)
+  const logged = Object.values(days).filter(l => l.some(e => e.type === 'kcal'))
+  const deficit = logged.reduce((s, l) => s + dayTotals(l, p).deficit, 0)
+  const predicted = -deficit / 7700, actual = b.trend - a.trend
+  const offset = span >= 14 && logged.length >= span * 0.7 ? Math.round((predicted - actual) * 7700 / span) : null  // + = you burn more than counted
+  return { span, predicted: Math.round(predicted * 10) / 10, actual: Math.round(actual * 10) / 10, offset }
 }

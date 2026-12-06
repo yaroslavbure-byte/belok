@@ -967,10 +967,10 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .fold-sec { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; }
 
 /* private check-in: plain row, details in the sheet */
-.hold-row { display: flex; align-items: center; gap: 8px; margin: 18px auto 4px; padding: 6px 12px; border-radius: 99px; color: #B3A6B8; font-size: 13px; font-weight: 600; background: transparent; }
-.hold-row small { color: #C9BECD; font-weight: 600; }
+.hold-row { display: flex; align-items: center; gap: 8px; margin: 18px auto 4px; padding: 8px 16px; border-radius: 99px; color: #8F8196; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .7); }
+.hold-row small { color: #A797AD; font-weight: 700; }
 .hold-dot { width: 7px; height: 7px; border-radius: 50%; background: #D9CEDD; } .hold-dot.on { background: #9ED9B4; }
-.app.dark .hold-row { color: #6E6577; } .app.dark .hold-row small { color: #5D5566; } .app.dark .hold-dot { background: #3A3341; } .app.dark .hold-dot.on { background: #3F8F63; }
+.app.dark .hold-row { color: #8E8496; background: #1B1720; } .app.dark .hold-row small { color: #6E6577; } .app.dark .hold-dot { background: #3A3341; } .app.dark .hold-dot.on { background: #3F8F63; }
 .hold-sheet { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .hold-count b { display: block; font-size: 64px; font-weight: 900; line-height: 1; color: #3B2340; } .hold-count span { font-size: 14px; color: #A797AD; font-weight: 700; }
 .hold-btn { position: relative; width: 140px; height: 140px; border-radius: 50%; background: #F5EDF7; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .2s; }

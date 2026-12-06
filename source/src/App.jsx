@@ -6,6 +6,9 @@ import * as L from './logic.js'
 import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
 import { pushData, getToken, setToken, readPartner, getPush, enablePush } from './sync.js'
 import pillsCover from './pills1.webp'
+import avaHer from './ava_her.webp'
+import avaHim from './ava_him.webp'
+const AVA_ME = __HER__ ? avaHer : avaHim, AVA_PARTNER = __HER__ ? avaHim : avaHer
 import runnerImg from './runner.webp'
 
 function usePersist(key, init) {
@@ -226,9 +229,7 @@ export default function App() {
         <div className="top-btns">
           <CalendarButton entries={entries} p={p} />
           <UpdateButton />
-          <button className="round-btn violet" onClick={() => setShowProfile(true)} aria-label="Профиль">
-            <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="8" r="4" fill="#fff" /><path d="M4 21c1-5 4.5-7 8-7s7 2 8 7" fill="#fff" /></svg>
-          </button>
+          <button className="round-btn ava-btn" onClick={() => setShowProfile(true)} aria-label="Профиль"><img src={AVA_ME} alt="" /></button>
         </div>
       </header>
       <main key={tab} className="tab-in">
@@ -1340,7 +1341,7 @@ function PartnerCard({ d, send }) {
     <div className="pt-card">
       <button className="fx-head pt-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <div><b>{who}</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
-        <span className="fx-head-r"><span className={'pulse' + (active ? ' on' : '')} /></span>
+        <span className="fx-head-r"><span className={'ava-ring' + (active ? ' on' : '')}><img src={AVA_PARTNER} alt="" /></span></span>
       </button>
       {open && <div className="db pt-body">
         <div className="pt-nums"><div><small>{__HER__ ? 'съел' : 'съела'}</small><b>{fmt(t.eaten)}</b></div><div><small>{__HER__ ? 'сжёг' : 'сожгла'}</small><b>{fmt(Math.round(t.burned))}</b></div><div><small>{t.deficit > 0 ? 'минус' : 'плюс'}</small><b className={t.deficit > 0 ? 'ok' : 'bad'}>{fmt(Math.abs(Math.round(t.deficit)))}</b></div></div>
@@ -1370,10 +1371,10 @@ function Fitness({ entries, p, partner, sendNudge }) {
     <div className="fx">
       <button className={'fx-head' + (open ? ' open' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <div><b>Ты</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
-        <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'pulse' + (active ? ' on' : '')} /></span>
+        <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'ava-ring' + (active ? ' on' : '')}><img src={AVA_ME} alt="" /></span></span>
       </button>
       <div className={'fx-day' + (open ? ' open' : '')}><div>{open && <DayBody entries={entries} p={p} />}</div></div>
-      {partner ? <PartnerCard d={partner} send={sendNudge} /> : <div className="pt-card"><div className="fx-head pt-head pt-off"><div><b>{__HER__ ? 'Он' : 'Она'}</b><span className="warn">{getToken() ? (__HER__ ? 'ждём его данные — пусть откроет приложение' : 'ждём её данные — вставь ей токен в профиле') : 'вставь токен: Профиль → «Доступ для Claude»'}</span></div></div></div>}
+      {partner ? <PartnerCard d={partner} send={sendNudge} /> : <div className="pt-card"><div className="fx-head pt-head pt-off"><div><b>{__HER__ ? 'Он' : 'Она'}</b><span className="warn">{getToken() ? (__HER__ ? 'ждём его данные — пусть откроет приложение' : 'ждём её данные — вставь ей токен в профиле') : 'вставь токен: Профиль → «Доступ для Claude»'}</span></div><span className="fx-head-r"><span className="ava-ring"><img src={AVA_PARTNER} alt="" /></span></span></div></div>}
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
         plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />

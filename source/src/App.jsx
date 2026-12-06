@@ -215,7 +215,7 @@ export default function App() {
       {queue[0] && <Notice key={queue.length + queue[0].title} n={queue[0]} onOpen={() => { setQueue(q => q.slice(1)); if (queue[0].go) setTab(queue[0].go) }} onHide={() => setQueue(q => q.slice(1))} />}
       {showRecap && !celebrate && <Recap a={L.dayAchievements(entries.filter(e => e.date === yKey), p, runs, yKey)} onClose={() => setRecapSeen(day)} />}
       {celebrate && <LevelUp k={celebrate} lvl={levels[celebrate]} onClose={() => { setSeen({ ...seen, [celebrate]: levels[celebrate] }); setTold(t => ({ ...t, [celebrate]: Math.max(t[celebrate], levels[celebrate]) })) }} />}
-      {showProfile && <Profile p={p} theme={theme} setTheme={setTheme} reminders={reminders} setReminders={setReminders} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
+      {showProfile && <Profile p={p} entries={entries} theme={theme} setTheme={setTheme} reminders={reminders} setReminders={setReminders} onSave={v => { setProfile(v); setShowProfile(false) }} onClose={profile ? () => setShowProfile(false) : null} />}
     </div>
   )
 }
@@ -1491,10 +1491,30 @@ function BarbellArt({ kg }) {
   )
 }
 
-function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose }) {
+// copy the last 4 weeks as text to paste into a chat with Claude
+function Report({ text, onClose }) {
+  const ref = useRef(null)
+  const [done, setDone] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text) } catch { ref.current.select(); document.execCommand('copy') }  // WebView on file:// may block the async API
+    setDone(true)
+  }
+  return (
+    <Sheet onClose={onClose} title="Отчёт для Claude">
+      <div className="report">
+        <span>Скопируй и вставь в чат с Claude с фразой «сделай как видишь».</span>
+        <textarea ref={ref} readOnly value={text} onFocus={e => e.target.select()} />
+        <button className="main-btn" onClick={copy}>{done ? '✓ Скопировано' : 'Скопировать'}</button>
+      </div>
+    </Sheet>
+  )
+}
+
+function Profile({ p, entries, theme, setTheme, reminders, setReminders, onSave, onClose }) {
   const [f, setF] = useState(() => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? fmt1(v) : v])))
   const [page, setPage] = useState(0)
   const pager = useRef(null)
+  const [report, setReport] = useState(false)
   const [supp, setSupp] = useState(() => { try { return localStorage.getItem('fit.suppStyle') || 'b' } catch { return 'b' } })
   const set = k => v => setF(o => ({ ...o, [k]: v }))
   const d = toProfile(f)
@@ -1600,6 +1620,8 @@ function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose 
           <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}><i className={'sw ' + k} />{t}</button>
         ))}
       </div>
+      <button className="report-btn" onClick={() => setReport(true)}>📋 Отчёт для Claude</button>
+      {report && <Report text={L.reportText(entries, p, L.todayKey())} onClose={() => setReport(false)} />}
       <div className="theme-pick">
         <span>Добавки</span>
         {[['a', 'Снизу'], ['b', 'Центр'], ['c', 'Сверху']].map(([k, t]) => (

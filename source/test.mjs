@@ -96,3 +96,6 @@ assert.strictEqual(L.holdStreak([mk('mark', '2026-12-03'), mk('mark', '2026-12-0
 assert.strictEqual(L.holdStreak([mk('mark', '2026-12-01'), mk('mark', '2026-12-02'), mk('mark', '2026-12-03'), mk('reset', '2026-12-04')], '2026-12-06').streak, 0)
 assert.strictEqual(L.holdStreak([mk('mark', '2026-12-01'), mk('mark', '2026-12-02'), mk('mark', '2026-12-03'), mk('reset', '2026-12-04')], '2026-12-06').best, 3)
 console.log('hold ok')
+const rep = L.reportText([{ type: 'kcal', value: 2000, date: '2026-12-06' }, { type: 'bike', minutes: 60, kcal: 600, date: '2026-12-06' }, { type: 'kcal', value: 1, date: '2026-10-01' }], p, '2026-12-06')
+assert.ok(rep.includes('2026-12-06 | 2000 |') && !rep.includes('2026-10-01'), rep)
+console.log('report ok')

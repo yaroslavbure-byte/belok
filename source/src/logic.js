@@ -245,3 +245,28 @@ export function holdStreak(entries, today) {
   for (const d of [...marks].sort((a, b) => a - b)) { run = marks.has(d - 1) && !resets.has(d) ? run + 1 : 1; best = Math.max(best, run) }
   return { streak, best: Math.max(best, streak), done }
 }
+
+// plain-text export of the last `days` days for pasting into a chat with Claude
+export function reportText(entries, p, today, days = 28) {
+  const t = Date.parse(today)
+  const byDay = {}
+  for (const e of entries) {
+    const a = (t - Date.parse(e.date)) / 864e5
+    if (a >= 0 && a < days) (byDay[e.date] ||= []).push(e)
+  }
+  const rows = Object.keys(byDay).sort().map(d => {
+    const l = byDay[d], x = dayTotals(l, p)
+    const bike = l.filter(e => e.type === 'bike').reduce((s, e) => s + e.minutes, 0)
+    const sets = l.filter(e => e.type === 'set').length
+    const supp = [...new Set(l.filter(e => e.type === 'supp').map(e => e.kind))].join('+') || '-'
+    return [d, Math.round(x.eaten), Math.round(x.protein), Math.round(x.burned), Math.round(x.deficit), bike, sets, x.steps, supp].join(' | ')
+  })
+  return [
+    'ФОРМА · отчёт',
+    `Профиль: ${p.sex === 'f' ? 'ж' : 'м'}, ${p.age} лет, ${p.height} см, вес ${p.weight} кг, цель ${p.goal || '-'} кг, белок ${p.proteinPerKg} г/кг = ${proteinGoal(p)} г`,
+    `Обмен в покое ${Math.round(bmr(p))} ккал, база дня (×1.2) ${Math.round(baseDay(p))} ккал`,
+    `Дни за ${days} дн. (без записей — не показаны):`,
+    'дата | съел ккал | белок г | сжёг всего ккал | дефицит | вело мин | подходов | шаги | добавки',
+    ...rows,
+  ].join('\n')
+}

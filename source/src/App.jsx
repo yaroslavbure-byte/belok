@@ -5,6 +5,7 @@ import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel,
 import * as L from './logic.js'
 import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
 import { pushData, getToken, setToken, readPartner } from './sync.js'
+import pillsCover from './pills1.webp'
 import runnerImg from './runner.webp'
 
 function usePersist(key, init) {
@@ -1370,7 +1371,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
         <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'pulse' + (active ? ' on' : '')} /></span>
       </button>
       <div className={'fx-day' + (open ? ' open' : '')}><div>{open && <DayBody entries={entries} p={p} />}</div></div>
-      {partner && <PartnerCard d={partner} send={sendNudge} />}
+      {partner ? <PartnerCard d={partner} send={sendNudge} /> : <div className="pt-card"><div className="fx-head pt-head pt-off"><div><b>{__HER__ ? 'Он' : 'Она'} сегодня</b><span className="warn">{getToken() ? (__HER__ ? 'ждём его данные — пусть откроет приложение' : 'ждём её данные — вставь ей токен в профиле') : 'вставь токен: Профиль → «Доступ для Claude»'}</span></div></div></div>}
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
         plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />
@@ -1531,7 +1532,7 @@ const SUPPS = [
   { id: 'pre', name: 'Предтрен', sub: '200 мг кофеина · 7 г', Art: PreArt },
   { id: 'energy', name: 'Энергетик', sub: 'банка', Art: EnergyArt },
   { id: 'creatine', name: 'Креатин', sub: '5 г', Art: CreatineArt },
-  { id: 'pills', name: 'Таблетки', sub: 'мои добавки', Art: PillsArt },
+  { id: 'pills', name: 'Таблетки', sub: __HER__ ? 'по графику' : 'мои добавки', Art: __HER__ ? BlisterArt : PillsArt },
 ]
 
 function Supplements({ today, entries, add, remove }) {
@@ -1613,6 +1614,8 @@ function EnergyArt() {
     </svg>
   )
 }
+
+function BlisterArt() { return <img src={pillsCover} alt="" className="supp-art supp-img" /> }
 
 function PillsArt() {
   return (

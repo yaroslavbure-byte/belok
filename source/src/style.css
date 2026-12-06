@@ -1085,3 +1085,5 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .nudge-in span { font-size: 20px; } .nudge-in b { flex: 1; font-size: 15px; color: #3B2340; } .nudge-in button { padding: 8px 14px; border-radius: 99px; background: #E9A8CB; color: #3B2340; font-weight: 800; }
 .app.dark .nudge-in { background: #2A1F27; border-color: #5A3A4C; } .app.dark .nudge-in b { color: #F2EEF5; }
 .ss-pills .ss-fly { width: 150px !important; height: 260px !important; }
+.supp-img { object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.15)); }
+.pt-off span { font-size: 13px !important; }

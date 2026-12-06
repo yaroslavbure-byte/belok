@@ -59,26 +59,25 @@ const JAR_AT = [0, 450, 850, 1250, 1750, 2250]  // ms when each frame shows
 export function PreShow({ onDone }) {
   const [f, setF] = useState(0)
   useEffect(() => { const ts = JAR_AT.map((t, i) => setTimeout(() => setF(i), t)); return () => ts.forEach(clearTimeout) }, [])
-  const ready = f === 5
+  const R = 120, C = 2 * Math.PI * R
   return createPortal(
-    <div className="jar-show">
-      <div className="jar-card">
-        <div className={'jar-stage' + (ready ? ' ready' : '')}>
-          {JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}
-          <i className="jar-glow" />
-        </div>
-        <b className="jar-title">Предтрен · 7 г</b>
-        <span className="jar-sub">200 мг кофеина</span>
-        <div className={'jar-gives' + (ready ? ' on' : '')}>
-          <div><span>⚡</span>Энергия и бодрость</div>
-          <div><span>🎯</span>Фокус и внимание</div>
-          <div><span>🔥</span>Выносливость, чуть больше силы</div>
-          <small>в крови через 15–45 мин · пик ≈ через час · держится 3–5 ч</small>
-        </div>
-        <div className="jar-btns">
-          <button className="main-btn bs-go" onClick={() => onDone(true)}>⚡ Выпил перед тренировкой</button>
-          <button className="ghost-btn" onClick={() => onDone(false)}>Уже после — без буста</button>
-        </div>
+    <div className="lvl-glass pre-glass">
+      <div className="lvl-orb pre-orb" style={{ '--c1': '#FF7AB0', '--c2': '#FF4D8D' }}>
+        <svg viewBox="0 0 260 260" className="lvl-ring">
+          <defs><linearGradient id="prg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF7AB0" /><stop offset="1" stopColor="#FF9F43" /></linearGradient></defs>
+          <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
+          <circle cx="130" cy="130" r={R} fill="none" stroke="url(#prg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} transform="rotate(-90 130 130)" style={{ '--c': C }} className="pre-arc" />
+        </svg>
+        <div className="pre-jar">{JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
+      </div>
+      <div className="lvl-text">
+        <b>Предтрен</b>
+        <span>энергия · фокус · выносливость</span>
+        <small className="pre-when">пик через ≈1 ч · действует 3–5 ч</small>
+      </div>
+      <div className="pre-btns">
+        <button className="pre-yes" onClick={() => onDone(true)}>⚡ До тренировки</button>
+        <button className="pre-no" onClick={() => onDone(false)}>Выпил после</button>
       </div>
     </div>,
     document.body

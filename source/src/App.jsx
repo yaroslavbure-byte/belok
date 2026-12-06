@@ -392,6 +392,7 @@ function Today({ p, today, entries, setTab, add }) {
           <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
         </button>
       </div>
+      <DayPlan entries={entries} p={p} setTab={setTab} />
       {!__HER__ && <Hold entries={entries} add={add} />}
     </>
   )
@@ -1256,6 +1257,29 @@ const RECOVER = [
   ['🚶', 'Неспешная прогулка 15–20 минут', 'кровь разгоняется — восстановление быстрее'],
   ['💧', '2–3 стакана воды', 'после пота и креатина вода нужна больше'],
 ]
+// morning plan: picked from the last days only (stays the same all day), today's sets tick items off
+function DayPlan({ entries, setTab }) {
+  const today = L.todayKey()
+  const a = todayPlan(entries.filter(e => e.date < today), today, EX_NAMES)
+  if (!a.todo.length) return null
+  const done = {}
+  for (const e of entries) if (e.date === today && e.type === 'set' && EX_MUSCLES[e.exId]) for (const k of EX_MUSCLES[e.exId].p) done[k] = (done[k] || 0) + 1
+  const small = t => ['abs', 'forearms', 'calves'].includes(t.k)
+  return (
+    <button className="card day-plan" onClick={() => setTab('train')}>
+      <div className="dp-h"><b>Сегодня лучше</b><span>чтобы за неделю всё тело росло ровно</span></div>
+      {a.todo.map(t => {
+        const need = small(t) ? 2 : 3, ok = (done[t.k] || 0) >= need
+        return <div key={t.k} className={'dp-row' + (ok ? ' ok' : '')}>
+          <i>{ok ? '✓' : '•'}</i>
+          <span><b>{t.name.replace(/ \(.*\)/, '')}</b>{small(t) ? ' — немного' : ''}<small>{need}–{need + 1} подхода{t.ex ? ` · ${t.ex.toLowerCase()}` : ''}</small></span>
+        </div>
+      })}
+      {a.rest.length > 0 && <div className="dp-rest">Отдыхают: {a.rest.map(r => r.name.replace(/ \(.*\)/, '').toLowerCase()).join(', ')}</div>}
+    </button>
+  )
+}
+
 function Advice({ entries, p }) {
   const today = L.todayKey()
   const list = entries.filter(e => e.date === today)
@@ -1410,7 +1434,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
       <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
         plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} onOpen={() => setDetail('bike')} />
       <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
-        note={`серия ${fo.days}/7 · пропуск отнимает деление`} onOpen={() => setDetail('focus')} />
+        ticks={7} note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели · серия ${fo.streak}/7`} onOpen={() => setDetail('focus')} />
       <div className="fx-sec">Тело и питание</div>
       <div className="fx-card fx-body">
         {body ? <>
@@ -1424,7 +1448,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
   )
 }
 
-function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, onOpen }) {
+function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, onOpen, ticks }) {
   const R = 30, C = 2 * Math.PI * R, id = 'fx' + title.length
   const ang = (-90 + 360 * progress) * Math.PI / 180
   const done = f && f.todayLoad >= f.target
@@ -1438,6 +1462,7 @@ function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f
             <circle cx="40" cy="40" r={R} fill="none" stroke="#35303B" strokeWidth="7" />
             <circle className="ring-fill" cx="40" cy="40" r={R} fill="none" stroke={`url(#${id})`} strokeWidth="7" strokeLinecap="round"
               strokeDasharray={C} strokeDashoffset={C * (1 - progress)} transform="rotate(-90 40 40)" style={{ '--c': C }} />
+            {ticks && Array.from({ length: ticks }, (_, i) => <line key={i} x1="40" y1={40 - R - 5} x2="40" y2={40 - R + 5} stroke="#19161D" strokeWidth="2.5" transform={`rotate(${i * 360 / ticks} 40 40)`} />)}
             {progress > 0 && progress < 1 && <circle cx={40 + R * Math.cos(ang)} cy={40 + R * Math.sin(ang)} r="2.6" fill="#fff" className="ring-dot" />}
           </svg>
           <span style={{ color: c1 }}>{icon}</span>
@@ -1464,12 +1489,13 @@ function FxDetail({ kind, entries, p, onClose }) {
   let body
   if (kind === 'focus') {
     const fo = L.focus(entries)
-    const need = 7 - fo.days
+    const steps = [0, 4, 8, 12], need = fo.lvl < 4 ? steps[fo.lvl] - fo.days : 0
     const from = new Date(); from.setDate(from.getDate() - 27)
     const days = [...new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= L.todayKey(from)).map(e => e.date))].sort().reverse()
     body = <>
-      <div className="fd-sum"><b>{fo.days}/7</b><span>серия фокуса: день с тренировкой +1, пропуск −1</span></div>
-      {need > 0 && <div className="fd-row minus"><span>До полного фокуса</span><b>{need} дн. подряд</b></div>}
+      <div className="fd-sum"><b>{fo.days}</b><span>тренировочных дней за 4 недели — это уровень</span></div>
+      {need > 0 && <div className="fd-row minus"><span>До уровня {fo.lvl + 1} не хватает</span><b>{need} дн.</b></div>}
+      <div className="fd-row"><span>Кольцо — серия {fo.streak}/7: день с тренировкой +1 деление, пропуск −1</span><b>{fo.streak < 7 ? `ещё ${7 - fo.streak} подряд` : 'полное'}</b></div>
       {days.map(d => {
         const list = entries.filter(e => e.date === d)
         const bike = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set')

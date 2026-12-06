@@ -230,9 +230,10 @@ export function todayPlan(entries, today, names) {
   // first finish the area you were working (arms done → triceps, forearms), then quick small muscles, then whatever lags most
   const boost = k => Math.max(0, ...(PARTNERS[k] || []).map(o => recent[o] || 0))
   const near = k => boost(k) > 0
-  const rank = k => (week[k] || 0) - boost(k) - (SMALL.includes(k) ? 5 : 0)
-  const todo = TARGET.filter(k => !rest.includes(k) && (week[k] || 0) < 10)
-    .sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+  const rank = k => (week[k] || 0) - boost(k)
+  const open = TARGET.filter(k => !rest.includes(k) && (week[k] || 0) < 10).sort((a, b) => rank(a) - rank(b))
+  // two big muscles that lag this week + one small one "a little" → whole body evens out over the week
+  const todo = [...open.filter(k => !SMALL.includes(k)).slice(0, 2), ...open.filter(k => SMALL.includes(k)).slice(0, 1)]
     .map(k => ({ k, name: MUSCLE_INFO[k][0], week: week[k] || 0, ex: names[exFor(k)], why: near(k) ? 'добей зону, что качал' : SMALL.includes(k) ? 'восстанавливается быстро' : 'отстаёт за неделю' }))
   return { todo, rest: rest.map(k => ({ name: MUSCLE_INFO[k][0], sets: yday[k] })) }
 }

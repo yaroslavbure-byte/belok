@@ -1434,7 +1434,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
       <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
         plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} onOpen={() => setDetail('bike')} />
       <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
-        note={`${fo.days} из 28 · пропуск −1 день`} onOpen={() => setDetail('focus')} />
+        onOpen={() => setDetail('focus')} />
       <div className="fx-sec">Тело и питание</div>
       <div className="fx-card fx-body">
         {body ? <>

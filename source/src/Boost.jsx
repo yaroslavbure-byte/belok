@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as L from './logic.js'
 import bodyFront from './body_front.webp'
+import jar1 from './jar_pre1.webp'
+import jar2 from './jar_pre2.webp'
+import jar3 from './jar_pre3.webp'
+import jar4 from './jar_pre4.webp'
+import jar5 from './jar_pre5.webp'
+import jar6 from './jar_pre6.webp'
 
 const hm = m => m >= 60 ? `${Math.floor(m / 60)} ч ${String(Math.round(m % 60)).padStart(2, '0')} мин` : `${Math.max(1, Math.round(m))} мин`
 
@@ -47,25 +53,33 @@ function Burst() {
   )
 }
 
+const JAR = [jar1, jar2, jar3, jar4, jar5, jar6]
+const JAR_AT = [0, 450, 850, 1250, 1750, 2250]  // ms when each frame shows
+
 export function PreShow({ onDone }) {
-  const [step, setStep] = useState('anim')
-  useEffect(() => { const t = setTimeout(() => setStep('ask'), 4600); return () => clearTimeout(t) }, [])
+  const [f, setF] = useState(0)
+  useEffect(() => { const ts = JAR_AT.map((t, i) => setTimeout(() => setF(i), t)); return () => ts.forEach(clearTimeout) }, [])
+  const ready = f === 5
   return createPortal(
-    <div className={'boost-show pre ' + step}>
-      <button className="bs-skip" onClick={() => setStep('ask')}>пропустить</button>
-      <div className="bs-stage">
-        <Tub kind="pre" />
-        <div className="shaker"><i className="liquid" /><i className="fizz" /></div>
-        <div className="falling">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--x': (i % 5) * 7 - 14 + 'px', '--d': i * 0.05 + 's' }} />)}</div>
-        <div className="dose">7 г · 200 мг кофеина</div>
+    <div className="jar-show">
+      <div className="jar-card">
+        <div className={'jar-stage' + (ready ? ' ready' : '')}>
+          {JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}
+          <i className="jar-glow" />
+        </div>
+        <b className="jar-title">Предтрен · 7 г</b>
+        <span className="jar-sub">200 мг кофеина</span>
+        <div className={'jar-gives' + (ready ? ' on' : '')}>
+          <div><span>⚡</span>Энергия и бодрость</div>
+          <div><span>🎯</span>Фокус и внимание</div>
+          <div><span>🔥</span>Выносливость, чуть больше силы</div>
+          <small>в крови через 15–45 мин · пик ≈ через час · держится 3–5 ч</small>
+        </div>
+        <div className="jar-btns">
+          <button className="main-btn bs-go" onClick={() => onDone(true)}>⚡ Выпил перед тренировкой</button>
+          <button className="ghost-btn" onClick={() => onDone(false)}>Уже после — без буста</button>
+        </div>
       </div>
-      <div className="bs-boost"><Burst /><b>БУСТ</b></div>
-      {step === 'ask' && <div className="bs-ask">
-        <b>Выпил перед тренировкой?</b>
-        <span>Кофеин в крови через 15–45 мин, пик ≈ через час, держится 3–5 часов.</span>
-        <button className="main-btn bs-go" onClick={() => onDone(true)}>⚡ Да, включить буст</button>
-        <button className="ghost-btn" onClick={() => onDone(false)}>Уже после — без буста</button>
-      </div>}
     </div>,
     document.body
   )

@@ -190,10 +190,17 @@ export function bodyStatus(entries, p, today = todayKey()) {
 }
 
 // regularity: training days in the last 28 days (guidelines: ≥3 sessions a week)
+// focus = training streak with memory: each training day +1 (max 7), each missed day −1; 7 in a row fills it
 export function focus(entries, today = todayKey()) {
-  const from = dayOf(today); from.setDate(from.getDate() - 27)
-  const days = new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= todayKey(from) && e.date <= today).map(e => e.date))
-  return { days: days.size, ...level(days.size, [0, 4, 8, 12]) }
+  const active = new Set(entries.filter(e => e.type === 'bike' || e.type === 'set').map(e => e.date))
+  const d = dayOf(today); d.setDate(d.getDate() - 29)
+  let pts = 0
+  for (let i = 0; i < 30; i++, d.setDate(d.getDate() + 1)) {
+    const k = todayKey(d)
+    if (active.has(k)) pts = Math.min(7, pts + 1)
+    else if (k !== today) pts = Math.max(0, pts - 1)  // today is not over yet
+  }
+  return { days: pts, ...level(pts, [0, 2, 4, 7]) }
 }
 
 // what moved the level: each session's remaining share of today's fitness, and what rest days took away

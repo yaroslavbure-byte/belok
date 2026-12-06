@@ -1094,3 +1094,5 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .ava-btn { padding: 0; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(139, 92, 246, .35); } .ava-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ava-ring { width: 54px; height: 54px; border-radius: 50%; padding: 3px; background: #3A3341; flex: none; transition: background .3s; } .ava-ring img { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; }
 .ava-ring.on { background: linear-gradient(135deg, #4ADE80, #22C55E); box-shadow: 0 0 14px rgba(74, 222, 128, .5); }
+.db-sub { display: block; font-size: 11.5px; color: #8E8496; font-weight: 600; }
+.db-todo.rest .fold-h b { color: #86EFD8; } .rest-why { font-size: 13px; color: #B9AFC2; line-height: 1.4; margin: 6px 0 2px; }

@@ -1248,9 +1248,37 @@ function CreatineCard({ entries }) {
 }
 
 // what to do today, from the last week
-function Advice({ entries }) {
-  const a = todayPlan(entries, L.todayKey(), EX_NAMES)
+// enough for today (several muscles hard, or lots of sets, or a long ride + sets) → recovery tips instead of more work
+const RECOVER = [
+  ['🛁', 'Тёплый душ или ванна 10–15 минут', 'мышцы расслабляются, крепатура мягче'],
+  ['🚿', 'В конце 30–60 секунд прохладной воды', 'снимает «гудение» в мышцах'],
+  ['🧘', 'Растяжка 5–10 минут', 'спокойно, без боли, тех мышц, что качал'],
+  ['🚶', 'Неспешная прогулка 15–20 минут', 'кровь разгоняется — восстановление быстрее'],
+  ['💧', '2–3 стакана воды', 'после пота и креатина вода нужна больше'],
+]
+function Advice({ entries, p }) {
+  const today = L.todayKey()
+  const list = entries.filter(e => e.date === today)
+  const dm = dayMuscles(list, [], L.rideLoad)
+  const hard = dm.rows.filter(r => r.sets >= 5)
+  const sets = list.filter(e => e.type === 'set').length
+  const tired = hard.length >= 3 || sets >= 18 || (dm.cardio >= 260 && sets >= 8)
+  const a = todayPlan(entries, today, EX_NAMES)
+  a.todo = a.todo.filter(t => !hard.some(h => h.k === t.k))  // already worked hard today
   const [open, setOpen] = useState(false)
+  if (tired) {
+    const left = p ? L.proteinGoal(p) - L.dayTotals(list, p).protein : 0
+    return (
+      <div className={'db-todo fold rest' + (open ? ' open' : '')}>
+        <button className="fold-h" onClick={() => setOpen(o => !o)} aria-expanded={open}><b>На сегодня хватит 💪</b><span>восстановление</span><i>›</i></button>
+        {open && <>
+          <span className="rest-why">Мышцы получили своё: растут они во время отдыха, а не от новых подходов. Больше сегодня — только хуже восстановишься.</span>
+          {RECOVER.map(([i, t, d]) => <div key={t} className="adv"><span className="adv-m">{i} {t}</span><span className="adv-w">{d}</span></div>)}
+          {left > 0 && <div className="adv"><span className="adv-m">🥩 Добери белок: ещё {fmt(left)} г</span><span className="adv-w">это то, из чего мышцы восстанавливаются</span></div>}
+        </>}
+      </div>
+    )
+  }
   if (!a.todo.length && !a.rest.length) return null
   return (
     <div className={'db-todo fold' + (open ? ' open' : '')}>
@@ -1281,7 +1309,7 @@ function DayBody({ entries, p }) {
   const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
   const [setsOpen, setSetsOpen] = useState(false)
   if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
-    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><CreatineCard entries={entries} /><Advice entries={entries} /></div>
+    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><CreatineCard entries={entries} /><Advice entries={entries} p={p} /></div>
   )
   return (
     <div className="db">
@@ -1300,14 +1328,15 @@ function DayBody({ entries, p }) {
           <span className={'db-lv ' + tone[r.level]}>{r.level}</span>
         </div>
       ))}
-      {rides.map(e => (
-        <div key={e.id} className="db-row cardio">
-          <span className="db-name">Вело {e.minutes} мин</span>
-          <span className="db-bar"><i className="blue" style={{ width: Math.min(100, L.rideLoad(e) / 3) + '%' }} /></span>
-          <span className={'db-lv ' + tone[rideLevel(L.rideLoad(e))]}>{rideLevel(L.rideLoad(e))}</span>
+      {rides.length > 0 && (() => {  // all rides of the day as one: load adds up, pace mix shown under it
+        const load = rides.reduce((t, e) => t + L.rideLoad(e), 0)
+        return <div className="db-row cardio">
+          <span className="db-name">Вело {rides.reduce((t, e) => t + e.minutes, 0)} мин{rides.length > 1 && <small className="db-sub">{rides.map(e => `${e.minutes} ${(L.PACES.find(x => x.id === e.main)?.name || '').toLowerCase()}`).join(' + ')}</small>}</span>
+          <span className="db-bar"><i className="blue" style={{ width: Math.min(100, load / 3) + '%' }} /></span>
+          <span className={'db-lv ' + tone[rideLevel(load)]}>{rideLevel(load)}</span>
         </div>
-      ))}
-      <Advice entries={entries} />
+      })()}
+      <Advice entries={entries} p={p} />
       {byEx.length > 0 && <button className="db-sec fold-sec" onClick={() => setSetsOpen(o => !o)} aria-expanded={setsOpen}>Подходы за сегодня · {byEx.reduce((n, g) => n + g.sets.length, 0)}<i className={setsOpen ? 'on' : ''}>›</i></button>}
       {setsOpen && byEx.map(g => (
         <div key={g.name} className="db-ex">
@@ -1381,7 +1410,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
       <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
         plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} onOpen={() => setDetail('bike')} />
       <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
-        note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели`} onOpen={() => setDetail('focus')} />
+        note={`серия ${fo.days}/7 · пропуск отнимает деление`} onOpen={() => setDetail('focus')} />
       <div className="fx-sec">Тело и питание</div>
       <div className="fx-card fx-body">
         {body ? <>
@@ -1435,12 +1464,12 @@ function FxDetail({ kind, entries, p, onClose }) {
   let body
   if (kind === 'focus') {
     const fo = L.focus(entries)
-    const steps = [0, 4, 8, 12], need = fo.lvl < 4 ? steps[fo.lvl] - fo.days : 0
+    const need = 7 - fo.days
     const from = new Date(); from.setDate(from.getDate() - 27)
     const days = [...new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= L.todayKey(from)).map(e => e.date))].sort().reverse()
     body = <>
-      <div className="fd-sum"><b>{fo.days}</b><span>тренировочных дней за 4 недели</span></div>
-      {need > 0 && <div className="fd-row minus"><span>До уровня {fo.lvl + 1} не хватает</span><b>{need} дн.</b></div>}
+      <div className="fd-sum"><b>{fo.days}/7</b><span>серия фокуса: день с тренировкой +1, пропуск −1</span></div>
+      {need > 0 && <div className="fd-row minus"><span>До полного фокуса</span><b>{need} дн. подряд</b></div>}
       {days.map(d => {
         const list = entries.filter(e => e.date === d)
         const bike = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set')

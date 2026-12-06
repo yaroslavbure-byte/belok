@@ -967,6 +967,24 @@ const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 &
 
 const EX_NAMES = Object.fromEntries(CATS.flatMap(c => c[2]).map(x => [x.id, x.name]))
 
+// creatine is a slow stack, not a boost: show the store and what a full store gives (Rawson & Volek 2003: +8% strength, +14% reps vs placebo with training)
+function CreatineCard({ entries }) {
+  const sat = L.creatineSat(entries, L.todayKey())
+  if (!sat) return null
+  return (
+    <div className="db-cr">
+      <div className="db-cr-h"><b>Креатин · запас в мышцах</b><span>{sat}%</span></div>
+      <div className="ss-bar"><i style={{ width: sat + '%' }} /></div>
+      <div className="db-cr-fx">
+        <div><b>+{fmt1(8 * sat / 100)}%</b>к силе</div>
+        <div><b>+{fmt1(14 * sat / 100)}%</b>к повторам</div>
+        <div><b>{sat >= 100 ? 'полный' : `≈${Math.ceil((100 - sat) / 100 * 24)} дн.`}</b>{sat >= 100 ? 'бак' : 'до полного'}</div>
+      </div>
+      <small>Креатин копит энергию в мышцах для коротких тяжёлых усилий. В исследованиях с силовыми при полном запасе сила росла на ~8%, а повторы на ~14% больше, чем без него. Чем выше запас — тем ближе к этому.</small>
+    </div>
+  )
+}
+
 // what to do today, from the last week
 function Advice({ entries }) {
   const a = todayPlan(entries, L.todayKey(), EX_NAMES)
@@ -997,7 +1015,7 @@ function DayBody({ entries, p }) {
   const byEx = Object.values(list.filter(e => e.type === 'set').reduce((g, e) => ((g[e.exId] ||= { name: e.name, sets: [] }).sets.push(e), g), {}))
   const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
   if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
-    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><Advice entries={entries} /></div>
+    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><CreatineCard entries={entries} /><Advice entries={entries} /></div>
   )
   return (
     <div className="db">
@@ -1007,6 +1025,7 @@ function DayBody({ entries, p }) {
         <div className="db-arrow" aria-hidden="true"><i /><i /><i /></div>
         <div><b>−{fatG >= 1000 ? fmt1(fatG / 1000) + ' кг' : fatG + ' г'}</b><span>жира сожгли тренировки сегодня · {fmt(burned)} ккал</span></div>
       </div>}
+      <CreatineCard entries={entries} />
       {d.rows.length > 0 && <div className="db-sec">Мышцы</div>}
       {d.rows.map(r => (
         <div key={r.k} className="db-row">

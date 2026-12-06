@@ -290,3 +290,7 @@ body.dark .toggle-row i { background: #2A2530; } body.dark .toggle-row i.on { ba
 body.dark .meal + .meal { border-color: #241F29; } body.dark .mr-bg { stroke: #2A2530; } body.dark .mr-fill { stroke: #FF8FB8; }
 body.dark .meal-text small { color: #A79DB0; }
 body.dark .added { color: #86EFAC; background: rgba(20, 83, 45, .55); border-color: rgba(74, 222, 128, .25); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+
+.quick-btn { display: block; margin: 12px auto 0; padding: 12px 18px; border-radius: 18px; font-weight: 700; font-size: 15px; color: #D94F7A; background: rgba(255,255,255,.6); }
+body.dark .quick-btn { color: #FF8FB8; background: #141117; }
+.row2.quick label { font-size: 13px; color: #9B8AA3; font-weight: 600; } .row2.quick .field { margin-top: 4px; font-size: 26px; font-weight: 800; }

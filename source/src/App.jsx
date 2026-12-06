@@ -196,6 +196,27 @@ function ManualForm({ code, base, onSave }) {
   )
 }
 
+/* ---------- quick entry: just kcal and/or protein, no product (stored as a 100 g "product" with those totals) ---------- */
+function Quick({ prod, meal0, meals, onSave, onDelete }) {
+  const [k, setK] = useState(prod?.kcal ? String(prod.kcal) : '')
+  const [pr, setPr] = useState(prod?.p ? String(prod.p) : '')
+  const [meal, setMeal] = useState(meal0 || L.guessMeal())
+  const ok = num(k) > 0 || num(pr) > 0
+  const save = () => onSave({ code: 'quick', src: 'quick', name: num(k) ? (num(pr) ? 'Ккал и белок' : 'Ккал') : 'Белок', kcal: num(k) || Math.round(num(pr) * 4), p: num(pr) || null, f: null, c: null }, meals ? meal : undefined)
+  return (
+    <>
+      <div className="row2 quick">
+        <label>Ккал<input className="field" inputMode="decimal" placeholder="0" value={k} onChange={e => setK(e.target.value)} autoFocus /></label>
+        <label>Белок, г<input className="field" inputMode="decimal" placeholder="0" value={pr} onChange={e => setPr(e.target.value)} /></label>
+      </div>
+      <p className="hint">Если впишешь только белок, ккал посчитаются сами: 4 ккал на грамм.</p>
+      {meals && <div className="chips meal-pick">{L.MEALS.map(([m, n, ic]) => <button key={m} className={'chip' + (meal === m ? ' on' : '')} onClick={() => setMeal(m)}>{ic} {n}</button>)}</div>}
+      <button className="main-btn" disabled={!ok} onClick={save}>{prod ? 'Сохранить' : 'Записать'}</button>
+      {onDelete && <div className="sub-btns"><button className="danger" onClick={onDelete}>Удалить</button></div>}
+    </>
+  )
+}
+
 /* ---------- meals card ---------- */
 function MealRing({ k, icon }) {
   const R = 25, C = 2 * Math.PI * R
@@ -254,11 +275,18 @@ function Search({ mine, recent, onPick, onManual, onScan }) {
     }).catch(() => {}).finally(() => setBusy(false)), 500)
     return () => { clearTimeout(id); setBusy(false) }
   }, [q])
-  const list = q.trim().length < 2 ? recent : res
+  const [tab, setTab] = useState('recent')
+  const own = Object.values(mine).filter(p => p.src === 'my').reverse()
+  const empty = q.trim().length < 2
+  const list = empty ? (tab === 'recent' ? recent : own) : res
   return (
     <>
       <input className="field" placeholder="Например: chlieb, skyr, курица" value={q} onChange={e => setQ(e.target.value)} autoFocus />
-      {q.trim().length < 2 && recent.length > 0 && <div className="lbl">Недавние</div>}
+      {empty && <div className="mini-tabs">
+        <button className={tab === 'recent' ? 'on' : ''} onClick={() => setTab('recent')}>Недавние</button>
+        <button className={tab === 'own' ? 'on' : ''} onClick={() => setTab('own')}>Мои{own.length ? ` · ${own.length}` : ''}</button>
+      </div>}
+      {empty && !list.length && <p className="empty">{tab === 'recent' ? 'Здесь будут продукты, которые ты добавлял.' : 'Здесь будут продукты, которые ты ввёл вручную.'}</p>}
       <div className="list">{list.slice(0, 40).map(p => (
         <button key={p.code} className="row prod" onClick={() => onPick(p)}>
           <Thumb img={p.img} /><div className="row-text"><b>{p.name}</b><span>{[p.brand, `${fmt(p.kcal)} ккал`, p.p != null && `Б ${fmt1(p.p)}`, p.f != null && `Ж ${fmt1(p.f)}`, p.c != null && `У ${fmt1(p.c)}`].filter(Boolean).join(' · ')}</span></div>
@@ -349,7 +377,7 @@ export default function App() {
   const list = entries.filter(e => e.date === day)
   const t = L.totals(list), g = L.goals(p)
   const recentMap = new Map()
-  for (const e of [...entries].reverse()) { const k = e.prod.code || e.prod.name; if (!recentMap.has(k)) recentMap.set(k, { prod: e.prod, grams: e.grams }) }
+  for (const e of [...entries].reverse()) { const k = e.prod.code || e.prod.name; if (e.prod.src !== 'quick' && !recentMap.has(k)) recentMap.set(k, { prod: e.prod, grams: e.grams }) }
   const recent = [...recentMap.values()].slice(0, 30)
   const [view, setView] = useState('eaten')
   const [fresh, setFresh] = useState(0)  // newest base version on the branch
@@ -369,11 +397,12 @@ export default function App() {
     return (
       <div key={e.id} className="row prod" onClick={() => edit(e)}>
         <Thumb img={e.prod.img} />
-        <div className="row-text"><b>{e.prod.name}</b><span>{fmt(e.grams)} г · {fmt(v.kcal)} ккал · Б {fmt1(v.p)} Ж {fmt1(v.f)} У {fmt1(v.c)}</span></div>
+        <div className="row-text"><b>{e.prod.name}</b><span>{e.prod.src === 'quick' ? `${fmt(v.kcal)} ккал${v.p ? ` · белок ${fmt1(v.p)} г` : ''}` : `${fmt(e.grams)} г · ${fmt(v.kcal)} ккал · Б ${fmt1(v.p)} Ж ${fmt1(v.f)} У ${fmt1(v.c)}`}</span></div>
         <button className="plus" onClick={ev => { ev.stopPropagation(); addEntry(e.prod, e.grams, L.mealOf(e)) }} aria-label="Добавить ещё такую же порцию">+</button>
       </div>)
   }
-  const edit = e => setSheet({ kind: 'portion', prod: e.prod, grams: e.grams, id: e.id, meal: L.mealOf(e) })
+  const edit = e => setSheet(e.prod.src === 'quick' ? { kind: 'quick', id: e.id, prod: e.prod, meal: L.mealOf(e) } : { kind: 'portion', prod: e.prod, grams: e.grams, id: e.id, meal: L.mealOf(e) })
+  const saveQuick = (prod, meal) => sheet.id ? (setEntries(es => es.map(e => e.id === sheet.id ? { ...e, prod, ...(meal && { meal }) } : e)), setSheet(null)) : addEntry(prod, 100, meal)
 
   return (
     <div className="app">
@@ -395,6 +424,7 @@ export default function App() {
         <button className="act" onClick={() => setSheet({ kind: 'manual' })}><PenIcon />Вручную</button>
       </div>
 
+      <button className="quick-btn" onClick={() => setSheet({ kind: 'quick' })}>⚡ Просто записать ккал или белок</button>
       <DbCard info={info} setInfo={setInfo} fresh={fresh} compact />
 
       <div className="mini-tabs">
@@ -427,6 +457,9 @@ export default function App() {
           onSave={(grams, meal) => sheet.id ? (setEntries(es => es.map(e => e.id === sheet.id ? { ...e, grams, prod: sheet.prod, ...(meal && { meal }) } : e)), setSheet(null)) : addEntry(sheet.prod, grams, meal || sheet.meal)}
           onDelete={sheet.id ? () => { setEntries(es => es.filter(e => e.id !== sheet.id)); setSheet(null) } : null}
           onFix={sheet.prod.src !== 'base' ? () => setSheet({ kind: 'manual', base: sheet.prod, grams: sheet.grams, id: sheet.id }) : null} /></Sheet>}
+      {sheet?.kind === 'quick' && <Sheet title={sheet.id ? 'Изменить' : 'Быстрая запись'} onClose={() => setSheet(null)}>
+        <Quick prod={sheet.prod} meal0={sheet.meal} meals={p.meals} onSave={saveQuick}
+          onDelete={sheet.id ? () => { setEntries(es => es.filter(e => e.id !== sheet.id)); setSheet(null) } : null} /></Sheet>}
       {sheet?.kind === 'settings' && <Sheet title="Настройки" onClose={() => setSheet(null)}><Settings p={p} setP={setP} info={info} setInfo={setInfo} /></Sheet>}
       {toast && <div key={toast + entries.length} className="added">{toast}</div>}
     </div>

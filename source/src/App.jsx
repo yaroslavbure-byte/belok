@@ -1,0 +1,348 @@
+import { useEffect, useRef, useState } from 'react'
+import * as L from './logic.js'
+import { BASICS } from './basics.js'
+
+function usePersist(key, init) {
+  const [v, setV] = useState(() => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init } catch { return init } })
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage full or blocked */ } }, [key, v])
+  return [v, setV]
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+const fmt = n => Math.round(n || 0).toLocaleString('ru-RU')
+const fmt1 = n => (Math.round((n || 0) * 10) / 10).toLocaleString('ru-RU')
+const num = s => parseFloat(String(s).replace(',', '.')) || 0
+const A = () => window.Android
+const parse = s => { try { return s ? JSON.parse(s) : null } catch { return null } }
+
+/* ---------- product lookup: my products → local base → Open Food Facts online ---------- */
+const OFF_FIELDS = 'product_name,product_name_sk,product_name_cs,product_name_en,product_name_de,generic_name,brands,nutriments,quantity,product_quantity,serving_quantity,image_front_small_url'
+async function offProduct(code) {
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`)
+  if (!r.ok) return null
+  const j = await r.json()
+  return j.status === 1 ? L.fromOff(code, j.product) : null
+}
+async function offSearch(q) {
+  const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=25&fields=code,${OFF_FIELDS}`)
+  const j = await r.json()
+  return (j.products || []).map(p => L.fromOff(p.code, p)).filter(Boolean)
+}
+
+/* ---------- photo: shown only if it really loads and looks like a product shot ---------- */
+function Thumb({ img, size = 44 }) {
+  const [ok, setOk] = useState(false)
+  const src = L.imgUrl(img)
+  useEffect(() => setOk(false), [src])
+  if (!src) return null
+  const check = e => { const { naturalWidth: w, naturalHeight: h } = e.target; setOk(w >= 40 && h >= 40 && w / h > 0.25 && w / h < 4) }
+  return <img className="thumb" src={src} alt="" width={size} height={size} onLoad={check} onError={() => setOk(false)} style={{ display: ok ? 'block' : 'none', width: size, height: size }} />
+}
+
+/* ---------- kcal ring ---------- */
+function Ring({ eaten, goal }) {
+  const R = 78, C = 2 * Math.PI * R, k = Math.min(1, eaten / goal), over = eaten > goal
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 180 180" width="180" height="180">
+        <circle cx="90" cy="90" r={R} fill="none" stroke="rgba(255,255,255,.28)" strokeWidth="14" />
+        <circle className="ring-fill" cx="90" cy="90" r={R} fill="none" stroke="#fff" strokeWidth="14" strokeLinecap="round"
+          strokeDasharray={C} strokeDashoffset={C * (1 - k)} transform="rotate(-90 90 90)" />
+      </svg>
+      <div className="ring-in"><b>{fmt(eaten)}</b><span>из {fmt(goal)} ккал</span></div>
+      <div className="ring-left">{over ? `перебор ${fmt(eaten - goal)} ккал` : `осталось ${fmt(goal - eaten)} ккал`}</div>
+    </div>
+  )
+}
+
+function Macros({ t, g }) {
+  const colors = { p: '#FF4D8D', f: '#FFB020', c: '#8B5CF6' }
+  return (
+    <div className="card macros">
+      <div className="mac3">{L.NUTRS.map(([k, name]) => (
+        <div key={k} className="mac">
+          <span>{name}</span><b>{fmt(t[k])}<small> / {g[k]} г</small></b>
+          <div className="mbar"><i style={{ width: Math.min(100, t[k] / g[k] * 100) + '%', background: colors[k] }} /></div>
+        </div>))}
+      </div>
+      <div className="extra">{L.EXTRA.map(([k, name]) => <span key={k} className={t[k] > g[k] && k !== 'fiber' ? 'warn' : ''}>{name} <b>{fmt1(t[k])}</b> / {g[k]} г</span>)}</div>
+    </div>
+  )
+}
+
+/* ---------- scanner: BarcodeDetector when the WebView has it, zxing otherwise ---------- */
+function Scanner({ onCode, onClose }) {
+  const video = useRef(null)
+  const [typed, setTyped] = useState('')
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    let stop = () => {}, done = false
+    const hit = code => { if (done) return; done = true; navigator.vibrate?.(60); stop(); onCode(code) }
+    ;(async () => {
+      try {
+        if ('BarcodeDetector' in window && (await window.BarcodeDetector.getSupportedFormats()).includes('ean_13')) {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } })
+          stop = () => stream.getTracks().forEach(t => t.stop())
+          video.current.srcObject = stream; await video.current.play()
+          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] })
+          const tick = async () => { if (done) return; try { const r = await det.detect(video.current); if (r[0]) return hit(r[0].rawValue) } catch { /* frame not ready */ } setTimeout(tick, 150) }
+          tick()
+        } else {
+          const { BrowserMultiFormatReader } = await import('@zxing/browser')
+          const { DecodeHintType, BarcodeFormat } = await import('@zxing/library')
+          const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E]]])
+          const ctl = await new BrowserMultiFormatReader(hints).decodeFromConstraints({ video: { facingMode: 'environment' } }, video.current, r => r && hit(r.getText()))
+          stop = () => ctl.stop()
+          if (done) stop()
+        }
+      } catch { setErr('Нет доступа к камере. Разреши камеру или впиши штрихкод ниже.') }
+    })()
+    return () => { done = true; stop() }
+  }, [])
+  return (
+    <div className="scan">
+      <video ref={video} playsInline muted />
+      <div className="scan-frame" />
+      <div className="scan-top"><b>Наведи на штрихкод</b><button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button></div>
+      <div className="scan-bottom">
+        {err && <p>{err}</p>}
+        <div className="scan-type">
+          <input className="field" inputMode="numeric" placeholder="или впиши цифры" value={typed} onChange={e => setTyped(e.target.value.replace(/\D/g, ''))} />
+          <button className="round-btn orange" disabled={typed.length < 8} onClick={() => onCode(typed)} aria-label="Найти">›</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Sheet({ title, onClose, children }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head"><h1>{title}</h1><button className="round-btn white" onClick={onClose} aria-label="Закрыть">✕</button></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- product → how many grams ---------- */
+function Portion({ prod, grams0, onSave, onDelete, onFix }) {
+  const [g, setG] = useState(String(grams0 || prod.serving_g || (prod.pack_g && prod.pack_g <= 150 ? prod.pack_g : 100)))
+  const v = L.portion(prod, num(g))
+  const chips = [[100, '100 г'], prod.serving_g && [prod.serving_g, `порция ${fmt(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `упаковка ${fmt(prod.pack_g)} г`]].filter((x, i, all) => x && all.findIndex(y => y && y[0] === x[0]) === i)
+  return (
+    <>
+      <div className="prod-head"><Thumb img={prod.img} size={64} /><div><b>{prod.name}</b><span>{[prod.brand, `${fmt(prod.kcal)} ккал на 100 г`].filter(Boolean).join(' · ')}</span></div></div>
+      <div className="grams"><input className="field" inputMode="decimal" value={g} onChange={e => setG(e.target.value)} autoFocus={!grams0} /><span>г</span></div>
+      <div className="chips">{chips.map(([n, t]) => <button key={t} className={'chip' + (num(g) === n ? ' on' : '')} onClick={() => setG(String(n))}>{t}</button>)}</div>
+      <div className="card por">
+        <div className="por-k"><b>{fmt(v.kcal)}</b> ккал</div>
+        <div className="por-m">{L.NUTRS.map(([k, n]) => <span key={k}>{n}<b>{v[k] == null ? '—' : fmt1(v[k]) + ' г'}</b></span>)}</div>
+        <div className="por-x">{L.EXTRA.map(([k, n]) => v[k] != null && <span key={k}>{n} {fmt1(v[k])} г</span>)}</div>
+      </div>
+      <button className="main-btn" disabled={!num(g)} onClick={() => onSave(num(g))}>{grams0 ? 'Сохранить' : 'Добавить'}</button>
+      <div className="sub-btns">
+        {onFix && <button onClick={onFix}>На упаковке другое</button>}
+        {onDelete && <button className="danger" onClick={onDelete}>Удалить</button>}
+      </div>
+    </>
+  )
+}
+
+/* ---------- manual product: per 100 g like on the pack ---------- */
+function ManualForm({ code, base, onSave }) {
+  const [f, setF] = useState(() => ({ name: base?.name || '', kcal: base?.kcal ?? '', p: base?.p ?? '', fat: base?.f ?? '', c: base?.c ?? '', pack: base?.pack_g ?? '' }))
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  const ok = f.name.trim() && num(f.kcal) > 0
+  const save = () => onSave({ ...(base || {}), code: code || 'my' + uid(), name: f.name.trim(), kcal: num(f.kcal), p: num(f.p), f: num(f.fat), c: num(f.c), pack_g: num(f.pack) || null, src: 'my' })
+  return (
+    <>
+      {code && !base && <p className="hint">Этого штрихкода нет в базах. Впиши с упаковки один раз — дальше он запомнится.</p>}
+      <input className="field" placeholder="Название" value={f.name} onChange={set('name')} />
+      <div className="lbl">На 100 г</div>
+      <div className="row2">
+        <input className="field" inputMode="decimal" placeholder="Ккал" value={f.kcal} onChange={set('kcal')} />
+        <input className="field" inputMode="decimal" placeholder="Белки, г" value={f.p} onChange={set('p')} />
+        <input className="field" inputMode="decimal" placeholder="Жиры, г" value={f.fat} onChange={set('fat')} />
+        <input className="field" inputMode="decimal" placeholder="Углеводы, г" value={f.c} onChange={set('c')} />
+      </div>
+      <input className="field" inputMode="decimal" placeholder="Вес упаковки, г (необязательно)" value={f.pack} onChange={set('pack')} />
+      <button className="main-btn" disabled={!ok} onClick={save}>Дальше</button>
+    </>
+  )
+}
+
+/* ---------- search ---------- */
+function Search({ mine, recent, onPick, onManual }) {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState([])
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const t = q.trim()
+    if (t.length < 2) { setRes([]); return }
+    const groups = L.queryGroups(t)
+    const local = [...Object.values(mine), ...BASICS].filter(p => L.matches(`${p.name} ${p.brand || ''} ${p.alt || ''}`, groups))
+    if (/^\d{8,14}$/.test(t)) { setRes(local); return }
+    const db = A()?.search ? parse(A().search(JSON.stringify(groups))) || [] : []
+    setRes([...local, ...db])
+    if (A()?.search && db.length >= 5) return
+    setBusy(true)  // too little offline → ask Open Food Facts too
+    const id = setTimeout(() => offSearch(groups.map(g => g[1] || g[0]).join(' ')).then(on => {
+      setRes(r => { const have = new Set(r.map(p => p.code)); return [...r, ...on.filter(p => !have.has(p.code))] })
+    }).catch(() => {}).finally(() => setBusy(false)), 500)
+    return () => { clearTimeout(id); setBusy(false) }
+  }, [q])
+  const list = q.trim().length < 2 ? recent : res
+  return (
+    <>
+      <input className="field" placeholder="Например: chlieb, skyr, курица" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+      {q.trim().length < 2 && recent.length > 0 && <div className="lbl">Недавние</div>}
+      <div className="list">{list.slice(0, 40).map(p => (
+        <button key={p.code} className="row prod" onClick={() => onPick(p)}>
+          <Thumb img={p.img} /><div className="row-text"><b>{p.name}</b><span>{[p.brand, `${fmt(p.kcal)} ккал`, p.p != null && `Б ${fmt1(p.p)}`, p.f != null && `Ж ${fmt1(p.f)}`, p.c != null && `У ${fmt1(p.c)}`].filter(Boolean).join(' · ')}</span></div>
+        </button>))}
+      </div>
+      {busy && <p className="hint">Ищу в Open Food Facts…</p>}
+      {q.trim().length >= 2 && !busy && !res.length && <p className="hint">Ничего не нашёл.</p>}
+      <button className="main-btn ghost" onClick={onManual}>Ввести вручную</button>
+    </>
+  )
+}
+
+/* ---------- product base download (native) ---------- */
+function DbCard({ info, setInfo, compact }) {
+  const [st, setSt] = useState(null)
+  useEffect(() => { window.onDb = (s, pct) => { if (s === 'done') { setSt(null); setInfo(parse(A().dbInfo())) } else setSt({ s, pct }) } }, [])
+  if (!A()?.dbDownload) return null
+  if (info && compact) return null
+  return (
+    <div className="card db">
+      <b>{info ? `База: ${fmt(+info.count)} товаров` : 'База продуктов Словакии'}</b>
+      <span>{info ? `обновлена ${info.built} · Open Food Facts` : 'Lidl, Kaufland, Tesco, Billa, Coop и другие — сканер и поиск работают без интернета. ~32 МБ.'}</span>
+      {st?.s === 'progress' ? <div className="mbar big"><i style={{ width: st.pct + '%', background: '#FF4D8D' }} /></div>
+        : <button className="main-btn small" onClick={() => { setSt({ s: 'progress', pct: 0 }); A().dbDownload() }}>{info ? 'Обновить базу' : 'Скачать'}</button>}
+      {st?.s === 'error' && <span className="warn">Не получилось. Проверь интернет и попробуй ещё.</span>}
+    </div>
+  )
+}
+
+/* ---------- settings ---------- */
+function Settings({ p, setP, info, setInfo }) {
+  const set = (k, v) => setP({ ...p, [k]: v })
+  const g = L.goals({ ...p, kcal: null })
+  return (
+    <>
+      <div className="seg"><button className={p.sex === 'm' ? 'on' : ''} onClick={() => set('sex', 'm')}>Мужчина</button><button className={p.sex === 'f' ? 'on' : ''} onClick={() => set('sex', 'f')}>Женщина</button></div>
+      <div className="row3">
+        <label>Вес, кг<input className="field" inputMode="decimal" value={p.weight} onChange={e => set('weight', num(e.target.value))} /></label>
+        <label>Рост, см<input className="field" inputMode="numeric" value={p.height} onChange={e => set('height', num(e.target.value))} /></label>
+        <label>Возраст<input className="field" inputMode="numeric" value={p.age} onChange={e => set('age', num(e.target.value))} /></label>
+      </div>
+      <div className="lbl">Активность</div>
+      <div className="chips">{L.ACTIVITY.map(([v, t]) => <button key={v} className={'chip' + (p.activity === v ? ' on' : '')} onClick={() => set('activity', v)}>{t}</button>)}</div>
+      <div className="lbl">Ккал в день</div>
+      <input className="field" inputMode="numeric" placeholder={`авто: ${g.kcal} (на похудение, −500)`} value={p.kcal || ''} onChange={e => set('kcal', num(e.target.value) || null)} />
+      <p className="hint">Авто = твой расход минус 500 ккал: около −0,5 кг в неделю. Белок {g.p} г, жиры {g.f} г, углеводы — остальное.</p>
+      <DbCard info={info} setInfo={setInfo} />
+      <p className="hint">Версия {__WEB_VERSION__}. Данные товаров: Open Food Facts (ODbL).</p>
+    </>
+  )
+}
+
+const UPDATE_TEXT = { checking: 'Проверяю…', latest: 'У тебя последняя версия', done: 'Обновлено', apk: 'Есть новая версия приложения — открываю загрузку', error: 'Нет связи. Попробуй позже' }
+function UpdateButton() {
+  const [st, setSt] = useState('')
+  useEffect(() => { window.onUpdate = s => { setSt(s); if (s !== 'checking') setTimeout(() => setSt(''), 3500) } }, [])
+  const run = () => { if (st !== 'checking' && A()?.update) { setSt('checking'); A().update(String(__WEB_VERSION__)) } }
+  return (
+    <>
+      <button className={'round-btn sky' + (st === 'checking' ? ' spin' : '')} onClick={run} aria-label="Обновить">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+      </button>
+      {st && <div className="toast">{UPDATE_TEXT[st] || st}</div>}
+    </>
+  )
+}
+
+const dayTitle = (d, today) => d === today ? 'Сегодня' : d === L.shiftDay(today, -1) ? 'Вчера' : new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+
+export default function App() {
+  const today = L.todayKey()
+  const [entries, setEntries] = usePersist('eda.entries', [])
+  const [mine, setMine] = usePersist('eda.mine', {})  // code → product typed from a pack or found online
+  const [p, setP] = usePersist('eda.profile', L.DEFAULT_PROFILE)
+  const [day, setDay] = useState(today)
+  const [info, setInfo] = useState(() => parse(A()?.dbInfo?.()))
+  const [sheet, setSheet] = useState(null)  // {kind: scan|search|portion|manual|settings, ...}
+  const [toast, setToast] = useState('')
+  const say = t => { setToast(t); setTimeout(() => setToast(''), 2500) }
+
+  const list = entries.filter(e => e.date === day)
+  const t = L.totals(list), g = L.goals(p)
+  const recent = [...new Map([...entries].reverse().map(e => [e.prod.code || e.prod.name, e.prod])).values()].slice(0, 20)
+
+  const lookup = async code => {
+    setSheet({ kind: 'loading' })
+    let prod = mine[code] || parse(A()?.find?.(code))
+    if (!prod) { try { prod = await offProduct(code) } catch { /* offline */ } if (prod) setMine(m => ({ ...m, [code]: prod })) }
+    setSheet(prod ? { kind: 'portion', prod } : { kind: 'manual', code })
+  }
+  const addEntry = (prod, grams) => { setEntries(es => [...es, { id: uid(), date: day, grams, prod }]); setSheet(null); say(`+${fmt(L.portion(prod, grams).kcal)} ккал`) }
+  const saveMine = prod => { setMine(m => ({ ...m, [prod.code]: prod })); setSheet({ kind: 'portion', prod, grams: sheet?.grams, id: sheet?.id }) }
+  const edit = e => setSheet({ kind: 'portion', prod: e.prod, grams: e.grams, id: e.id })
+
+  return (
+    <div className="app">
+      <div className="top">
+        <div className="daynav">
+          <button onClick={() => setDay(L.shiftDay(day, -1))} aria-label="Предыдущий день">‹</button>
+          <h1>{dayTitle(day, today)}</h1>
+          {day < today && <button onClick={() => setDay(L.shiftDay(day, 1))} aria-label="Следующий день">›</button>}
+        </div>
+        <div className="top-btns"><UpdateButton /><button className="round-btn white gear" onClick={() => setSheet({ kind: 'settings' })} aria-label="Настройки">⚙</button></div>
+      </div>
+
+      <div className={'hero ring-hero' + (t.kcal > g.kcal ? ' over' : '')}><Ring eaten={t.kcal} goal={g.kcal} /></div>
+      <Macros t={t} g={g} />
+
+      <div className="acts">
+        <button className="act main" onClick={() => setSheet({ kind: 'scan' })}><ScanIcon />Сканировать</button>
+        <button className="act" onClick={() => setSheet({ kind: 'search' })}><SearchIcon />Найти</button>
+        <button className="act" onClick={() => setSheet({ kind: 'manual' })}><PenIcon />Вручную</button>
+      </div>
+
+      <DbCard info={info} setInfo={setInfo} compact />
+
+      {list.length > 0 && <h2>Съедено <small>{list.length}</small></h2>}
+      <div className="list">{[...list].reverse().map(e => {
+        const v = L.portion(e.prod, e.grams)
+        return (
+          <button key={e.id} className="row prod" onClick={() => edit(e)}>
+            <Thumb img={e.prod.img} />
+            <div className="row-text"><b>{e.prod.name}</b><span>{fmt(e.grams)} г · Б {fmt1(v.p)} · Ж {fmt1(v.f)} · У {fmt1(v.c)}</span></div>
+            <b className="row-k">{fmt(v.kcal)}</b>
+          </button>)
+      })}</div>
+      {!list.length && <p className="empty">Пока пусто. Отсканируй штрихкод или найди продукт.</p>}
+
+      {sheet?.kind === 'scan' && <Scanner onClose={() => setSheet(null)} onCode={lookup} />}
+      {sheet?.kind === 'loading' && <Sheet title="Ищу…" onClose={() => setSheet(null)}><p className="hint">Смотрю в базе и в Open Food Facts</p></Sheet>}
+      {sheet?.kind === 'search' && <Sheet title="Найти" onClose={() => setSheet(null)}>
+        <Search mine={mine} recent={recent} onPick={prod => setSheet({ kind: 'portion', prod })} onManual={() => setSheet({ kind: 'manual' })} /></Sheet>}
+      {sheet?.kind === 'manual' && <Sheet title={sheet.base ? 'Как на упаковке' : 'Вручную'} onClose={() => setSheet(null)}>
+        <ManualForm code={sheet.code || sheet.base?.code} base={sheet.base} onSave={saveMine} /></Sheet>}
+      {sheet?.kind === 'portion' && <Sheet title={sheet.id ? 'Изменить' : 'Сколько съел'} onClose={() => setSheet(null)}>
+        <Portion prod={sheet.prod} grams0={sheet.grams}
+          onSave={grams => sheet.id ? (setEntries(es => es.map(e => e.id === sheet.id ? { ...e, grams, prod: sheet.prod } : e)), setSheet(null)) : addEntry(sheet.prod, grams)}
+          onDelete={sheet.id ? () => { setEntries(es => es.filter(e => e.id !== sheet.id)); setSheet(null) } : null}
+          onFix={sheet.prod.src !== 'base' ? () => setSheet({ kind: 'manual', base: sheet.prod, grams: sheet.grams, id: sheet.id }) : null} /></Sheet>}
+      {sheet?.kind === 'settings' && <Sheet title="Настройки" onClose={() => setSheet(null)}><Settings p={p} setP={setP} info={info} setInfo={setInfo} /></Sheet>}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  )
+}
+
+const I = ({ children }) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
+const ScanIcon = () => <I><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6" /></I>
+const SearchIcon = () => <I><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></I>
+const PenIcon = () => <I><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></I>

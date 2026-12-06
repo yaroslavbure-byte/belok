@@ -1,0 +1,25 @@
+// basic foods without a barcode, typical values per 100 g (raw unless said otherwise)
+const B = [
+  ['Яйцо куриное', 'vajce egg', 143, 12.6, 9.5, 0.7], ['Яичный белок', 'bielok', 52, 10.9, 0.2, 0.7],
+  ['Куриная грудка', 'kuracie prsia chicken', 110, 23, 1.5, 0], ['Куриная грудка готовая', 'kuracie prsia pecene', 165, 31, 3.6, 0],
+  ['Куриное бедро без кожи', 'kuracie stehno', 120, 19, 4.5, 0], ['Индейка, грудка', 'morcacie prsia turkey', 110, 23, 1.5, 0],
+  ['Говядина постная', 'hovadzie beef', 150, 21, 7, 0], ['Свинина, вырезка', 'bravcova panenka pork', 143, 21, 6, 0],
+  ['Лосось', 'losos salmon', 208, 20, 13, 0], ['Тунец в собственном соку', 'tuniak tuna', 116, 26, 1, 0],
+  ['Творог нежирный', 'tvaroh quark', 68, 12, 0.5, 4], ['Творог полужирный', 'tvaroh polotucny', 105, 11, 4.5, 4],
+  ['Греческий йогурт 0–2%', 'grecky jogurt greek', 60, 10, 0.5, 4], ['Скир', 'skyr', 63, 11, 0.2, 4],
+  ['Молоко 1,5%', 'mlieko milk', 47, 3.4, 1.5, 4.8], ['Сыр эдам 30%', 'eidam syr cheese', 260, 27, 16, 0],
+  ['Моцарелла', 'mozzarella', 250, 18, 19, 2], ['Сывороточный протеин', 'whey protein', 390, 78, 6, 7],
+  ['Рис сухой', 'ryza rice', 350, 7, 0.6, 78], ['Рис варёный', 'ryza varena rice', 130, 2.7, 0.3, 28],
+  ['Гречка сухая', 'pohanka', 343, 13, 3.4, 68], ['Гречка варёная', 'pohanka varena', 92, 3.4, 0.6, 20],
+  ['Овсяные хлопья', 'ovsene vlocky oat', 370, 13, 7, 60], ['Макароны сухие', 'cestoviny pasta', 355, 12, 1.5, 72],
+  ['Макароны варёные', 'cestoviny varene pasta', 158, 5.8, 0.9, 31], ['Картофель', 'zemiaky potato', 77, 2, 0.1, 17],
+  ['Картофель варёный', 'zemiaky varene', 86, 1.9, 0.1, 20], ['Чечевица сухая', 'sosovica lentil', 350, 24, 1.5, 60],
+  ['Хлеб пшеничный', 'chlieb bread', 265, 9, 3.2, 49], ['Хлеб ржаной', 'razny chlieb', 259, 8.5, 3.3, 48],
+  ['Рожок', 'rozok', 280, 9, 3, 55], ['Банан', 'banan banana', 89, 1.1, 0.3, 23], ['Яблоко', 'jablko apple', 52, 0.3, 0.2, 14],
+  ['Апельсин', 'pomaranc orange', 47, 0.9, 0.1, 12], ['Огурец', 'uhorka', 15, 0.7, 0.1, 3.6], ['Помидор', 'paradajka tomato', 18, 0.9, 0.2, 3.9],
+  ['Брокколи', 'brokolica', 34, 2.8, 0.4, 7], ['Авокадо', 'avokado', 160, 2, 15, 9], ['Оливковое масло', 'olivovy olej oil', 884, 0, 100, 0],
+  ['Сливочное масло', 'maslo butter', 717, 0.9, 81, 0.1], ['Арахисовая паста', 'arasidove maslo peanut', 588, 25, 50, 20],
+  ['Миндаль', 'mandle almond', 579, 21, 50, 22], ['Грецкий орех', 'vlasske orechy walnut', 654, 15, 65, 14],
+  ['Мёд', 'med honey', 304, 0.3, 0, 82], ['Сахар', 'cukor sugar', 400, 0, 0, 100], ['Тёмный шоколад 70%', 'horka cokolada', 600, 8, 43, 46],
+]
+export const BASICS = B.map(([name, alt, kcal, p, f, c], i) => ({ code: 'base' + i, name, alt, kcal, p, f, c, sugar: null, fiber: null, salt: null, src: 'base' }))

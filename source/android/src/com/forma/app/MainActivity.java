@@ -29,7 +29,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity implements SensorEventListener {
-  static final int BUNDLED_WEB = 29, APK_VERSION = 10;
+  static final int BUNDLED_WEB = 57, APK_VERSION = 12;
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
   static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/forma-app/Forma.apk";

@@ -351,21 +351,22 @@ function Bike({ p, add, entries, done, onSaved }) {
   const [mins, setMins] = useState(0)
   const [main, setMain] = useState(null)
   const [some, setSome] = useState([])
+  const [share, setShare] = useState(0.25)
   const [speed, setSpeed] = useState('')
   const [hr, setHr] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(BIKE_LINES)
-  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, speed: num(speed), hr: num(hr) }, p.weight, p) : 0
+  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, share, speed: num(speed), hr: num(hr) }, p) : 0
 
   const submit = () => {
-    const ride = { minutes: mins, main, sometimes: some, speed: num(speed), hr: num(hr) }
-    const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p.weight, p) }
+    const ride = { minutes: mins, main, sometimes: some, ...(some.length ? { share } : {}), speed: num(speed), hr: num(hr) }
+    const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p) }
     const change = levelChange('Кардио', entries, entry, p)
     add(entry)
     onSaved?.(entry.id)
     setResult({ kcal: entry.kcal, line: pick(), change })
   }
-  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]) }
+  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]); setShare(0.25) }
 
   if (result) return (
     <div className="card result">
@@ -411,10 +412,17 @@ function Bike({ p, add, entries, done, onSaved }) {
           ))}
         </div>
         {main && <>
-          <div className="bk-sub">иногда, если темп гулял</div>
+          <div className="bk-sub">а иногда переходил на…</div>
           <div className="chips">{L.PACES.filter(x => x.id !== main).map(x => (
             <button key={x.id} className={some.includes(x.id) ? 'on' : ''} onClick={() => setSome(s => s.includes(x.id) ? s.filter(k => k !== x.id) : [...s, x.id])}>{x.name}</button>
           ))}</div>
+          {some.length > 0 && <>
+            <div className="bk-sub">как часто</div>
+            <div className="chips">{[[0.1, 'изредка · 10%'], [0.25, 'иногда · 25%'], [0.5, 'половину · 50%']].map(([v, t]) => (
+              <button key={v} className={share === v ? 'on' : ''} onClick={() => setShare(v)}>{t}</button>
+            ))}</div>
+          </>}
+          <div className="bk-why">Считаю по таблице нагрузок Compendium 2024 и твоему обмену: вес, рост, возраст, пол{p.fat ? ', % жира' : ''}. С пульсом — ещё точнее.</div>
         </>}
       </div>
       <div className="card bk-card bk-two">
@@ -1183,7 +1191,7 @@ function CreatineArt() {
 /* ---------- Профиль ---------- */
 const toProfile = f => {
   const d = L.DEFAULT_PROFILE, n = k => num(f[k]) > 0 ? num(f[k]) : d[k]
-  return { sex: f.sex, age: n('age'), weight: n('weight'), height: n('height'), goal: num(f.goal) || 0, dumbbell: n('dumbbell'), bar: n('bar'), proteinPerKg: n('proteinPerKg') }
+  return { sex: f.sex, age: n('age'), weight: n('weight'), height: n('height'), goal: num(f.goal) || 0, fat: Math.min(60, num(f.fat) || 0), dumbbell: n('dumbbell'), bar: n('bar'), proteinPerKg: n('proteinPerKg') }
 }
 
 function Stepper({ value, onChange, step, unit }) {
@@ -1256,6 +1264,8 @@ function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose 
       <Stepper value={f.height} onChange={set('height')} step={1} unit="см" />
       <div className="pg-label">Цель веса <small>можно оставить 0</small></div>
       <Stepper value={f.goal} onChange={set('goal')} step={0.5} unit="кг" />
+      <div className="pg-label">% жира <small>если знаешь (весы, замер), иначе 0</small></div>
+      <Stepper value={f.fat ?? '0'} onChange={set('fat')} step={1} unit="%" />
     </>,
     <>
       <div className="pg-title">Мой инвентарь</div>

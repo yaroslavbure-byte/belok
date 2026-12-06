@@ -713,3 +713,7 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .cat-tile.on { background: linear-gradient(140deg, #F7C7DF, #E39BC2); }
 .app.dark .cat-tile.on b { color: #17141B; } .app.dark .cat-tile.on small { color: #5C3A50; }
 .app.dark .cat-tile.on .cat-ico { background: rgba(255, 255, 255, .65); color: #B4487F; }
+
+.bk-why { font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin-top: 12px; }
+.app.dark .bk-why { color: #7F7488; }
+.bk-card .chips { flex-wrap: wrap; overflow: visible; }

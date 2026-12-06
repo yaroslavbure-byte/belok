@@ -3,9 +3,14 @@ import * as L from './src/logic.js'
 
 const p = L.DEFAULT_PROFILE
 assert.strictEqual(L.bmr(p), 10 * 87 + 6.25 * 189 - 105 + 5)
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid' }, 87), 700)
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid', sometimes: ['light', 'hard'] }, 87), 688)
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', speed: 30 }, 87), 385)
+// (MET − 1) × BMR/1440 × min; BMR 1951.25 → 1.355 kcal/min
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid' }, p), 472)
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight' }, p), 203)
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', sometimes: ['mid'], share: 0.25 }, p), 270)  // 0.75·3.5 + 0.25·6.8 = 4.325 MET
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid', sometimes: ['light', 'hard'] }, p), 472)  // 0.7·6.8 + 0.3·6.8
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', speed: 30 }, p), 232)  // +10% MET
+assert.ok(L.bikeKcal({ minutes: 60, main: 'mid' }, { ...p, weight: 60 }) < 472)
+assert.strictEqual(Math.round(L.bmr({ ...p, fat: 20 })), Math.round(370 + 21.6 * 87 * 0.8))
 assert.strictEqual(L.setKcal(10, 87, 87, true), 6)
 assert.strictEqual(L.verdict(101), 'Худеешь')
 assert.strictEqual(L.daysToGoal(p, 770), 40)
@@ -54,9 +59,8 @@ console.log('focus ok')
 const cb = L.contributions([ride, { ...ride, date: '2026-12-01' }], 'bike', 87, '2026-12-08')
 assert.strictEqual(cb.sessions.length, 2); assert.strictEqual(cb.rest, 3); assert.ok(cb.lost > 0 && cb.sessions[0].effect > cb.sessions[1].effect)
 // user's real ride: 1 h, HR 139, 87 kg -> watch said 754 gross; net of resting should be close to the 700 table
-const hk = L.bikeKcal({ minutes: 60, main: 'mid', hr: 139 }, 87, p)
+const hk = L.bikeKcal({ minutes: 60, main: 'mid', hr: 139 }, p)
 assert.ok(hk > 650 && hk < 720, String(hk))
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid' }, 87, p), 700)
 assert.strictEqual(L.stepKcal(3000, p), 0)
 assert.strictEqual(L.stepKcal(10000, p), Math.round(7000 * 0.0005 * 87))
 const dt = L.dayTotals([{ type: 'steps', value: 10000 }], p); assert.strictEqual(dt.walk, 305); assert.ok(dt.burned > L.baseDay(p))

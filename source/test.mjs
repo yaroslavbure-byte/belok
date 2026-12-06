@@ -3,13 +3,14 @@ import * as L from './src/logic.js'
 
 const p = L.DEFAULT_PROFILE
 assert.strictEqual(L.bmr(p), 10 * 87 + 6.25 * 189 - 105 + 5)
-// (MET − 1) × BMR/1440 × min; BMR 1951.25 → 1.355 kcal/min
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid' }, p), 472)
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight' }, p), 203)
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', sometimes: ['mid'], share: 0.25 }, p), 270)  // 0.75·3.5 + 0.25·6.8 = 4.325 MET
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'mid', sometimes: ['light', 'hard'] }, p), 472)  // 0.7·6.8 + 0.3·6.8
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', speed: 30 }, p), 232)  // +10% MET
-assert.ok(L.bikeKcal({ minutes: 60, main: 'mid' }, { ...p, weight: 60 }) < 472)
+// pace = Keytel at zone HR: 21 y → max HR 193.3; mid 75% → 145 bpm
+const near = (a, b, d = 3) => assert.ok(Math.abs(a - b) <= d, `${a} vs ${b}`)
+near(L.bikeKcal({ minutes: 60, main: 'mid' }, p), L.hrKcal(60, 0.75 * 193.3, p))
+near(L.bikeKcal({ minutes: 60, main: 'mid' }, p), 749)
+near(L.bikeKcal({ minutes: 60, main: 'vlight' }, p), 399)
+const vm = L.bikeKcal({ minutes: 60, main: 'vlight', sometimes: ['mid'], share: 0.25 }, p)
+near(vm, 0.75 * 399 + 0.25 * 749)
+assert.ok(L.bikeKcal({ minutes: 60, main: 'mid' }, { ...p, weight: 60 }) < 749)
 assert.strictEqual(Math.round(L.bmr({ ...p, fat: 20 })), Math.round(370 + 21.6 * 87 * 0.8))
 assert.strictEqual(L.setKcal(10, 87, 87, true), 6)
 assert.strictEqual(L.verdict(101), 'Худеешь')
@@ -69,11 +70,11 @@ assert.strictEqual(ach.good.length, 4, JSON.stringify(ach)); assert.ok(ach.title
 assert.ok(L.dayAchievements([], p).title.includes('без'))
 console.log('contrib ok')
 
-// strap: 850 gross in 60 min → minus resting 81 → 769 for the day; table (472) learns ×1.63
+// strap: 850 gross in 60 min → minus resting 81 → 769 for the day; mid table (749) learns ×1.03
 assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 769)
 const strap = [{ type: 'bike', minutes: 60, main: 'mid', device: 850 }]
 const fac = L.bikeFactor(strap, p)
-assert.ok(Math.abs(fac - 769 / 472) < 0.01, String(fac))
+assert.ok(Math.abs(fac - 769 / 749) < 0.01, String(fac))
 assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 769) <= 2)
 assert.strictEqual(L.bikeFactor([], p), 1)
 console.log('strap ok')

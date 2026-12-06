@@ -4,12 +4,12 @@ export const DEFAULT_PROFILE = {
 }
 
 export const PACES = [
-  // met = 2024 Adult Compendium, stationary bike codes 02011..02015 (30-50 W … 161-200 W); trimp = Edwards HR zone weight 1..5
-  { id: 'vlight', name: 'Очень лёгкий', met: 3.5, trimp: 1 },
-  { id: 'light', name: 'Лёгкий', met: 4.8, trimp: 2 },
-  { id: 'mid', name: 'Средний', met: 6.8, trimp: 3 },
-  { id: 'hard', name: 'Тяжёлый', met: 8.8, trimp: 4 },
-  { id: 'max', name: 'Максимальный', met: 11, trimp: 5 },
+  // hr = middle of the Polar / Edwards heart-rate zone as share of max HR; trimp = Edwards zone weight 1..5
+  { id: 'vlight', name: 'Очень лёгкий', hr: 0.55, trimp: 1 },
+  { id: 'light', name: 'Лёгкий', hr: 0.65, trimp: 2 },
+  { id: 'mid', name: 'Средний', hr: 0.75, trimp: 3 },
+  { id: 'hard', name: 'Тяжёлый', hr: 0.85, trimp: 4 },
+  { id: 'max', name: 'Максимальный', hr: 0.95, trimp: 5 },
 ]
 const pace = id => PACES.find(p => p.id === id)
 
@@ -21,34 +21,39 @@ export const baseDay = p => bmr(p) * 1.2
 
 // main pace for (1 - share) of the ride, "sometimes" paces split the rest evenly; old rides have no share → 30%
 function mix(main, sometimes, key, share = 0.3) {
-  if (!sometimes.length) return pace(main)[key]
-  const rest = sometimes.reduce((s, id) => s + pace(id)[key], 0) / sometimes.length
-  return (1 - share) * pace(main)[key] + share * rest
+  const v = id => typeof key === 'function' ? key(id) : pace(id)[key]
+  if (!sometimes.length) return v(main)
+  const rest = sometimes.reduce((s, id) => s + v(id), 0) / sometimes.length
+  return (1 - share) * v(main) + share * rest
 }
 
 // with average heart rate: Keytel et al. 2005 (HR, weight, age, sex), minus resting burn already in the day base
-export function hrKcal(minutes, hr, p) {
+export function hrKcal(minutes, hr, p, round = true) {
   const h = Math.max(60, Math.min(200, hr))
   const perMin = p.sex === 'f'
     ? (-20.4022 + 0.4472 * h - 0.1263 * p.weight + 0.074 * p.age) / 4.184
     : (-55.0969 + 0.6309 * h + 0.1988 * p.weight + 0.2017 * p.age) / 4.184
-  return Math.max(0, Math.round((perMin - bmr(p) / 1440) * minutes))
+  const k = Math.max(0, (perMin - bmr(p) / 1440) * minutes)
+  return round ? Math.round(k) : k
 }
 
 // resting burn for these minutes: a chest strap / watch counts it in, the day base already has it
 export const restKcal = (p, minutes) => bmr(p) / 1440 * minutes
 
-// net kcal for the day. Priority: strap reading > heart rate (Keytel) > pace.
-// Pace: (MET − 1) × own resting burn per minute ("corrected MET", Compendium 2024), × personal factor learned from strap rides
+// max HR by age, Tanaka 2001
+export const maxHr = p => 208 - 0.7 * p.age
+
+// net kcal for the day. Priority: strap reading > your heart rate > pace.
+// Pace = the heart rate of that zone (same zones as Polar) put through the same Keytel formula, so pace and pulse agree
 export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device }, p, factor = 1) {
   if (device > 0) return Math.max(0, Math.round(device - restKcal(p, minutes)))
   if (hr > 0) return hrKcal(minutes, hr, p)
-  let met = mix(main, sometimes, 'met', share)
+  let kcal = mix(main, sometimes, id => hrKcal(minutes, pace(id).hr * maxHr(p), p, false), share)
   if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%
-    const target = speed < 15 ? 4.2 : speed < 20 ? 5.8 : speed <= 25 ? 6.8 : 8.8
-    met *= 1 + Math.max(-0.1, Math.min(0.1, (target / met - 1) / 2))
+    const target = speed < 15 ? 0.6 : speed < 20 ? 0.7 : speed <= 25 ? 0.75 : 0.85
+    kcal *= 1 + Math.max(-0.1, Math.min(0.1, (target / mix(main, sometimes, 'hr', share) - 1) / 2))
   }
-  return Math.max(0, Math.round((met - 1) * bmr(p) / 1440 * minutes * factor))
+  return Math.max(0, Math.round(kcal * factor))
 }
 
 // how much harder your body works than the table says: median of strap net / table net over the last 5 strap rides

@@ -426,7 +426,7 @@ function Bike({ p, add, entries, done, onSaved }) {
               <button key={v} className={share === v ? 'on' : ''} onClick={() => setShare(v)}>{t}</button>
             ))}</div>
           </>}
-          <div className="bk-why">Таблица нагрузок Compendium 2024 + твой обмен: вес, рост, возраст, пол{p.fat ? ', % жира' : ''}. Точнее всего — ккал с датчика.</div>
+          <div className="bk-why">Темп = зона пульса, как на Polar: {L.PACES.find(x => x.id === main).name.toLowerCase()} ≈ {Math.round(L.PACES.find(x => x.id === main).hr * L.maxHr(p))} уд/мин. Считаю той же формулой, что и по пульсу (Keytel): пульс, вес, возраст, пол.</div>
         </>}
       </div>
       <div className="card bk-card bk-dev">

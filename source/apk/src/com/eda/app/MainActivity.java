@@ -28,12 +28,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 4, APK_VERSION = 4;
+  static final int BUNDLED_WEB = 6, APK_VERSION = 5;
   static final String BRANCH = "eda-app";
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
   static final String RAW = "https://raw.githubusercontent.com/yaroslavbure-byte/belok/" + BRANCH + "/";
-  static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/" + BRANCH + "/Eda.apk";
   static final String ASSET = "file:///android_asset/index.html";
   static final int BG = Color.parseColor("#0B0A0D");
   WebView w;
@@ -170,6 +169,30 @@ public class MainActivity extends Activity {
     return read(c.getInputStream());
   }
 
+  // new app version: download inside the app and hand it to Android's installer (one system "Update" tap)
+  void installApk(int ver) throws Exception {
+    if (!getPackageManager().canRequestPackageInstalls()) {
+      reply("allow");
+      startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+      return;
+    }
+    reply("apkdl");
+    HttpURLConnection c = (HttpURLConnection) new URL(RAW + "Eda.apk?t=" + System.currentTimeMillis()).openConnection();
+    c.setConnectTimeout(15000);
+    c.setReadTimeout(30000);
+    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+    File tmp = new File(getCacheDir(), "Eda.tmp"), apk = new File(getCacheDir(), "Eda.apk");
+    try (InputStream in = c.getInputStream(); FileOutputStream o = new FileOutputStream(tmp)) {
+      byte[] buf = new byte[65536];
+      for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+    }
+    if (tmp.length() < 50000 || !tmp.renameTo(apk)) throw new Exception("bad apk");
+    prefs.edit().putInt("pendingApk", ver).apply();
+    Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://com.eda.app.apk/Eda.apk"), "application/vnd.android.package-archive")
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+    startActivity(i);
+  }
+
   void reply(String s) { js("window.onUpdate && window.onUpdate('" + s + "')"); }
 
   class Bridge {
@@ -209,6 +232,15 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         w.setBackgroundColor(bg);
       });
+    }
+
+    // true once after the app was updated to a new version
+    @JavascriptInterface public boolean justUpdated() {
+      int p = prefs.getInt("pendingApk", 0);
+      if (p == 0 || p > APK_VERSION) return false;
+      prefs.edit().remove("pendingApk").apply();
+      new File(getCacheDir(), "Eda.apk").delete();
+      return true;
     }
 
     @JavascriptInterface public String vocab() {
@@ -271,10 +303,8 @@ public class MainActivity extends Activity {
         try {
           JSONObject v = new JSONObject(new String(get("version.json"), "UTF-8"));
           int cur = Integer.parseInt(current.trim());
-          if (v.optInt("apk", 0) > APK_VERSION) {
-            reply("apk");
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)));
-          } else if (v.optInt("web", 0) > cur) {
+          if (v.optInt("apk", 0) > APK_VERSION) installApk(v.optInt("apk"));
+          else if (v.optInt("web", 0) > cur) {
             byte[] html = get("index.html");
             if (html.length < 1000) throw new Exception("bad file");
             File tmp = new File(getFilesDir(), "index.tmp");

@@ -344,14 +344,17 @@ function Settings({ p, setP, info, setInfo }) {
   )
 }
 
-const UPDATE_TEXT = { checking: 'Проверяю…', latest: 'У тебя последняя версия', done: 'Обновлено', apk: 'Есть новая версия приложения — открываю загрузку', error: 'Нет связи. Попробуй позже' }
+const UPDATE_TEXT = { checking: 'Проверяю…', latest: 'У тебя последняя версия', done: 'Обновлено', apkdl: 'Скачиваю обновление…', allow: 'Разреши «Еде» устанавливать обновления и нажми ещё раз', error: 'Нет связи. Попробуй позже' }
 function UpdateButton() {
   const [st, setSt] = useState('')
-  useEffect(() => { window.onUpdate = s => { setSt(s); if (s !== 'checking') setTimeout(() => setSt(''), 3500) } }, [])
-  const run = () => { if (st !== 'checking' && A()?.update) { setSt('checking'); A().update(String(__WEB_VERSION__)) } }
+  useEffect(() => {
+    window.onUpdate = s => { setSt(s); if (s !== 'checking') setTimeout(() => setSt(''), s === 'apkdl' ? 20000 : 3500) }
+    if (A()?.justUpdated?.()) window.onUpdate('done')
+  }, [])
+  const run = () => { if (st !== 'checking' && st !== 'apkdl' && A()?.update) { setSt('checking'); A().update(String(__WEB_VERSION__)) } }
   return (
     <>
-      <button className={'round-btn sky' + (st === 'checking' ? ' spin' : '')} onClick={run} aria-label="Обновить">
+      <button className={'round-btn sky' + (st === 'checking' || st === 'apkdl' ? ' spin' : '')} onClick={run} aria-label="Обновить">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
       </button>
       {st && <div className="toast">{UPDATE_TEXT[st] || st}</div>}

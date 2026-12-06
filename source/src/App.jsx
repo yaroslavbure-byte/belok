@@ -130,11 +130,9 @@ export default function App() {
   const [nudges, setNudges] = usePersist('fit.nudges', [])  // short notes to the partner ("ты забыла кардио")
   const [seenN, setSeenN] = usePersist('fit.nudgeSeen', [])
   const [partner, setPartner] = useState(null)
-  useEffect(() => {
-    if (!getToken()) return
-    const pull = () => readPartner().then(d => d && setPartner(d)).catch(() => {})
-    pull(); const t = setInterval(pull, 60000); return () => clearInterval(t)
-  }, [])
+  // poll even before a token exists: it can be pasted later without reopening the app
+  const pull = () => getToken() && readPartner().then(d => d && setPartner(d)).catch(() => {})
+  useEffect(() => { pull(); const t = setInterval(pull, 60000); return () => clearInterval(t) }, [])
   const incoming = (partner?.nudges || []).filter(n => Date.now() - n.at < 2 * 864e5 && !seenN.includes(n.id))
   const sendNudge = text => setNudges(n => [...n.slice(-9), { id: uid(), text, at: Date.now() }])
   useEffect(() => { if (!getToken() || !nudges.length) return; const t = setTimeout(doSync, 800); return () => clearTimeout(t) }, [nudges])
@@ -169,7 +167,7 @@ export default function App() {
   }, [])
   // send data to the private repo ~15 s after the last change (and once on open), so Claude can read it
   const [sync, setSync] = useState(null)
-  const doSync = () => pushData(entries, p, { custom, plans, nudges }).then(r => setSync({ ...r, at: Date.now() })).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
+  const doSync = () => pushData(entries, p, { custom, plans, nudges }).then(r => { setSync({ ...r, at: Date.now() }); pull() }).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
   useEffect(() => { if (!getToken()) return; const t = setTimeout(doSync, 15000); return () => clearTimeout(t) }, [entries, p])
   const hold = entries.some(e => e.type === 'mark' || e.type === 'reset')  // the check-in reminder only once it is in use
   useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify({ ...reminders, hold })) } catch { /* old APK */ } }, [JSON.stringify(reminders), hold])
@@ -1338,7 +1336,7 @@ function PartnerCard({ d, send }) {
   return (
     <div className="pt-card">
       <button className="fx-head pt-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <div><b>{who} сегодня</b><span className={t.deficit > 0 ? 'ok' : 'warn'}>{list.length ? `${t.deficit > 0 ? '−' : '+'}${fmt(Math.abs(Math.round(t.deficit)))} ккал · белок ${fmt(t.protein)}/${L.proteinGoal(pp)}` : 'пока без записей'}</span></div>
+        <div><b>{who}</b><span className={t.deficit > 0 ? 'ok' : 'warn'}>{list.length ? `${t.deficit > 0 ? '−' : '+'}${fmt(Math.abs(Math.round(t.deficit)))} ккал · белок ${fmt(t.protein)}/${L.proteinGoal(pp)}` : 'пока без записей'}</span></div>
         <span className="fx-head-r"><small>{open ? 'свернуть' : 'смотреть'}</small></span>
       </button>
       {open && <div className="db pt-body">
@@ -1371,7 +1369,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
         <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'pulse' + (active ? ' on' : '')} /></span>
       </button>
       <div className={'fx-day' + (open ? ' open' : '')}><div>{open && <DayBody entries={entries} p={p} />}</div></div>
-      {partner ? <PartnerCard d={partner} send={sendNudge} /> : <div className="pt-card"><div className="fx-head pt-head pt-off"><div><b>{__HER__ ? 'Он' : 'Она'} сегодня</b><span className="warn">{getToken() ? (__HER__ ? 'ждём его данные — пусть откроет приложение' : 'ждём её данные — вставь ей токен в профиле') : 'вставь токен: Профиль → «Доступ для Claude»'}</span></div></div></div>}
+      {partner ? <PartnerCard d={partner} send={sendNudge} /> : <div className="pt-card"><div className="fx-head pt-head pt-off"><div><b>{__HER__ ? 'Он' : 'Она'}</b><span className="warn">{getToken() ? (__HER__ ? 'ждём его данные — пусть откроет приложение' : 'ждём её данные — вставь ей токен в профиле') : 'вставь токен: Профиль → «Доступ для Claude»'}</span></div></div></div>}
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
         plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />

@@ -190,3 +190,34 @@ export function bodyTrend(entries, date, rideLoad) {
   fade.sort((a, b) => b.off - a.off)
   return { load, grow, fade }
 }
+
+const TARGET = ['chest', 'lats', 'upperBack', 'delts', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abs', 'forearms', 'calves']
+const SMALL = ['abs', 'forearms', 'calves']  // recover within a day
+const PARTNERS = { triceps: ['biceps', 'delts', 'chest'], biceps: ['triceps', 'lats'], forearms: ['biceps', 'triceps'], delts: ['chest'],
+  upperBack: ['lats'], lats: ['upperBack'], hamstrings: ['quads', 'glutes'], glutes: ['quads', 'hamstrings'], calves: ['quads', 'hamstrings'], quads: ['glutes', 'hamstrings'] }
+// advice for today from the last 7 days: big muscles rest ~48 h after a hard day (≥3 sets);
+// ~10 hard sets per muscle a week is the usual growth target (Schoenfeld 2017) → suggest the most behind
+export function todayPlan(entries, today, names) {
+  const day = d => Math.round((Date.parse(today) - Date.parse(d)) / 864e5)
+  const week = {}, yday = {}, recent = {}
+  for (const e of entries) {
+    const ago = day(e.date)
+    if (e.type !== 'set' || !EX_MUSCLES[e.exId] || ago < 0 || ago > 6) continue
+    const m = EX_MUSCLES[e.exId]
+    for (const [ks, w] of [[m.p, 1], [m.s, 0.5]]) for (const k of ks) {
+      week[k] = (week[k] || 0) + w
+      if (ago === 1) yday[k] = (yday[k] || 0) + w
+      if (ago <= 2 && w === 1) recent[k] = Math.max(recent[k] || 0, ago < 2 ? 12 : 3)  // yesterday/today counts most
+    }
+  }
+  const rest = TARGET.filter(k => !SMALL.includes(k) && (yday[k] || 0) >= 3)
+  const exFor = k => Object.keys(names).find(id => EX_MUSCLES[id]?.p[0] === k) || Object.keys(names).find(id => EX_MUSCLES[id]?.p.includes(k))
+  // first finish the area you were working (arms done → triceps, forearms), then quick small muscles, then whatever lags most
+  const boost = k => Math.max(0, ...(PARTNERS[k] || []).map(o => recent[o] || 0))
+  const near = k => boost(k) > 0
+  const rank = k => (week[k] || 0) - boost(k) - (SMALL.includes(k) ? 5 : 0)
+  const todo = TARGET.filter(k => !rest.includes(k) && (week[k] || 0) < 10)
+    .sort((a, b) => rank(a) - rank(b)).slice(0, 3)
+    .map(k => ({ k, name: MUSCLE_INFO[k][0], week: week[k] || 0, ex: names[exFor(k)], why: near(k) ? 'добей зону, что качал' : SMALL.includes(k) ? 'восстанавливается быстро' : 'отстаёт за неделю' }))
+  return { todo, rest: rest.map(k => ({ name: MUSCLE_INFO[k][0], sets: yday[k] })) }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan } from './muscles.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
 
@@ -934,6 +934,26 @@ function Food({ p, today, add, remove }) {
 /* ---------- Фитнес ---------- */
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c }
 
+const EX_NAMES = Object.fromEntries(CATS.flatMap(c => c[2]).map(x => [x.id, x.name]))
+
+// what to do today, from the last week
+function Advice({ entries }) {
+  const a = todayPlan(entries, L.todayKey(), EX_NAMES)
+  if (!a.todo.length && !a.rest.length) return null
+  return (
+    <div className="db-todo">
+      <b>Совет на сегодня</b>
+      {a.todo.map(t => (
+        <div key={t.k} className="adv">
+          <span className="adv-m">{t.name}</span>
+          <span className="adv-w">{t.why} · {fmt1(t.week)} из 10 подходов за неделю{t.ex ? ` · например, ${t.ex.toLowerCase()}` : ''}</span>
+        </div>
+      ))}
+      {a.rest.length > 0 && <span className="adv-rest">Отдых: {a.rest.map(r => `${r.name.toLowerCase()} (вчера ${fmt1(r.sets)} подх.)`).join(', ')} — им нужно ~48 ч</span>}
+    </div>
+  )
+}
+
 // the "Ты" card opened: today's body — red where sets landed, blue where cardio worked, fat burned, what is left
 function DayBody({ entries, p }) {
   const today = L.todayKey()
@@ -946,7 +966,7 @@ function DayBody({ entries, p }) {
   const byEx = Object.values(list.filter(e => e.type === 'set').reduce((g, e) => ((g[e.exId] ||= { name: e.name, sets: [] }).sets.push(e), g), {}))
   const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
   if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
-    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p></div>
+    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><Advice entries={entries} /></div>
   )
   return (
     <div className="db">
@@ -971,11 +991,7 @@ function DayBody({ entries, p }) {
           <span className={'db-lv ' + tone[rideLevel(L.rideLoad(e))]}>{rideLevel(L.rideLoad(e))}</span>
         </div>
       ))}
-      {(d.light.length > 0 || d.fresh.length > 0) && <div className="db-todo">
-        <b>Можно ещё сегодня</b>
-        {d.light.length > 0 && <span>добить 2–3 подхода: {d.light.join(', ')}</span>}
-        {d.fresh.length > 0 && <span>отдохнувшие мышцы: {d.fresh.join(', ')}</span>}
-      </div>}
+      <Advice entries={entries} />
       {byEx.length > 0 && <div className="db-sec">Подходы за сегодня</div>}
       {byEx.map(g => (
         <div key={g.name} className="db-ex">

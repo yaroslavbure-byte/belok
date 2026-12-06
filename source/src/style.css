@@ -769,3 +769,9 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .trend-row.g { background: rgba(255, 59, 47, .09); } .trend-row.g b { color: #E5302B; }
 .trend-row.f { background: rgba(245, 181, 68, .14); } .trend-row.f b { color: #C98613; }
 .app.dark .trend-row.g { background: rgba(255, 59, 47, .14); } .app.dark .trend-row.f { background: rgba(245, 181, 68, .14); }
+
+.adv { display: flex; flex-direction: column; padding: 8px 0 2px; border-top: 1px solid #2E2934; }
+.adv:first-of-type { border-top: 0; }
+.db-todo .adv-m { font-weight: 800; font-size: 15px; color: #F2EEF5; } .db-todo .adv-w { font-size: 13px; }
+.db-todo .adv-rest { margin-top: 6px; color: #F5B544; }
+.db-empty .db-todo { text-align: left; margin-top: 14px; }

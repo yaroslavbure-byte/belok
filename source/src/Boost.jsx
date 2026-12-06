@@ -58,73 +58,69 @@ function Burst() {
 }
 
 const JAR = [jar1, jar2, jar3, jar4, jar5, jar6]
+const BAG = [bag1, bag2, bag3, bag4]
+const BAG_AT = [0, 1500, 1950, 2450]  // after the fly-in + shake
 const JAR_AT = [0, 1500, 1850, 2200, 2650, 3100]  // ms when each frame shows (after the fly-in + shake)
 
-export function PreShow({ onDone }) {
+// design is picked by the user: a = bottom card, b = hero with rays, c = top banner
+// shortcut: style stored in localStorage only — move into the profile once one is chosen
+const styleOf = () => { try { return localStorage.getItem('fit.suppStyle') || 'b' } catch { return 'b' } }
+
+function useFrames(times) {
   const [f, setF] = useState(0)
-  useEffect(() => { const ts = JAR_AT.map((t, i) => setTimeout(() => setF(i), t)); return () => ts.forEach(clearTimeout) }, [])
-  const R = 120, C = 2 * Math.PI * R
+  useEffect(() => { const ts = times.map((t, i) => setTimeout(() => setF(i), t)); return () => ts.forEach(clearTimeout) }, [])
+  return f
+}
+
+function SuppShow({ kind, frames, f, color, title, sub, note, pct, onClose, children }) {
+  const v = styleOf()
   return createPortal(
-    <div className="lvl-glass pre-glass">
-      <div className="lvl-orb pre-orb" style={{ '--c1': '#86EFD8', '--c2': '#22C55E' }}>
-        <svg viewBox="0 0 260 260" className="lvl-ring">
-          <defs><linearGradient id="prg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#86EFD8" /><stop offset="1" stopColor="#4ADE80" /></linearGradient></defs>
-          <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
-          <circle cx="130" cy="130" r={R} fill="none" stroke="url(#prg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} transform="rotate(-90 130 130)" style={{ '--c': C }} className="pre-arc" />
-        </svg>
-        <div className="fly-jar pre-jar">{JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
-      </div>
-      <div className="lvl-text">
-        <b>Предтрен</b>
-        <span>энергия · фокус · выносливость</span>
-        <small className="pre-when">пик через ≈1 ч · действует 3–5 ч</small>
-      </div>
-      <div className="pre-btns">
-        <button className="pre-yes" onClick={() => onDone(true)}>⚡ До тренировки</button>
-        <button className="pre-no" onClick={() => onDone(false)}>Выпил после</button>
+    <div className={`ss ss-${v} ss-${kind}`} style={{ '--c': color }} onClick={onClose}>
+      <div className="ss-box" onClick={e => children && e.stopPropagation()}>
+        <div className="ss-art">
+          {v === 'b' && <i className="ss-rays" />}
+          <div className="ss-fly">{frames.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
+          <i className="fly-flash" />
+        </div>
+        <div className="ss-text">
+          <b>{title}</b>
+          <span>{sub}</span>
+          {pct != null && <div className="ss-bar"><i style={{ width: pct + '%' }} /></div>}
+          <small>{note}</small>
+          {children}
+        </div>
       </div>
     </div>,
     document.body
   )
 }
 
-const BAG = [bag1, bag2, bag3, bag4]
-const BAG_AT = [0, 1500, 1950, 2450]  // after the fly-in + shake
+export function PreShow({ onDone }) {
+  const f = useFrames(JAR_AT)
+  return (
+    <SuppShow kind="pre" frames={JAR} f={f} color="#4ADE80" title="Предтрен" sub="энергия · фокус · выносливость" note="пик через ≈1 ч · действует 3–5 ч">
+      <div className="ss-btns">
+        <button className="ss-yes" onClick={() => onDone(true)}>⚡ До тренировки</button>
+        <button className="ss-no" onClick={() => onDone(false)}>Выпил после</button>
+      </div>
+    </SuppShow>
+  )
+}
 
 export function CreatineShow({ from, to, days, onDone }) {
-  const [f, setF] = useState(0)
+  const f = useFrames(BAG_AT)
   const [pct, setPct] = useState(from)
   useEffect(() => {
-    const ts = BAG_AT.map((t, i) => setTimeout(() => setF(i), t))
-    ts.push(setTimeout(() => {
+    const t = setTimeout(() => {
       const t0 = performance.now()
       const tick = n => { const k = Math.min(1, (n - t0) / 1100); setPct(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(tick) }
       requestAnimationFrame(tick)
-    }, 1500))
-    return () => ts.forEach(clearTimeout)
+    }, 1500)
+    return () => clearTimeout(t)
   }, [])
-  const R = 120, C = 2 * Math.PI * R
   const left = Math.max(0, Math.ceil((100 - to) / 100 * 24))
-  return createPortal(
-    <div className="lvl-glass pre-glass" onClick={onDone}>
-      <div className="lvl-orb pre-orb" style={{ '--c1': '#67E8F9', '--c2': '#3B82F6' }}>
-        <svg viewBox="0 0 260 260" className="lvl-ring">
-          <defs><linearGradient id="crg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#A5F3FC" /><stop offset="1" stopColor="#3B82F6" /></linearGradient></defs>
-          <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
-          <circle cx="130" cy="130" r={R} fill="none" stroke="url(#crg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90 130 130)" />
-        </svg>
-        <div className="fly-jar bag">{BAG.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
-        <i className="fly-flash" />
-      </div>
-      <div className="lvl-text">
-        <b>Креатин · {pct}%</b>
-        <span>запас в мышцах · день {days} из ~24</span>
-        <small className="pre-when cr">{to >= 100 ? 'бак полный — 3–5 г в день держат уровень' : `пей каждый день — до полного ≈ ${left} дн.`}</small>
-        <small>нажми, чтобы закрыть</small>
-      </div>
-    </div>,
-    document.body
-  )
+  return <SuppShow kind="cre" frames={BAG} f={f} color="#38BDF8" title={`Креатин · запас ${pct}%`} sub={`день ${days} из ~24`} pct={pct}
+    note={to >= 100 ? 'бак полный — 3–5 г в день держат уровень · нажми, чтобы закрыть' : `до полного ≈ ${left} дн. · нажми, чтобы закрыть`} onClose={onDone} />
 }
 
 // pinned under the header while the pre-workout works; tap → buffs and an off switch

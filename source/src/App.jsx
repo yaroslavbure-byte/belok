@@ -1375,6 +1375,7 @@ function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose 
   const [f, setF] = useState(() => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? fmt1(v) : v])))
   const [page, setPage] = useState(0)
   const pager = useRef(null)
+  const [supp, setSupp] = useState(() => { try { return localStorage.getItem('fit.suppStyle') || 'b' } catch { return 'b' } })
   const set = k => v => setF(o => ({ ...o, [k]: v }))
   const d = toProfile(f)
   const go = i => pager.current.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' })
@@ -1477,6 +1478,12 @@ function Profile({ p, theme, setTheme, reminders, setReminders, onSave, onClose 
         <span>Стиль</span>
         {[['light', 'Светлый'], ['dark', 'Тёмный']].map(([k, t]) => (
           <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)}><i className={'sw ' + k} />{t}</button>
+        ))}
+      </div>
+      <div className="theme-pick">
+        <span>Добавки</span>
+        {[['a', 'Снизу'], ['b', 'Центр'], ['c', 'Сверху']].map(([k, t]) => (
+          <button key={k} className={supp === k ? 'on' : ''} onClick={() => { setSupp(k); try { localStorage.setItem('fit.suppStyle', k) } catch { /* private mode */ } }}>{t}</button>
         ))}
       </div>
       <div className="pager" ref={pager} onScroll={e => setPage(Math.round(e.target.scrollLeft / e.target.clientWidth))}>

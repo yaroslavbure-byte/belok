@@ -20,7 +20,7 @@ for x, y, w, h, area in boxes:
     else: frames.append([x, y, x + w, y + h])
 assert len(frames) == 6, frames
 rgba = np.dstack([a, alpha * 255]).clip(0, 255).astype(np.uint8)
-CW, CH, BW = 360, 520, 300   # canvas, bag width on canvas
+CW, CH, BW = 360, 640, 300   # canvas, bag width on canvas
 for k, (x0, y0, x1, y1) in enumerate(frames[2:], start=1):   # frames 1–2 are too small to use
     crop = rgba[y0:y1, x0:x1]
     m = crop[..., 3] > 128

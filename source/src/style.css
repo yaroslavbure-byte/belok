@@ -1009,3 +1009,9 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .report { display: flex; flex-direction: column; gap: 10px; } .report span { font-size: 13px; color: #A797AD; font-weight: 600; }
 .report textarea { width: 100%; box-sizing: border-box; height: 42vh; border: 0; border-radius: 14px; padding: 12px; font: 600 12px/1.45 ui-monospace, monospace; background: #F7F2F8; color: #3B2340; resize: none; }
 .app.dark .report textarea { background: #1E1A23; color: #E4DDE9; }
+
+.sync-box { margin: 0 0 10px; padding: 12px; border-radius: 18px; background: rgba(255, 255, 255, .7); display: flex; flex-direction: column; gap: 8px; }
+.sync-box b { font-size: 14px; } .sync-box input { font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 0; background: #F7F2F8; color: inherit; }
+.sync-row { display: flex; align-items: center; gap: 10px; } .sync-row button { padding: 8px 12px; border-radius: 99px; background: #3B2340; color: #fff; font-weight: 800; font-size: 13px; } .sync-row button:disabled { opacity: .4; }
+.sync-row span { font-size: 12px; font-weight: 700; color: #C2611F; } .sync-row span.ok { color: #2F7A50; }
+.app.dark .sync-box { background: #1B1720; } .app.dark .sync-box input { background: #26212C; } .app.dark .sync-row button { background: #F2EEF5; color: #17141B; }

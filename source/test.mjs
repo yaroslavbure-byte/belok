@@ -78,3 +78,13 @@ assert.ok(Math.abs(fac - 684 / 666) < 0.01, String(fac))
 assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 684) <= 2)
 assert.strictEqual(L.bikeFactor([], p), 1)
 console.log('strap ok')
+// boost: up → peak at 45 min → fade after 3 h → off at 5 h
+const t0 = Date.parse("2026-12-06T10:00:00Z"), mm = n => t0 + n * 60000
+assert.strictEqual(L.boostPhase(t0, mm(10)).phase, 'up')
+assert.strictEqual(L.boostPhase(t0, mm(60)).phase, 'peak')
+assert.strictEqual(L.boostPhase(t0, mm(200)).phase, 'fade')
+assert.strictEqual(L.boostPhase(t0, mm(301)).phase, 'off')
+const cr = Array.from({ length: 12 }, (_, i) => ({ type: 'supp', kind: 'creatine', date: `2026-12-${String(6 - (i % 6)).padStart(2, '0')}` }))
+assert.strictEqual(L.creatineSat(cr, '2026-12-06'), Math.round(6 / 24 * 100))
+assert.strictEqual(L.creatineSat([{ type: 'supp', kind: 'creatine', date: '2026-10-01' }], '2026-12-06'), 0)
+console.log('boost ok')

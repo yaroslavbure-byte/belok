@@ -213,3 +213,21 @@ export function contributions(entries, type, bodyWeight, today = todayKey()) {
   const lost = last && rest > 0 ? form(entries, type, bodyWeight, last.date).ctl - form(entries, type, bodyWeight, today).ctl : 0
   return { sessions, rest, lost }
 }
+
+// caffeine (pre-workout) over time: in blood 15–45 min, peak ~1 h, 50–75% cleared in 3–6 h (ISSN 2010/2021)
+export function boostPhase(start, now) {
+  const t = (now - start) / 60000
+  if (t < 0 || t >= 300) return { phase: 'off', level: 0, left: 0 }
+  if (t < 45) return { phase: 'up', level: 0.35 + 0.65 * t / 45, left: 45 - t }
+  if (t < 180) return { phase: 'peak', level: 1, left: 180 - t }
+  return { phase: 'fade', level: 1 - 0.8 * (t - 180) / 120, left: 300 - t }
+}
+
+// creatine is not a quick boost: 3–5 g/day fills muscle stores over ~3–4 weeks, they drain over ~4–6 weeks off (ISSN 2007/2017)
+// shortcut: share of the last 28 days with a dose, full at 24 — upgrade to a fill/decay model if users ask why it differs
+export function creatineSat(entries, today) {
+  const t = Date.parse(today)
+  const days = new Set(entries.filter(e => e.type === 'supp' && e.kind === 'creatine')
+    .map(e => e.date).filter(d => { const a = (t - Date.parse(d)) / 864e5; return a >= 0 && a < 28 }))
+  return Math.min(100, Math.round(days.size / 24 * 100))
+}

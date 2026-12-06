@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
 import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO } from './muscles.jsx'
 import * as L from './logic.js'
+import { PreShow, CreatineShow, BoostChip } from './Boost.jsx'
 import runnerImg from './runner.webp'
 
 function usePersist(key, init) {
@@ -100,6 +101,7 @@ export default function App() {
   const today = entries.filter(e => e.date === day)
   const add = e => setEntries(list => [...list, { id: uid(), date: L.todayKey(), ...e }])
   const remove = id => setEntries(list => list.filter(e => e.id !== id))
+  const patch = (id, ch) => setEntries(list => list.map(e => e.id === id ? { ...e, ...ch } : e))
 
   // phone-style banners, one at a time
   const [queue, setQueue] = useState([])
@@ -197,6 +199,7 @@ export default function App() {
         </div>
       </header>
       <main key={tab} className="tab-in">
+        {(() => { const b = today.find(e => e.type === 'supp' && e.kind === 'pre' && e.boost && !e.boostOff); return b && <BoostChip key={b.id} entry={b} onOff={() => patch(b.id, { boostOff: true })} /> })()}
         {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} goTrain={() => setTab('train')} />}
         {tab === 'today' && <Today {...ctx} />}
         {tab === 'train' && <Training {...ctx} />}
@@ -319,7 +322,7 @@ function Training(ctx) {
         <button className="choice green" onClick={() => setView('strength')}><span>Силовая</span><DumbbellPhotoArt /></button>
       </div>
       <Plans plans={ctx.plans} setPlans={ctx.setPlans} active={ctx.active} open={id => setView('plan:' + id)} />
-      <Supplements today={today} add={ctx.add} remove={remove} />
+      <Supplements today={today} entries={ctx.entries} add={ctx.add} remove={remove} />
       <HistoryAccordion entries={ctx.entries} remove={remove} />
     </>
   )
@@ -1208,8 +1211,21 @@ const SUPPS = [
   { id: 'pills', name: 'Таблетки', sub: 'мои добавки', Art: PillsArt },
 ]
 
-function Supplements({ today, add, remove }) {
+function Supplements({ today, entries, add, remove }) {
   const taken = id => today.find(e => e.type === 'supp' && e.kind === id)
+  const [show, setShow] = useState(null)
+  const tap = id => {
+    const t = taken(id)
+    if (t) return remove(t.id)
+    if (id === 'pre') return setShow({ id })
+    if (id === 'creatine') {
+      const from = L.creatineSat(entries, L.todayKey())
+      add({ type: 'supp', kind: id })
+      const to = L.creatineSat([...entries, { type: 'supp', kind: 'creatine', date: L.todayKey() }], L.todayKey())
+      return setShow({ id, from, to, days: Math.round(to / 100 * 24) })
+    }
+    add({ type: 'supp', kind: id })
+  }
   return (
     <div className="card supp-card">
       <div className="fb-title">Перед тренировкой</div>
@@ -1217,7 +1233,7 @@ function Supplements({ today, add, remove }) {
         {SUPPS.map(({ id, name, sub, Art }) => {
           const t = taken(id)
           return (
-            <button key={id} className={'supp' + (t ? ' on' : '')} onClick={() => t ? remove(t.id) : add({ type: 'supp', kind: id })} aria-pressed={!!t}>
+            <button key={id} className={'supp' + (t ? ' on' : '')} onClick={() => tap(id)} aria-pressed={!!t}>
               <span className="supp-check">✓</span>
               <Art />
               <b>{name}</b>
@@ -1226,6 +1242,8 @@ function Supplements({ today, add, remove }) {
           )
         })}
       </div>
+      {show?.id === 'pre' && <PreShow onDone={boost => { add({ type: 'supp', kind: 'pre', ...(boost ? { boost: Date.now() } : {}) }); setShow(null) }} />}
+      {show?.id === 'creatine' && <CreatineShow from={show.from} to={show.to} days={show.days} onDone={() => setShow(null)} />}
     </div>
   )
 }

@@ -758,3 +758,14 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .db-todo b { font-size: 14px; } .db-todo span { font-size: 13px; color: #B9AFC2; font-weight: 600; }
 .db-ex { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-top: 1px solid #241F29; font-size: 14px; }
 .db-ex span { font-weight: 700; } .db-ex b { color: #B9AFC2; font-weight: 600; text-align: right; }
+
+.mus.f { fill: #F5B544; }
+.db-legend .f::before { background: #F5B544; box-shadow: 0 0 8px #F5B544; }
+.trend .bodymap { width: 100%; }
+.trend-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.trend-h b { font-size: 17px; font-weight: 800; } .trend-h span { font-size: 13px; color: #A797AD; font-weight: 600; }
+.trend-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; margin-top: 8px; font-size: 14px; }
+.trend-row b { font-size: 13px; } .trend-row span { font-weight: 600; line-height: 1.35; }
+.trend-row.g { background: rgba(255, 59, 47, .09); } .trend-row.g b { color: #E5302B; }
+.trend-row.f { background: rgba(245, 181, 68, .14); } .trend-row.f b { color: #C98613; }
+.app.dark .trend-row.g { background: rgba(255, 59, 47, .14); } .app.dark .trend-row.f { background: rgba(245, 181, 68, .14); }

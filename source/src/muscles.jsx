@@ -88,7 +88,7 @@ export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Пл
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
 // worked muscles light up red over the grey body; outlines traced from the user's markup (tools/musclemap.py)
-// exId: one exercise (main / helper). load: a whole day, { muscle: { r: strength 0..1, b: cardio 0..1 } }
+// exId: one exercise (main / helper). load: { muscle: { r: strength 0..1, b: cardio 0..1, f: fading 0..1 } }
 export function BodyMap({ exId, load }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const side = (view, img, x, label) => (
@@ -101,6 +101,7 @@ export function BodyMap({ exId, load }) {
             return l && <g key={k}>
               {l.b > 0 && <path className="mus b" d={d} style={{ opacity: l.b }} />}
               {l.r > 0 && <path className="mus r" d={d} style={{ opacity: l.r }} />}
+              {l.f > 0 && <path className="mus f" d={d} style={{ opacity: l.f }} />}
             </g>
           }
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
@@ -158,4 +159,34 @@ export function dayMuscles(today, before, rideLoad) {
   const fresh = BIG.filter(k => !load[k] && !recent.has(k)).map(k => MUSCLE_INFO[k][0].toLowerCase())
   const light = rows.filter(r => r.sets < 2 && BIG.includes(r.k)).map(r => r.name.toLowerCase())
   return { load, rows, fresh: fresh.slice(0, 3), light, cardio }
+}
+
+// ride load → session level (Edwards TRIMP ≈ zone weight × minutes)
+export const rideLevel = t => t < 60 ? 'легко' : t < 150 ? 'нормально' : t < 260 ? 'тяжело' : 'на пределе'
+
+// last 6 weeks up to `date`: each set fades with a ~10-day half-life-ish decay (detraining starts after ~2 weeks off)
+export function bodyTrend(entries, date, rideLoad) {
+  const day = d => Date.parse(d) / 864e5, now = day(date)
+  const score = {}, last = {}
+  const put = (k, w, d) => { score[k] = (score[k] || 0) + w; if (!last[k] || d > last[k]) last[k] = d }
+  for (const e of entries) {
+    const age = now - day(e.date)
+    if (age < 0 || age > 42) continue
+    const w = Math.exp(-age / 10)
+    if (e.type === 'set' && EX_MUSCLES[e.exId]) {
+      for (const k of EX_MUSCLES[e.exId].p) put(k, w, e.date)
+      for (const k of EX_MUSCLES[e.exId].s) put(k, w / 2, e.date)
+    }
+    if (e.type === 'bike') for (const k of [...BIKE.p, ...BIKE.s]) put('~' + k, w * rideLoad(e) / 120, e.date)
+  }
+  const load = {}, grow = [], fade = []
+  for (const k of Object.keys(score)) {
+    const m = k.replace('~', ''), off = now - day(last[k])
+    const l = load[m] ||= { r: 0, b: 0, f: 0 }
+    if (k[0] === '~') { if (off < 10) l.b = Math.min(1, 0.25 + score[k] / 8); continue }
+    if (off >= 10) { l.f = 0.55; if (MUSCLE_INFO[m]) fade.push({ name: MUSCLE_INFO[m][0], off }) }
+    else { l.r = Math.min(1, 0.25 + score[k] / 10); if (MUSCLE_INFO[m] && score[k] >= 1) grow.push(MUSCLE_INFO[m][0]) }
+  }
+  fade.sort((a, b) => b.off - a.off)
+  return { load, grow, fade }
 }

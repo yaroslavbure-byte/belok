@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel } from './muscles.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
 
@@ -968,7 +968,7 @@ function DayBody({ entries, p }) {
         <div key={e.id} className="db-row cardio">
           <span className="db-name">Вело {e.minutes} мин</span>
           <span className="db-bar"><i className="blue" style={{ width: Math.min(100, L.rideLoad(e) / 3) + '%' }} /></span>
-          <span className="db-lv blue">{L.PACES.find(x => x.id === e.main).name.toLowerCase()}</span>
+          <span className={'db-lv ' + tone[rideLevel(L.rideLoad(e))]}>{rideLevel(L.rideLoad(e))}</span>
         </div>
       ))}
       {(d.light.length > 0 || d.fresh.length > 0) && <div className="db-todo">
@@ -1483,6 +1483,21 @@ function CalendarButton({ entries, p }) {
   )
 }
 
+// calendar: what the last weeks built up to the chosen day, and what is fading from neglect
+function BodyTrend({ entries, date }) {
+  const t = bodyTrend(entries, date, L.rideLoad)
+  if (!t.grow.length && !t.fade.length && !Object.keys(t.load).length) return null
+  return (
+    <div className="card trend">
+      <div className="trend-h"><b>Тело за 6 недель</b><span>на {new Date(date + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</span></div>
+      <BodyMap load={t.load} />
+      <div className="db-legend"><span className="r">развивается</span><span className="b">кардио</span><span className="f">затухает</span></div>
+      {t.grow.length > 0 && <div className="trend-row g"><b>Развивается</b><span>{t.grow.join(', ').toLowerCase()}</span></div>}
+      {t.fade.length > 0 && <div className="trend-row f"><b>Затухает</b><span>{Object.entries(t.fade.reduce((g, x) => ((g[x.off] ||= []).push(x.name.toLowerCase()), g), {})).sort((a, b) => b[0] - a[0]).map(([off, n]) => `${n.join(', ')} — ${off} дн. без нагрузки`).join('; ')}</span></div>}
+    </div>
+  )
+}
+
 function Calendar({ entries, p, onClose }) {
   const today = L.todayKey()
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
@@ -1526,6 +1541,7 @@ function Calendar({ entries, p, onClose }) {
           <div className="cal-legend"><span><i className="d-bike" />вело</span><span><i className="d-set" />силовая</span><span><i className="d-food" />еда</span><span><i className="d-full" />белок добран</span></div>
         </div>
         <DayDetail key={sel} date={sel} list={byDate[sel] || []} p={p} />
+        <BodyTrend entries={entries} date={sel} />
       </div>
     </div>
   )

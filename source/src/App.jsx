@@ -103,13 +103,14 @@ export default function App() {
   const add = e => setEntries(list => [...list, { id: uid(), date: L.todayKey(), ...e }])
   const remove = id => setEntries(list => list.filter(e => e.id !== id))
   const patch = (id, ch) => setEntries(list => list.map(e => e.id === id ? { ...e, ...ch } : e))
+  const [task, setTask] = usePersist('fit.task', null)  // "in progress" burn task from Баланс дня
 
   // phone-style banners, one at a time
   const [queue, setQueue] = useState([])
   const notify = n => setQueue(q => [...q, n])
   const [savedRem, setReminders] = usePersist('fit.reminders', {})
   const reminders = { kinds: ['creatine', 'pills'], time: '20:00', morning: true, cardio: true, cardioTime: '19:00', ...savedRem }
-  const ctx = { p, setProfile, entries, today, add, remove, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
+  const ctx = { p, setProfile, entries, today, add, remove, setTask, custom, setCustom, setTab, plans, setPlans, runs, setRuns, active, setActive, notify, reminders }
 
   // steps from the phone's step counter: one auto entry per day, kept in sync
   const syncNative = () => {
@@ -205,6 +206,7 @@ export default function App() {
         </div>
       </header>
       <main key={tab} className="tab-in">
+        {task && <TaskChip task={task} today={today} p={p} onDone={() => { if (task.kind === 'bike') add({ type: 'bike', minutes: task.amount, main: task.main, sometimes: [], kcal: task.kcal }); setTask(null) }} onCancel={() => setTask(null)} />}
         {(() => { const b = today.find(e => e.type === 'supp' && e.kind === 'pre' && e.boost && !e.boostOff); return b && <BoostChip key={b.id} entry={b} onOff={() => patch(b.id, { boostOff: true })} /> })()}
         {(tab === 'today' || tab === 'train') && <Nag today={today} reminders={reminders} add={add} goTrain={() => setTab('train')} />}
         {tab === 'today' && <Today {...ctx} />}
@@ -406,6 +408,21 @@ function HistoryAccordion({ entries, remove }) {
 }
 
 /* ---------- Баланс дня: always stay in a deficit ---------- */
+// pinned until done: a bike task logs the ride on "Выполнил", a steps task just tracks the phone's step count
+function TaskChip({ task, today, onDone, onCancel }) {
+  const steps = today.filter(e => e.type === 'steps').reduce((s, e) => s + e.value, 0)
+  const left = task.kind === 'steps' ? Math.max(0, task.target - steps) : 0
+  return (
+    <div className="task-chip">
+      <span className="tc-ico">{task.kind === 'bike' ? '🚴' : '👟'}</span>
+      <span className="tc-t"><b>В процессе: {task.what.toLowerCase()}</b>
+        <small>{task.kind === 'bike' ? `${task.amount} мин · ≈${fmt(task.kcal)} ккал` : left ? `осталось ${fmt(left)} шагов · ≈${fmt(task.kcal)} ккал` : 'шаги набраны!'}</small></span>
+      <button className="tc-done" onClick={onDone}>Выполнил</button>
+      <button className="tc-x" onClick={onCancel} aria-label="Отменить">✕</button>
+    </div>
+  )
+}
+
 const balTone = d => d >= L.SAFE_DEFICIT ? 'ok' : d > 0 ? 'mid' : 'bad'
 function BalanceCard({ today, entries, p, open }) {
   const b = L.balance(today, p, L.bikeFactor(entries, p))
@@ -418,8 +435,12 @@ function BalanceCard({ today, entries, p, open }) {
   )
 }
 
-function Balance({ today, entries, p, back }) {
+function Balance({ today, entries, p, back, setTask }) {
   const [more, setMore] = useState(0)
+  const [pick, setPick] = useState(null)
+  const factor = L.bikeFactor(entries, p)
+  const kcalOf = w => w.kind === 'bike' ? L.bikeKcal({ minutes: w.amount, main: w.main }, p, factor) : w.kind === 'steps' ? Math.round(w.amount * 0.0005 * p.weight) : 0
+  const stepsNow = today.filter(e => e.type === 'steps').reduce((s, e) => s + e.value, 0)
   const b = L.balance(today, p, L.bikeFactor(entries, p), more)
   return (
     <>
@@ -439,7 +460,11 @@ function Balance({ today, entries, p, back }) {
       </div>
       {b.need > 0 ? <div className="card bal-ways">
         <div className="ex-label">Чтобы остаться в минусе {L.SAFE_DEFICIT}, сожги ≈{fmt(b.need)} ккал — любой вариант:</div>
-        {b.ways.map(w => <div key={w.what} className="bal-way"><span>{w.what}</span><b>{fmt(w.amount)} {w.unit}</b></div>)}
+        {b.ways.map(w => <div key={w.what} className={'bal-way' + (w.kind ? ' tap' : '') + (pick === w.what ? ' on' : '')} onClick={() => w.kind && setPick(pick === w.what ? null : w.what)}>
+          <div className="bw-row"><span>{w.what}</span><b>{fmt(w.amount)} {w.unit}</b></div>
+          {pick === w.what && <div className="bw-go"><span>сожжёшь ≈{fmt(kcalOf(w))} ккал</span>
+            <button onClick={e => { e.stopPropagation(); setTask({ ...w, kcal: kcalOf(w), ...(w.kind === 'steps' ? { target: stepsNow + w.amount } : {}), at: Date.now() }); back() }}>Начать</button></div>}
+        </div>)}
       </div> : <div className="card bal-ways ok"><b>Ничего делать не нужно.</b><span>{more ? `Даже с +${more} ккал` : 'Сейчас'} ты в минусе {fmt(b.deficit)} ккал — запас {fmt(b.room)} ккал.</span></div>}
       <div className="bal-note">Цель — минус {L.SAFE_DEFICIT} ккал в день (≈0,5 кг жира в неделю). Этот запас покрывает ошибку подсчёта, так что даже при неточности ты не уйдёшь в «поддержание».</div>
     </>

@@ -1034,3 +1034,12 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .bal-note { font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin: 6px 4px 14px; }
 .app.dark .bal-bar { background: #2A2530; } .app.dark .bal-bar em { background: #F2EEF5; } .app.dark .bal-nums div, .app.dark .bal-way { background: #221E27; } .app.dark .bal-way b { color: #F2EEF5; }
 .app.dark .bal-hero .bal-say { color: #C9BECD; } .app.dark .bal-ways.ok { background: #1D3527; color: #8FD6A8; }
+
+.bal-way { flex-direction: column; } .bw-row { display: flex; justify-content: space-between; width: 100%; }
+.bal-way.tap { cursor: pointer; } .bal-way.tap .bw-row b::after { content: ' ›'; color: #A797AD; } .bal-way.on { outline: 2px solid #6CC08B; }
+.bw-go { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; animation: db-in .25s ease both; }
+.bw-go span { font-size: 14px; color: #2F7A50; font-weight: 800; } .bw-go button { padding: 9px 18px; border-radius: 99px; background: #6CC08B; color: #fff; font-weight: 800; }
+.task-chip { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 20px; background: #E3F5EA; border: 1.5px solid #A8DDBC; animation: db-in .3s ease both; }
+.tc-ico { font-size: 22px; } .tc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .tc-t b { font-size: 14px; color: #1F5C3A; } .tc-t small { font-size: 12px; color: #3F8F63; font-weight: 700; }
+.tc-done { padding: 8px 12px; border-radius: 99px; background: #6CC08B; color: #fff; font-weight: 800; font-size: 13px; } .tc-x { color: #3F8F63; font-weight: 800; padding: 6px; }
+.app.dark .task-chip { background: #1D3527; border-color: #2F5C42; } .app.dark .tc-t b { color: #CFF1DB; } .app.dark .tc-t small, .app.dark .tc-x { color: #8FD6A8; }

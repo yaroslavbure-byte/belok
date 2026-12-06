@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO } from './muscles.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
 
@@ -76,14 +76,6 @@ const ABS_EX = [
 ].map(([id, name, compound, pose, load, unit]) => ({ id, name, pose, mode: 'body', compound, load, unit }))
 
 const CATS = [['db', 'Гантели', DB_EX], ['bar', 'Гриф', BAR_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX], ['grip', 'Кисть', GRIP_EX]]
-const CAT_ICON = {
-  db: <><rect x="2" y="8" width="4" height="8" rx="1.5" /><rect x="18" y="8" width="4" height="8" rx="1.5" /><rect x="6" y="11" width="12" height="2" rx="1" /></>,
-  bar: <><rect x="1" y="11" width="22" height="2" rx="1" /><rect x="4" y="6" width="3" height="12" rx="1.2" /><rect x="17" y="6" width="3" height="12" rx="1.2" /></>,
-  body: <><circle cx="12" cy="4.5" r="2.5" /><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></>,
-  abs: <><rect x="7" y="3" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="3" width="4.4" height="5" rx="1.6" /><rect x="7" y="9.5" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="9.5" width="4.4" height="5" rx="1.6" /><rect x="7" y="16" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="16" width="4.4" height="5" rx="1.6" /></>,
-  grip: <path d="M7 21v-6l-2-4a1.5 1.5 0 0 1 2.6-1.5L9 12V5a1.5 1.5 0 0 1 3 0v5-6.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v9c0 3-1.5 5-3 7z" />,
-  own: <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" />,
-}
 const allEx = custom => [...CATS.flatMap(c => c[2]), ...custom]
 
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
@@ -729,7 +721,8 @@ function PlanDone({ s, onClose }) {
 }
 
 function Strength({ p, setProfile, add, remove, today, entries, custom, setCustom, done }) {
-  const [filter, setFilter] = useState('bar')
+  const [filter, setFilter] = useState('db')
+  const [finder, setFinder] = useState(false)
   const [ex, setEx] = useState(null)
   const [sessionIds, setSessionIds] = useState([])
   const [finished, setFinished] = useState(null)
@@ -757,16 +750,16 @@ function Strength({ p, setProfile, add, remove, today, entries, custom, setCusto
   return (
     <>
       <BackRow title="Силовая" onBack={sessionIds.length ? finish : done} />
-      <div className="cat-grid">
-        {cats.map(([id, label, l], i) => (
-          <button key={id} className={'cat-tile' + ((cats.find(c => c[0] === filter) || cats[0])[0] === id ? ' on' : '')}
-            style={{ gridColumn: `span ${cats.length === 5 && i >= 3 ? 3 : 2}` }} onClick={() => setFilter(id)}>
-            <svg viewBox="0 0 24 24" className="cat-ico">{CAT_ICON[id]}</svg>
-            <b>{label}</b><small>{l.length} упр.</small>
-          </button>
+      <div className={'seg-cats' + (cats.length > 5 ? ' many' : '')} style={{ '--n': cats.length, '--i': Math.max(0, cats.findIndex(c => c[0] === filter)) }}>
+        <i className="seg-thumb" />
+        {cats.map(([id, label]) => (
+          <button key={id} className={(cats.find(c => c[0] === filter) || cats[0])[0] === id ? 'on' : ''} onClick={() => setFilter(id)}>{label}</button>
         ))}
       </div>
-      <button className="link-btn" onClick={() => setAdding(true)}>+ Своё упражнение</button>
+      <div className="ex-tools">
+        <button className="link-btn" onClick={() => setAdding(true)}>+ Своё упражнение</button>
+        <button className="find-btn" onClick={() => setFinder(true)}><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></svg>На мышцу</button>
+      </div>
       <div className="ex-grid">
         {list.map(x => (
           <button key={x.id} className="ex-card" onClick={() => setEx(x)}>
@@ -776,8 +769,43 @@ function Strength({ p, setProfile, add, remove, today, entries, custom, setCusto
           </button>
         ))}
       </div>
+      {finder && <MuscleFinder custom={custom} onClose={() => setFinder(false)} onPick={x => { setFinder(false); setEx(x) }} />}
       {adding && <CustomEx onClose={() => setAdding(false)} onSave={x => { setCustom(c => [...c, x]); setFilter('own'); setAdding(false) }} />}
     </>
+  )
+}
+
+const GEAR = [['all', 'Всё'], ['db', 'Гантели'], ['bar', 'Гриф'], ['none', 'Без снаряжения']]
+const gearOf = x => x.mode === 'one' || x.mode === 'pair' ? 'db' : x.mode === 'bar' ? 'bar' : x.mode === 'body' ? 'none' : 'other'
+
+// pick a muscle → every exercise that trains it, main ones first; optional gear filter
+function MuscleFinder({ custom, onClose, onPick }) {
+  const list = allEx(custom)
+  const muscles = Object.keys(MUSCLE_INFO).filter(k => list.some(x => EX_MUSCLES[x.id]?.p.includes(k)))
+  const [m, setM] = useState(null)
+  const [gear, setGear] = useState('all')
+  const found = m ? list.filter(x => EX_MUSCLES[x.id] && (EX_MUSCLES[x.id].p.includes(m) || EX_MUSCLES[x.id].s.includes(m)))
+    .filter(x => gear === 'all' || gearOf(x) === gear)
+    .sort((a, b) => EX_MUSCLES[b.id].p.includes(m) - EX_MUSCLES[a.id].p.includes(m)) : []
+  return (
+    <Sheet onClose={onClose} title="Что качаем?">
+      <div className="mf-chips">{muscles.map(k => (
+        <button key={k} className={m === k ? 'on' : ''} onClick={() => setM(k)}>{MUSCLE_INFO[k][0].replace(/ \(.*\)/, '')}</button>
+      ))}</div>
+      {m && <>
+        <div className="mf-gear">{GEAR.map(([g, t]) => <button key={g} className={gear === g ? 'on' : ''} onClick={() => setGear(g)}>{t}</button>)}</div>
+        <div className="mf-list">
+          {found.length ? found.map(x => (
+            <button key={x.id} className="mf-row" onClick={() => onPick(x)}>
+              <span className="mf-pic"><Figure pose={x.pose} size={52} /></span>
+              <span className="mf-name">{x.name}<small>{EX_MUSCLES[x.id].p.includes(m) ? 'главная мышца' : 'помогает'} · {{ db: 'гантели', bar: 'гриф', none: 'свой вес', other: 'другое' }[gearOf(x)]}</small></span>
+              <span className={'mf-dot' + (EX_MUSCLES[x.id].p.includes(m) ? ' p' : '')} />
+            </button>
+          )) : <div className="mf-none">С таким снаряжением нет — выбери «Всё».</div>}
+        </div>
+      </>}
+      {!m && <div className="mf-none">Выбери мышцу — покажу все упражнения на неё.</div>}
+    </Sheet>
   )
 }
 

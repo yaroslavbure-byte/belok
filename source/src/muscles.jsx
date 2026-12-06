@@ -93,8 +93,9 @@ export function BodyMap({ exId, load }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const side = (view, img, x, label) => (
     <g transform={`translate(${x} 0)`}>
+      <mask id={'bm-' + view} style={{ maskType: 'alpha' }}><image href={img} width="520" height="610" /></mask>
       <image href={img} width="520" height="610" />
-      <g className="mus-glow" filter="url(#bmGlow)">
+      <g className="mus-glow" mask={`url(#bm-${view})`}><g filter="url(#bmGlow)">
         {Object.entries(BODY_PATHS[view]).map(([k, d]) => {
           if (load) {
             const l = load[k]
@@ -107,7 +108,7 @@ export function BodyMap({ exId, load }) {
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
           return t && <path key={k} className={'mus ' + t} d={d} />
         })}
-      </g>
+      </g></g>
       <text x="260" y="640" className="bm-label">{label}</text>
     </g>
   )

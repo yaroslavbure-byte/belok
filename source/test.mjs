@@ -68,3 +68,12 @@ const ach = L.dayAchievements([{ type: 'set' }, { type: 'protein', value: 160 },
 assert.strictEqual(ach.good.length, 4, JSON.stringify(ach)); assert.ok(ach.title.includes('удар'))
 assert.ok(L.dayAchievements([], p).title.includes('без'))
 console.log('contrib ok')
+
+// strap: 850 gross in 60 min → minus resting 81 → 769 for the day; table (472) learns ×1.63
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 769)
+const strap = [{ type: 'bike', minutes: 60, main: 'mid', device: 850 }]
+const fac = L.bikeFactor(strap, p)
+assert.ok(Math.abs(fac - 769 / 472) < 0.01, String(fac))
+assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 769) <= 2)
+assert.strictEqual(L.bikeFactor([], p), 1)
+console.log('strap ok')

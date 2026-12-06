@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
 import { MuscleCard, groupOf, GROUPS } from './muscles.jsx'
@@ -354,25 +354,28 @@ function Bike({ p, add, entries, done, onSaved }) {
   const [share, setShare] = useState(0.25)
   const [speed, setSpeed] = useState('')
   const [hr, setHr] = useState('')
+  const [dev, setDev] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(BIKE_LINES)
-  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, share, speed: num(speed), hr: num(hr) }, p) : 0
+  const factor = useMemo(() => L.bikeFactor(entries, p), [entries, p])
+  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, share, speed: num(speed), hr: num(hr), device: num(dev) }, p, factor) : 0
+  const gross = est ? Math.round(est + L.restKcal(p, mins)) : 0  // what a strap would show
 
   const submit = () => {
-    const ride = { minutes: mins, main, sometimes: some, ...(some.length ? { share } : {}), speed: num(speed), hr: num(hr) }
-    const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p) }
+    const ride = { minutes: mins, main, sometimes: some, ...(some.length ? { share } : {}), speed: num(speed), hr: num(hr), ...(num(dev) ? { device: num(dev) } : {}) }
+    const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p, factor) }
     const change = levelChange('Кардио', entries, entry, p)
     add(entry)
     onSaved?.(entry.id)
-    setResult({ kcal: entry.kcal, line: pick(), change })
+    setResult({ kcal: entry.kcal, gross: Math.round(entry.kcal + L.restKcal(p, mins)), line: pick(), change })
   }
-  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]); setShare(0.25) }
+  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]); setShare(0.25); setDev('') }
 
   if (result) return (
     <div className="card result">
       <Check />
-      <div className="r1">Ты сбросил примерно {result.kcal} ккал.</div>
-      <div className="r2">Отлично. Подход засчитан.</div>
+      <div className="r1">Ты сжёг примерно {result.gross} ккал.</div>
+      <div className="r2">В день засчитано +{result.kcal}: ещё {result.gross - result.kcal} — это покой, он уже в норме дня.</div>
       <div className="r3">{result.line}</div>
       <LevelLine change={result.change} />
       <button className="main-btn" onClick={again}>Ещё заезд</button>
@@ -386,8 +389,9 @@ function Bike({ p, add, entries, done, onSaved }) {
       <div className="bk-hero">
         <div className="bk-est">
           <span>примерно</span>
-          <b>{est ? fmt(est) : '—'}<small> ккал</small></b>
-          <span>{mins ? `${mins} мин` : 'выбери время'}{main ? ` · ${L.PACES.find(x => x.id === main).name.toLowerCase()}` : ''}{num(hr) ? ' · по пульсу' : ''}</span>
+          <b>{gross ? fmt(gross) : '—'}<small> ккал</small></b>
+          <span>{mins ? `${mins} мин` : 'выбери время'}{main ? ` · ${L.PACES.find(x => x.id === main).name.toLowerCase()}` : ''}{num(dev) ? ' · с датчика' : num(hr) ? ' · по пульсу' : factor !== 1 ? ' · под тебя' : ''}</span>
+          {est > 0 && <span className="bk-net">в день +{fmt(est)} (покой уже учтён)</span>}
         </div>
         <BikeArt />
       </div>
@@ -422,14 +426,18 @@ function Bike({ p, add, entries, done, onSaved }) {
               <button key={v} className={share === v ? 'on' : ''} onClick={() => setShare(v)}>{t}</button>
             ))}</div>
           </>}
-          <div className="bk-why">Считаю по таблице нагрузок Compendium 2024 и твоему обмену: вес, рост, возраст, пол{p.fat ? ', % жира' : ''}. С пульсом — ещё точнее.</div>
+          <div className="bk-why">Таблица нагрузок Compendium 2024 + твой обмен: вес, рост, возраст, пол{p.fat ? ', % жира' : ''}. Точнее всего — ккал с датчика.</div>
         </>}
+      </div>
+      <div className="card bk-card bk-dev">
+        <label><span className="ex-label">Ккал с датчика</span><input inputMode="numeric" placeholder="что показал пульсометр" value={dev} onChange={e => setDev(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
+        <small>{factor !== 1 ? `По твоим заездам с датчиком ты сжигаешь в ${fmt1(factor)}× больше таблицы — без датчика считаю с этой поправкой.` : 'Введи хотя бы раз — приложение подстроится под тебя и без датчика будет считать точнее.'}</small>
       </div>
       <div className="card bk-card bk-two">
         <label><span className="ex-label">Пульс</span><input inputMode="numeric" placeholder="уд/мин" value={hr} onChange={e => setHr(e.target.value.replace(/\D/g, '').slice(0, 3))} /><small>ккал точнее</small></label>
         <label className={num(hr) ? 'off' : ''}><span className="ex-label">Скорость</span><input inputMode="decimal" placeholder="км/ч" value={speed} disabled={!!num(hr)} onChange={e => setSpeed(e.target.value)} /><small>{num(hr) ? 'не нужна с пульсом' : 'необязательно'}</small></label>
       </div>
-      <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать{est ? ` · ≈${fmt(est)} ккал` : ''}</button>
+      <button className="main-btn" disabled={!mins || !main} onClick={submit}>Засчитать{gross ? ` · ≈${fmt(gross)} ккал` : ''}</button>
     </>
   )
 }

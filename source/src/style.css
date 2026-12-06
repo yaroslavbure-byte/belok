@@ -717,3 +717,9 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .bk-why { font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin-top: 12px; }
 .app.dark .bk-why { color: #7F7488; }
 .bk-card .chips { flex-wrap: wrap; overflow: visible; }
+
+.bk-net { font-size: 12px; font-weight: 700; opacity: .7; margin-top: 2px; }
+.bk-dev label { display: flex; flex-direction: column; gap: 6px; }
+.bk-dev input { font: inherit; font-size: 20px; font-weight: 800; padding: 12px 14px; border-radius: 14px; border: 0; background: #F4F6FC; color: inherit; width: 100%; box-sizing: border-box; }
+.app.dark .bk-dev input { background: #221E27; }
+.bk-dev small { display: block; font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin-top: 8px; }

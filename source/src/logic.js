@@ -35,16 +35,27 @@ export function hrKcal(minutes, hr, p) {
   return Math.max(0, Math.round((perMin - bmr(p) / 1440) * minutes))
 }
 
-// net kcal = (MET − 1) × own resting burn per minute: "corrected MET" (Compendium 2024) so weight, height, age, sex (or fat %) all count;
-// resting burn is already in the day base, hence −1
-export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr }, p) {
+// resting burn for these minutes: a chest strap / watch counts it in, the day base already has it
+export const restKcal = (p, minutes) => bmr(p) / 1440 * minutes
+
+// net kcal for the day. Priority: strap reading > heart rate (Keytel) > pace.
+// Pace: (MET − 1) × own resting burn per minute ("corrected MET", Compendium 2024), × personal factor learned from strap rides
+export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device }, p, factor = 1) {
+  if (device > 0) return Math.max(0, Math.round(device - restKcal(p, minutes)))
   if (hr > 0) return hrKcal(minutes, hr, p)
   let met = mix(main, sometimes, 'met', share)
   if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%
     const target = speed < 15 ? 4.2 : speed < 20 ? 5.8 : speed <= 25 ? 6.8 : 8.8
     met *= 1 + Math.max(-0.1, Math.min(0.1, (target / met - 1) / 2))
   }
-  return Math.max(0, Math.round((met - 1) * bmr(p) / 1440 * minutes))
+  return Math.max(0, Math.round((met - 1) * bmr(p) / 1440 * minutes * factor))
+}
+
+// how much harder your body works than the table says: median of strap net / table net over the last 5 strap rides
+export function bikeFactor(entries, p) {
+  const r = entries.filter(e => e.type === 'bike' && e.device > 0 && e.main).slice(-5)
+    .map(e => bikeKcal(e, p) / Math.max(1, bikeKcal({ ...e, device: 0, hr: 0 }, p))).sort((a, b) => a - b)
+  return r.length ? Math.min(4, Math.max(0.6, r[r.length >> 1])) : 1
 }
 
 export function liftedKg(mode, kg, bodyWeight) {

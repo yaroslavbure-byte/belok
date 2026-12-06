@@ -6,11 +6,11 @@ assert.strictEqual(L.bmr(p), 10 * 87 + 6.25 * 189 - 105 + 5)
 // pace = Keytel at zone HR: 21 y → max HR 193.3; mid 75% → 145 bpm
 const near = (a, b, d = 3) => assert.ok(Math.abs(a - b) <= d, `${a} vs ${b}`)
 near(L.bikeKcal({ minutes: 60, main: 'mid' }, p), L.hrKcal(60, 0.75 * 193.3, p))
-near(L.bikeKcal({ minutes: 60, main: 'mid' }, p), 749)
-near(L.bikeKcal({ minutes: 60, main: 'vlight' }, p), 399)
+near(L.bikeKcal({ minutes: 60, main: 'mid' }, p), 666)  // ×0.9 caution on gross
+near(L.bikeKcal({ minutes: 60, main: 'vlight' }, p), 351)
 const vm = L.bikeKcal({ minutes: 60, main: 'vlight', sometimes: ['mid'], share: 0.25 }, p)
-near(vm, 0.75 * 399 + 0.25 * 749)
-assert.ok(L.bikeKcal({ minutes: 60, main: 'mid' }, { ...p, weight: 60 }) < 749)
+near(vm, 0.75 * 351 + 0.25 * 666)
+assert.ok(L.bikeKcal({ minutes: 60, main: 'mid' }, { ...p, weight: 60 }) < 666)
 assert.strictEqual(Math.round(L.bmr({ ...p, fat: 20 })), Math.round(370 + 21.6 * 87 * 0.8))
 assert.strictEqual(L.setKcal(10, 87, 87, true), 6)
 assert.strictEqual(L.verdict(101), 'Худеешь')
@@ -61,7 +61,7 @@ const cb = L.contributions([ride, { ...ride, date: '2026-12-01' }], 'bike', 87, 
 assert.strictEqual(cb.sessions.length, 2); assert.strictEqual(cb.rest, 3); assert.ok(cb.lost > 0 && cb.sessions[0].effect > cb.sessions[1].effect)
 // user's real ride: 1 h, HR 139, 87 kg -> watch said 754 gross; net of resting should be close to the 700 table
 const hk = L.bikeKcal({ minutes: 60, main: 'mid', hr: 139 }, p)
-assert.ok(hk > 650 && hk < 720, String(hk))
+assert.ok(hk > 590 && hk < 640, String(hk))  // Polar 754 gross ×0.9 − 81 rest ≈ 598
 assert.strictEqual(L.stepKcal(3000, p), 0)
 assert.strictEqual(L.stepKcal(10000, p), Math.round(7000 * 0.0005 * 87))
 const dt = L.dayTotals([{ type: 'steps', value: 10000 }], p); assert.strictEqual(dt.walk, 305); assert.ok(dt.burned > L.baseDay(p))
@@ -71,10 +71,10 @@ assert.ok(L.dayAchievements([], p).title.includes('без'))
 console.log('contrib ok')
 
 // strap: 850 gross in 60 min → minus resting 81 → 769 for the day; mid table (749) learns ×1.03
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 769)
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 684)
 const strap = [{ type: 'bike', minutes: 60, main: 'mid', device: 850 }]
 const fac = L.bikeFactor(strap, p)
-assert.ok(Math.abs(fac - 769 / 749) < 0.01, String(fac))
-assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 769) <= 2)
+assert.ok(Math.abs(fac - 684 / 666) < 0.01, String(fac))
+assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 684) <= 2)
 assert.strictEqual(L.bikeFactor([], p), 1)
 console.log('strap ok')

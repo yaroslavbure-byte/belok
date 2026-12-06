@@ -33,9 +33,12 @@ export function hrKcal(minutes, hr, p, round = true) {
   const perMin = p.sex === 'f'
     ? (-20.4022 + 0.4472 * h - 0.1263 * p.weight + 0.074 * p.age) / 4.184
     : (-55.0969 + 0.6309 * h + 0.1988 * p.weight + 0.2017 * p.age) / 4.184
-  const k = Math.max(0, (perMin - bmr(p) / 1440) * minutes)
+  const k = Math.max(0, (perMin * CAUTION - bmr(p) / 1440) * minutes)
   return round ? Math.round(k) : k
 }
+
+// HR formulas and straps are ±10–20% for one person; user asked to sit near the low end, not at it
+export const CAUTION = 0.9
 
 // resting burn for these minutes: a chest strap / watch counts it in, the day base already has it
 export const restKcal = (p, minutes) => bmr(p) / 1440 * minutes
@@ -46,7 +49,7 @@ export const maxHr = p => 208 - 0.7 * p.age
 // net kcal for the day. Priority: strap reading > your heart rate > pace.
 // Pace = the heart rate of that zone (same zones as Polar) put through the same Keytel formula, so pace and pulse agree
 export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device }, p, factor = 1) {
-  if (device > 0) return Math.max(0, Math.round(device - restKcal(p, minutes)))
+  if (device > 0) return Math.max(0, Math.round(device * CAUTION - restKcal(p, minutes)))
   if (hr > 0) return hrKcal(minutes, hr, p)
   let kcal = mix(main, sometimes, id => hrKcal(minutes, pace(id).hr * maxHr(p), p, false), share)
   if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%

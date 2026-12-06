@@ -18,7 +18,7 @@ export function totals(entries) {
   return t
 }
 
-export const DEFAULT_PROFILE = { sex: 'm', weight: 85, height: 180, age: 25, activity: 1.375, kcal: null }
+export const DEFAULT_PROFILE = { sex: 'm', weight: 85, height: 180, age: 25, activity: 1.375, kcal: null, theme: 'dark', meals: false }
 export const ACTIVITY = [[1.2, 'Сидячий'], [1.375, 'Немного движения'], [1.55, 'Тренировки 3–5 раз'], [1.725, 'Каждый день']]
 
 // Mifflin–St Jeor × activity − 500 kcal: steady weight loss (~0.5 kg/week), never maintenance
@@ -125,3 +125,9 @@ export function fromOff(code, p) {
 
 export const IMG_BASE = 'https://images.openfoodfacts.org/images/products/'
 export const imgUrl = img => !img ? null : /^(https?|data|file):/.test(img) ? img : `${IMG_BASE}${img}.200.jpg`
+
+/* ---------- meals (optional, switched on in settings) ---------- */
+export const MEALS = [['breakfast', 'Завтрак', '☕', 0.3], ['lunch', 'Обед', '🍲', 0.4], ['dinner', 'Ужин', '🍝', 0.25], ['snack', 'Перекус', '🍎', 0.05]]
+export const guessMeal = (d = new Date()) => { const h = d.getHours(); return h >= 4 && h < 11 ? 'breakfast' : h >= 11 && h < 16 ? 'lunch' : h >= 16 && h < 21 ? 'dinner' : 'snack' }
+// old entries have no meal: the id starts with the time it was added (Date.now in base 36)
+export const mealOf = e => e.meal || guessMeal(new Date(e.t || parseInt(String(e.id).slice(0, 8), 36) || 0))

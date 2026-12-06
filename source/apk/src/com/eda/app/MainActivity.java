@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -27,7 +28,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 2, APK_VERSION = 2;
+  static final int BUNDLED_WEB = 3, APK_VERSION = 3;
   static final String BRANCH = "eda-app";
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
@@ -181,6 +182,17 @@ public class MainActivity extends Activity {
           return o.toString();
         } catch (Exception e) { return ""; }
       }
+    }
+
+    // light / dark theme from settings: system bars follow the page
+    @JavascriptInterface public void setBars(final boolean dark) {
+      runOnUiThread(() -> {
+        int bg = Color.parseColor(dark ? "#0B0A0D" : "#FFF4EE");
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(dark ? Color.parseColor("#120F15") : Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        w.setBackgroundColor(bg);
+      });
     }
 
     @JavascriptInterface public String vocab() {

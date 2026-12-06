@@ -127,7 +127,8 @@ function Sheet({ title, onClose, children }) {
 }
 
 /* ---------- product → how many grams ---------- */
-function Portion({ prod, grams0, onSave, onDelete, onFix }) {
+function Portion({ prod, grams0, meal0, meals, onSave, onDelete, onFix }) {
+  const [meal, setMeal] = useState(meal0 || L.guessMeal())
   const [g, setG] = useState(String(grams0 || prod.serving_g || (prod.pack_g && prod.pack_g <= 150 ? prod.pack_g : 100)))
   const v = L.portion(prod, num(g))
   const chips = [[50, '50 г'], [100, '100 г'], [200, '200 г'], prod.serving_g && [prod.serving_g, `порция ${fmt(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `вся упаковка ${fmt(prod.pack_g)} г`]]
@@ -147,7 +148,8 @@ function Portion({ prod, grams0, onSave, onDelete, onFix }) {
         <div className="por-m">{L.NUTRS.map(([k, n]) => <span key={k}>{n}<b>{v[k] == null ? '—' : fmt1(v[k]) + ' г'}</b></span>)}</div>
         <div className="por-x">{L.EXTRA.map(([k, n]) => v[k] != null && <span key={k}>{n} {fmt1(v[k])} г</span>)}</div>
       </div>
-      <button className="main-btn" disabled={!num(g)} onClick={() => onSave(num(g))}>{grams0 ? 'Сохранить' : 'Добавить'}</button>
+      {meals && <div className="chips meal-pick">{L.MEALS.map(([k, n, ic]) => <button key={k} className={'chip' + (meal === k ? ' on' : '')} onClick={() => setMeal(k)}>{ic} {n}</button>)}</div>}
+      <button className="main-btn" disabled={!num(g)} onClick={() => onSave(num(g), meals ? meal : undefined)}>{grams0 ? 'Сохранить' : 'Добавить'}</button>
       <div className="sub-btns">
         {onFix && <button onClick={onFix}>На упаковке другое</button>}
         {onDelete && <button className="danger" onClick={onDelete}>Удалить</button>}
@@ -179,8 +181,40 @@ function ManualForm({ code, base, onSave }) {
   )
 }
 
+/* ---------- meals card ---------- */
+function MealRing({ k, icon }) {
+  const R = 25, C = 2 * Math.PI * R
+  return (
+    <div className="meal-ring">
+      <svg viewBox="0 0 60 60" width="56" height="56">
+        <circle cx="30" cy="30" r={R} fill="none" className="mr-bg" strokeWidth="5" />
+        {k > 0 && <circle cx="30" cy="30" r={R} fill="none" className={'mr-fill' + (k > 1 ? ' over' : '')} strokeWidth="5" strokeLinecap="round"
+          strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, k))} transform="rotate(-90 30 30)" />}
+      </svg>
+      <span>{icon}</span>
+    </div>
+  )
+}
+function Meals({ list, goal, open, setOpen, row, onAdd }) {
+  return (
+    <div className="card meals">{L.MEALS.map(([k, name, icon, share]) => {
+      const items = list.filter(e => L.mealOf(e) === k), kcal = L.totals(items).kcal, budget = Math.round(goal * share)
+      return (
+        <div key={k} className="meal">
+          <div className="meal-row" onClick={() => setOpen(open === k ? null : k)}>
+            <MealRing k={kcal / budget} icon={icon} />
+            <div className="meal-text"><b>{name} <i className={open === k ? 'up' : ''}>›</i></b><span>{fmt(kcal)} / {fmt(budget)} ккал</span>
+              {items.length > 0 && <small>{items.map(e => e.prod.name).join(', ')}</small>}</div>
+            <button className="plus big" onClick={ev => { ev.stopPropagation(); onAdd(k) }} aria-label={`Добавить в ${name.toLowerCase()}`}>+</button>
+          </div>
+          {open === k && items.length > 0 && <div className="list meal-items">{[...items].reverse().map(row)}</div>}
+        </div>)
+    })}</div>
+  )
+}
+
 /* ---------- search ---------- */
-function Search({ mine, recent, onPick, onManual }) {
+function Search({ mine, recent, onPick, onManual, onScan }) {
   const [q, setQ] = useState('')
   const [res, setRes] = useState([])
   const [busy, setBusy] = useState(false)
@@ -217,7 +251,7 @@ function Search({ mine, recent, onPick, onManual }) {
       </div>
       {busy && <p className="hint">Ищу в Open Food Facts…</p>}
       {q.trim().length >= 2 && !busy && !res.length && <p className="hint">Ничего не нашёл.</p>}
-      <button className="main-btn ghost" onClick={onManual}>Ввести вручную</button>
+      <div className="grid2 s-btns"><button className="main-btn ghost" onClick={onScan}>Сканировать</button><button className="main-btn ghost" onClick={onManual}>Вручную</button></div>
     </>
   )
 }
@@ -246,6 +280,10 @@ function Settings({ p, setP, info, setInfo }) {
   const g = L.goals({ ...p, kcal: null })
   return (
     <>
+      <div className="lbl">Вид</div>
+      <div className="seg"><button className={p.theme !== 'dark' ? 'on' : ''} onClick={() => set('theme', 'light')}>Светлая</button><button className={p.theme === 'dark' ? 'on' : ''} onClick={() => set('theme', 'dark')}>Тёмная</button></div>
+      <button className="toggle-row" onClick={() => set('meals', !p.meals)} aria-pressed={!!p.meals}><span>Приёмы пищи<small>завтрак, обед, ужин, перекус</small></span><i className={p.meals ? 'on' : ''} /></button>
+      <div className="lbl">О тебе</div>
       <div className="seg"><button className={p.sex === 'm' ? 'on' : ''} onClick={() => set('sex', 'm')}>Мужчина</button><button className={p.sex === 'f' ? 'on' : ''} onClick={() => set('sex', 'f')}>Женщина</button></div>
       <div className="row3">
         <label>Вес, кг<input className="field" inputMode="decimal" value={p.weight} onChange={e => set('weight', num(e.target.value))} /></label>
@@ -284,12 +322,14 @@ export default function App() {
   const today = L.todayKey()
   const [entries, setEntries] = usePersist('eda.entries', [])
   const [mine, setMine] = usePersist('eda.mine', {})  // code → product typed from a pack or found online
-  const [p, setP] = usePersist('eda.profile', L.DEFAULT_PROFILE)
+  const [p0, setP] = usePersist('eda.profile', L.DEFAULT_PROFILE)
+  const p = { ...L.DEFAULT_PROFILE, ...p0 }
+  useEffect(() => { document.body.classList.toggle('dark', p.theme === 'dark'); A()?.setBars?.(p.theme === 'dark') }, [p.theme])
   const [day, setDay] = useState(today)
   const [info, setInfo] = useState(() => parse(A()?.dbInfo?.()))
   const [sheet, setSheet] = useState(null)  // {kind: scan|search|portion|manual|settings, ...}
   const [toast, setToast] = useState('')
-  const say = t => { setToast(t); setTimeout(() => setToast(''), 2500) }
+  const say = t => { setToast(t); clearTimeout(window.__toastT); window.__toastT = setTimeout(() => setToast(''), 1800) }
 
   const list = entries.filter(e => e.date === day)
   const t = L.totals(list), g = L.goals(p)
@@ -300,15 +340,25 @@ export default function App() {
   const [fresh, setFresh] = useState(0)  // newest base version on the branch
   useEffect(() => { fetch('https://raw.githubusercontent.com/yaroslavbure-byte/belok/eda-app/version.json?t=' + Date.now()).then(r => r.json()).then(v => setFresh(v.db || 0)).catch(() => {}) }, [])
 
-  const lookup = async code => {
+  const lookup = async (code, meal) => {
     setSheet({ kind: 'loading' })
     let prod = mine[code] || parse(A()?.find?.(code))
     if (!prod) { try { prod = await offProduct(code) } catch { /* offline */ } if (prod) setMine(m => ({ ...m, [code]: prod })) }
-    setSheet(prod ? { kind: 'portion', prod } : { kind: 'manual', code })
+    setSheet(prod ? { kind: 'portion', prod, meal } : { kind: 'manual', code, meal })
   }
-  const addEntry = (prod, grams) => { setEntries(es => [...es, { id: uid(), date: day, grams, prod }]); setSheet(null); say(`+${fmt(L.portion(prod, grams).kcal)} ккал`) }
-  const saveMine = prod => { setMine(m => ({ ...m, [prod.code]: prod })); setSheet({ kind: 'portion', prod, grams: sheet?.grams, id: sheet?.id }) }
-  const edit = e => setSheet({ kind: 'portion', prod: e.prod, grams: e.grams, id: e.id })
+  const addEntry = (prod, grams, meal) => { setEntries(es => [...es, { id: uid(), t: Date.now(), date: day, grams, prod, ...(meal && { meal }) }]); setSheet(null); say(`+${fmt(L.portion(prod, grams).kcal)} ккал`) }
+  const saveMine = prod => { setMine(m => ({ ...m, [prod.code]: prod })); setSheet({ kind: 'portion', prod, grams: sheet?.grams, id: sheet?.id, meal: sheet?.meal }) }
+  const [openMeal, setOpenMeal] = useState(null)
+  const entryRow = e => {
+    const v = L.portion(e.prod, e.grams)
+    return (
+      <div key={e.id} className="row prod" onClick={() => edit(e)}>
+        <Thumb img={e.prod.img} />
+        <div className="row-text"><b>{e.prod.name}</b><span>{fmt(e.grams)} г · {fmt(v.kcal)} ккал · Б {fmt1(v.p)} Ж {fmt1(v.f)} У {fmt1(v.c)}</span></div>
+        <button className="plus" onClick={ev => { ev.stopPropagation(); addEntry(e.prod, e.grams, L.mealOf(e)) }} aria-label="Добавить ещё такую же порцию">+</button>
+      </div>)
+  }
+  const edit = e => setSheet({ kind: 'portion', prod: e.prod, grams: e.grams, id: e.id, meal: L.mealOf(e) })
 
   return (
     <div className="app">
@@ -337,40 +387,33 @@ export default function App() {
         <button className={view === 'recent' ? 'on' : ''} onClick={() => setView('recent')}>Недавние</button>
       </div>
       {view === 'eaten' ? <>
-        <div className="list">{[...list].reverse().map(e => {
-          const v = L.portion(e.prod, e.grams)
-          return (
-            <div key={e.id} className="row prod" onClick={() => edit(e)}>
-              <Thumb img={e.prod.img} />
-              <div className="row-text"><b>{e.prod.name}</b><span>{fmt(e.grams)} г · {fmt(v.kcal)} ккал · Б {fmt1(v.p)} Ж {fmt1(v.f)} У {fmt1(v.c)}</span></div>
-              <button className="plus" onClick={ev => { ev.stopPropagation(); addEntry(e.prod, e.grams) }} aria-label="Добавить ещё такую же порцию">+</button>
-            </div>)
-        })}</div>
-        {!list.length && <p className="empty">Пока пусто. Отсканируй штрихкод или найди продукт.</p>}
+        {p.meals && <Meals list={list} goal={g.kcal} open={openMeal} setOpen={setOpenMeal} row={entryRow} onAdd={meal => setSheet({ kind: 'search', meal })} />}
+        {!p.meals && <div className="list">{[...list].reverse().map(entryRow)}</div>}
+        {!list.length && !p.meals && <p className="empty">Пока пусто. Отсканируй штрихкод или найди продукт.</p>}
       </> : <>
         <div className="list">{recent.map(({ prod, grams }) => (
           <div key={prod.code || prod.name} className="row prod" onClick={() => setSheet({ kind: 'portion', prod })}>
             <Thumb img={prod.img} />
             <div className="row-text"><b>{prod.name}</b><span>в прошлый раз {fmt(grams)} г · {fmt(L.portion(prod, grams).kcal)} ккал</span></div>
-            <button className="plus" onClick={ev => { ev.stopPropagation(); addEntry(prod, grams) }} aria-label="Добавить как в прошлый раз">+</button>
+            <button className="plus" onClick={ev => { ev.stopPropagation(); addEntry(prod, grams, p.meals ? L.guessMeal() : undefined) }} aria-label="Добавить как в прошлый раз">+</button>
           </div>))}
         </div>
         {!recent.length && <p className="empty">Здесь появятся продукты, которые ты добавлял.</p>}
       </>}
 
-      {sheet?.kind === 'scan' && <Scanner onClose={() => setSheet(null)} onCode={lookup} />}
+      {sheet?.kind === 'scan' && <Scanner onClose={() => setSheet(null)} onCode={code => lookup(code, sheet.meal)} />}
       {sheet?.kind === 'loading' && <Sheet title="Ищу…" onClose={() => setSheet(null)}><p className="hint">Смотрю в базе и в Open Food Facts</p></Sheet>}
       {sheet?.kind === 'search' && <Sheet title="Найти" onClose={() => setSheet(null)}>
-        <Search mine={mine} recent={recent.map(r => r.prod)} onPick={prod => setSheet({ kind: 'portion', prod })} onManual={() => setSheet({ kind: 'manual' })} /></Sheet>}
+        <Search mine={mine} recent={recent.map(r => r.prod)} onPick={prod => setSheet({ kind: 'portion', prod, meal: sheet.meal })} onManual={() => setSheet({ kind: 'manual', meal: sheet.meal })} onScan={() => setSheet({ kind: 'scan', meal: sheet.meal })} /></Sheet>}
       {sheet?.kind === 'manual' && <Sheet title={sheet.base ? 'Как на упаковке' : 'Вручную'} onClose={() => setSheet(null)}>
         <ManualForm code={sheet.code || sheet.base?.code} base={sheet.base} onSave={saveMine} /></Sheet>}
       {sheet?.kind === 'portion' && <Sheet title={sheet.id ? 'Изменить' : 'Сколько съел'} onClose={() => setSheet(null)}>
-        <Portion prod={sheet.prod} grams0={sheet.grams}
-          onSave={grams => sheet.id ? (setEntries(es => es.map(e => e.id === sheet.id ? { ...e, grams, prod: sheet.prod } : e)), setSheet(null)) : addEntry(sheet.prod, grams)}
+        <Portion prod={sheet.prod} grams0={sheet.grams} meal0={sheet.meal} meals={p.meals}
+          onSave={(grams, meal) => sheet.id ? (setEntries(es => es.map(e => e.id === sheet.id ? { ...e, grams, prod: sheet.prod, ...(meal && { meal }) } : e)), setSheet(null)) : addEntry(sheet.prod, grams, meal || sheet.meal)}
           onDelete={sheet.id ? () => { setEntries(es => es.filter(e => e.id !== sheet.id)); setSheet(null) } : null}
           onFix={sheet.prod.src !== 'base' ? () => setSheet({ kind: 'manual', base: sheet.prod, grams: sheet.grams, id: sheet.id }) : null} /></Sheet>}
       {sheet?.kind === 'settings' && <Sheet title="Настройки" onClose={() => setSheet(null)}><Settings p={p} setP={setP} info={info} setInfo={setInfo} /></Sheet>}
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div key={toast + entries.length} className="added">{toast}</div>}
     </div>
   )
 }

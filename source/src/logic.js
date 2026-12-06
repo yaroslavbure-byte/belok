@@ -4,24 +4,26 @@ export const DEFAULT_PROFILE = {
 }
 
 export const PACES = [
-  // trimp = Edwards heart-rate zone weight 1..5
-  { id: 'vlight', name: 'Очень лёгкий', kcal: 350, trimp: 1 },
-  { id: 'light', name: 'Лёгкий', kcal: 500, trimp: 2 },
-  { id: 'mid', name: 'Средний', kcal: 700, trimp: 3 },
-  { id: 'hard', name: 'Тяжёлый', kcal: 820, trimp: 4 },
-  { id: 'max', name: 'Максимальный', kcal: 1000, trimp: 5 },
+  // met = 2024 Adult Compendium, stationary bike codes 02011..02015 (30-50 W … 161-200 W); trimp = Edwards HR zone weight 1..5
+  { id: 'vlight', name: 'Очень лёгкий', met: 3.5, trimp: 1 },
+  { id: 'light', name: 'Лёгкий', met: 4.8, trimp: 2 },
+  { id: 'mid', name: 'Средний', met: 6.8, trimp: 3 },
+  { id: 'hard', name: 'Тяжёлый', met: 8.8, trimp: 4 },
+  { id: 'max', name: 'Максимальный', met: 11, trimp: 5 },
 ]
 const pace = id => PACES.find(p => p.id === id)
 
-export const bmr = p =>
-  10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'f' ? -161 : 5)
+// Katch-McArdle when body fat % is known (uses lean mass), else Mifflin-St Jeor (weight, height, age, sex)
+export const bmr = p => p.fat > 0
+  ? 370 + 21.6 * p.weight * (1 - p.fat / 100)
+  : 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'f' ? -161 : 5)
 export const baseDay = p => bmr(p) * 1.2
 
-// 70% main, 30% split evenly across "sometimes"; just main if none
-function mix(main, sometimes, key) {
+// main pace for (1 - share) of the ride, "sometimes" paces split the rest evenly; old rides have no share → 30%
+function mix(main, sometimes, key, share = 0.3) {
   if (!sometimes.length) return pace(main)[key]
   const rest = sometimes.reduce((s, id) => s + pace(id)[key], 0) / sometimes.length
-  return 0.7 * pace(main)[key] + 0.3 * rest
+  return (1 - share) * pace(main)[key] + share * rest
 }
 
 // with average heart rate: Keytel et al. 2005 (HR, weight, age, sex), minus resting burn already in the day base
@@ -33,15 +35,27 @@ export function hrKcal(minutes, hr, p) {
   return Math.max(0, Math.round((perMin - bmr(p) / 1440) * minutes))
 }
 
-export function bikeKcal({ minutes, main, sometimes = [], speed, hr }, weight, p) {
-  if (hr > 0 && p) return hrKcal(minutes, hr, p)
-  let rate = mix(main, sometimes, 'kcal')
-  if (speed > 0) {
-    const target = speed < 15 ? 425 : speed < 20 ? 600 : speed <= 25 ? 700 : 820
-    const shift = Math.max(-0.1, Math.min(0.1, (target / rate - 1) / 2))
-    rate *= 1 + shift
+// resting burn for these minutes: a chest strap / watch counts it in, the day base already has it
+export const restKcal = (p, minutes) => bmr(p) / 1440 * minutes
+
+// net kcal for the day. Priority: strap reading > heart rate (Keytel) > pace.
+// Pace: (MET − 1) × own resting burn per minute ("corrected MET", Compendium 2024), × personal factor learned from strap rides
+export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device }, p, factor = 1) {
+  if (device > 0) return Math.max(0, Math.round(device - restKcal(p, minutes)))
+  if (hr > 0) return hrKcal(minutes, hr, p)
+  let met = mix(main, sometimes, 'met', share)
+  if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%
+    const target = speed < 15 ? 4.2 : speed < 20 ? 5.8 : speed <= 25 ? 6.8 : 8.8
+    met *= 1 + Math.max(-0.1, Math.min(0.1, (target / met - 1) / 2))
   }
-  return Math.round(rate * (weight / 87) * (minutes / 60))
+  return Math.max(0, Math.round((met - 1) * bmr(p) / 1440 * minutes * factor))
+}
+
+// how much harder your body works than the table says: median of strap net / table net over the last 5 strap rides
+export function bikeFactor(entries, p) {
+  const r = entries.filter(e => e.type === 'bike' && e.device > 0 && e.main).slice(-5)
+    .map(e => bikeKcal(e, p) / Math.max(1, bikeKcal({ ...e, device: 0, hr: 0 }, p))).sort((a, b) => a - b)
+  return r.length ? Math.min(4, Math.max(0.6, r[r.length >> 1])) : 1
 }
 
 export function liftedKg(mode, kg, bodyWeight) {
@@ -68,7 +82,7 @@ export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /* ---------- Форма по нагрузке (модель Банистера: фитнес 42 дня, усталость 7 дней) ---------- */
-export const rideLoad = r => mix(r.main, r.sometimes || [], 'trimp') * r.minutes
+export const rideLoad = r => mix(r.main, r.sometimes || [], 'trimp', r.share) * r.minutes
 export const setLoad = (s, bodyWeight) => (s.unit === 'сек' ? s.reps / 3 : s.reps) * (s.lifted / bodyWeight) * (s.compound === false ? 1 : 2)
 
 export const LEVELS = { set: [0, 20, 45, 75], bike: [0, 25, 55, 90] }

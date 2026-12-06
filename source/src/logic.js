@@ -276,7 +276,8 @@ export const SAFE_DEFICIT = 500
 export function balance(list, p, factor = 1, eatMore = 0) {
   const t = dayTotals(list, p)
   const deficit = Math.round(t.deficit - eatMore)
-  const need = Math.max(0, SAFE_DEFICIT - deficit)
+  // planning to eat X → burn exactly X (keeps today's balance as it is); otherwise top up to the safe deficit
+  const need = eatMore > 0 ? eatMore : Math.max(0, SAFE_DEFICIT - deficit)
   const perMin = id => bikeKcal({ minutes: 60, main: id }, p, factor) / 60
   const ways = need ? [
     { what: 'Вело, лёгкий темп', kind: 'bike', main: 'light', amount: Math.ceil(need / perMin('light') / 5) * 5, unit: 'мин' },
@@ -285,4 +286,13 @@ export function balance(list, p, factor = 1, eatMore = 0) {
     { what: 'Или просто не доесть', amount: need, unit: 'ккал' },
   ] : []
   return { eaten: t.eaten, burned: Math.round(t.burned), deficit, need, room: Math.max(0, deficit - SAFE_DEFICIT), ways }
+}
+
+// last 7 days with food logged: one bad day inside a good week still nets a loss
+export function weekBalance(entries, p, today) {
+  const t = Date.parse(today), days = {}
+  for (const e of entries) { const a = (t - Date.parse(e.date)) / 864e5; if (a >= 0 && a < 7) (days[e.date] ||= []).push(e) }
+  const logged = Object.values(days).filter(l => l.some(e => e.type === 'kcal'))
+  const sum = logged.reduce((s, l) => s + dayTotals(l, p).deficit, 0)
+  return { days: logged.length, deficit: Math.round(sum), fatG: Math.round(sum / 7.7) }
 }

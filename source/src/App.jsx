@@ -459,7 +459,7 @@ function Balance({ today, entries, p, back, setTask }) {
         <div className="chips">{[200, 400, 600, 1000].map(v => <button key={v} className={more === v ? 'on' : ''} onClick={() => setMore(v)}>{v}</button>)}</div>
       </div>
       {b.need > 0 ? <div className="card bal-ways">
-        <div className="ex-label">Чтобы остаться в минусе {L.SAFE_DEFICIT}, сожги ≈{fmt(b.need)} ккал — любой вариант:</div>
+        <div className="ex-label">{more ? `Съешь ${more} — сожги столько же, ≈${fmt(b.need)} ккал. Любой вариант:` : `Чтобы остаться в минусе ${L.SAFE_DEFICIT}, сожги ≈${fmt(b.need)} ккал — любой вариант:`}</div>
         {b.ways.map(w => <div key={w.what} className={'bal-way' + (w.kind ? ' tap' : '') + (pick === w.what ? ' on' : '')} onClick={() => w.kind && setPick(pick === w.what ? null : w.what)}>
           <div className="bw-row"><span>{w.what}</span><b>{fmt(w.amount)} {w.unit}</b></div>
           {pick === w.what && <div className="bw-go"><span>сожжёшь ≈{fmt(kcalOf(w))} ккал</span>
@@ -1084,7 +1084,20 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
 }
 
 /* ---------- Еда ---------- */
-function Food({ p, today, add, remove }) {
+// quiet weekly view: one bad day inside a good week still nets a loss
+function WeekRow({ entries, p }) {
+  const [open, setOpen] = useState(false)
+  const w = L.weekBalance(entries, p, L.todayKey())
+  if (!w.days) return null
+  return (
+    <button className={'week-row' + (w.deficit > 0 ? ' ok' : ' bad')} onClick={() => setOpen(o => !o)}>
+      <span>Неделя</span><b>{w.deficit > 0 ? '−' : '+'}{fmt(Math.abs(w.deficit))} ккал</b>
+      {open && <small>За {w.days} {plural(w.days, 'день', 'дня', 'дней')} с едой: {w.deficit > 0 ? `≈ −${fmt(w.fatG)} г жира. Один плохой день не перечёркивает неделю — смотри на сумму.` : `в плюсе ≈ ${fmt(-w.fatG)} г. Пара дней с минусом 500 вернут всё назад.`}</small>}
+    </button>
+  )
+}
+
+function Food({ p, today, entries, add, remove }) {
   const [mode, setMode] = useState('kcal')
   const [val, setVal] = useState('')
   const kcal = sumBy(today.filter(e => e.type === 'kcal'), 'value')
@@ -1123,6 +1136,7 @@ function Food({ p, today, add, remove }) {
       </div>
       <button className="main-btn" disabled={!num(val)} onClick={save}>Записать</button>
       <List items={items} remove={remove} render={e => <b>{e.type === 'kcal' ? `${fmt1(e.value)} ккал` : `${fmt1(e.value)} г белка`}</b>} />
+      <WeekRow entries={entries} p={p} />
     </>
   )
 }

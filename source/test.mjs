@@ -104,5 +104,8 @@ const bday = [{ type: "kcal", value: 2775 }, { type: 'bike', minutes: 120, kcal:
 const bl = L.balance(bday, p)
 assert.ok(Math.abs(bl.deficit - 713) <= 2 && bl.need === 0 && Math.abs(bl.room - 213) <= 2, JSON.stringify(bl))
 const b2 = L.balance(bday, p, 1, 600)
-assert.ok(Math.abs(b2.need - 387) <= 2 && b2.ways.length === 4 && b2.ways[0].amount > 0, JSON.stringify(b2))
+assert.ok(b2.need === 600 && b2.ways.length === 4 && b2.ways[0].amount > 0, JSON.stringify(b2))  // burn exactly what you plan to eat
 console.log('balance ok')
+const wb = L.weekBalance([{ type: 'kcal', value: 2000, date: '2026-12-06' }, { type: 'kcal', value: 4000, date: '2026-12-05' }, { type: 'steps', value: 9000, date: '2026-12-04' }], p, '2026-12-06')
+assert.ok(wb.days === 2 && Math.abs(wb.deficit - (2 * 2342 - 6000)) <= 2, JSON.stringify(wb))
+console.log('week ok')

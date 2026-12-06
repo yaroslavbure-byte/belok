@@ -20,6 +20,10 @@ const B = [
   ['Брокколи', 'brokolica', 34, 2.8, 0.4, 7], ['Авокадо', 'avokado', 160, 2, 15, 9], ['Оливковое масло', 'olivovy olej oil', 884, 0, 100, 0],
   ['Сливочное масло', 'maslo butter', 717, 0.9, 81, 0.1], ['Арахисовая паста', 'arasidove maslo peanut', 588, 25, 50, 20],
   ['Миндаль', 'mandle almond', 579, 21, 50, 22], ['Грецкий орех', 'vlasske orechy walnut', 654, 15, 65, 14],
+  ['Мандарин', 'mandarinka', 53, 0.8, 0.3, 13], ['Груша', 'hruska pear', 57, 0.4, 0.1, 15], ['Виноград', 'hrozno grape', 69, 0.7, 0.2, 18],
+  ['Клубника', 'jahody strawberry', 32, 0.7, 0.3, 7.7], ['Киви', 'kiwi', 61, 1.1, 0.5, 15], ['Персик', 'broskyna peach', 39, 0.9, 0.3, 10],
+  ['Арбуз', 'melon watermelon', 30, 0.6, 0.2, 8], ['Морковь', 'mrkva carrot', 41, 0.9, 0.2, 10], ['Перец сладкий', 'paprika pepper', 31, 1, 0.3, 6],
+  ['Лук репчатый', 'cibula onion', 40, 1.1, 0.1, 9], ['Салат листовой', 'salat lettuce', 15, 1.4, 0.2, 2.9], ['Черника', 'cucoriedky blueberry', 57, 0.7, 0.3, 14],
   ['Мёд', 'med honey', 304, 0.3, 0, 82], ['Сахар', 'cukor sugar', 400, 0, 0, 100], ['Тёмный шоколад 70%', 'horka cokolada', 600, 8, 43, 46],
 ]
 export const BASICS = B.map(([name, alt, kcal, p, f, c], i) => ({ code: 'base' + i, name, alt, kcal, p, f, c, sugar: null, fiber: null, salt: null, src: 'base' }))

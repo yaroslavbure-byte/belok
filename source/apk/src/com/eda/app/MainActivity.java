@@ -9,7 +9,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -28,14 +27,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 1, APK_VERSION = 1;
+  static final int BUNDLED_WEB = 2, APK_VERSION = 2;
   static final String BRANCH = "eda-app";
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
   static final String RAW = "https://raw.githubusercontent.com/yaroslavbure-byte/belok/" + BRANCH + "/";
   static final String APK_URL = "https://github.com/yaroslavbure-byte/belok/raw/" + BRANCH + "/Eda.apk";
   static final String ASSET = "file:///android_asset/index.html";
-  static final int BG = Color.parseColor("#FFF4EE");
+  static final int BG = Color.parseColor("#0B0A0D");
   WebView w;
   SharedPreferences prefs;
   SQLiteDatabase db;
@@ -45,8 +44,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     prefs = getSharedPreferences("upd", MODE_PRIVATE);
     getWindow().setStatusBarColor(BG);
-    getWindow().setNavigationBarColor(Color.WHITE);
-    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    getWindow().setNavigationBarColor(Color.parseColor("#120F15"));
     w = new WebView(this);
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true);
@@ -182,6 +180,17 @@ public class MainActivity extends Activity {
           while (c.moveToNext()) o.put(c.getString(0), c.getString(1));
           return o.toString();
         } catch (Exception e) { return ""; }
+      }
+    }
+
+    @JavascriptInterface public String vocab() {
+      synchronized (MainActivity.this) {
+        if (db == null) return "";
+        StringBuilder b = new StringBuilder();
+        try (Cursor c = db.rawQuery("SELECT term FROM vocab", null)) {
+          while (c.moveToNext()) b.append(b.length() > 0 ? " " : "").append(c.getString(0));
+        } catch (Exception e) { return ""; }
+        return b.toString();
       }
     }
 

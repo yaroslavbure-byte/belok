@@ -57,13 +57,53 @@ const RU = {
   'хлопь': ['lupienky', 'vlocky', 'flakes', 'platki'], 'сахар': ['cukor', 'cukr', 'zucker', 'sugar'], 'рыб': ['ryba', 'ryby', 'fisch', 'fish'],
 }
 
-// each user word → list of alternatives (word itself + translations); all must match, any alternative of a word is enough
-export function queryGroups(q) {
-  return tokens(q).map(t => {
-    const out = new Set([t])
-    for (const [k, v] of Object.entries(RU)) if (t.length >= 2 && (t.startsWith(k) || (k.startsWith(t) && t.length >= 3))) v.forEach(x => out.add(x))
-    return [...out]
-  })
+const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'z', з: 'z', и: 'i', й: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't',
+  у: 'u', ф: 'f', х: 'ch', ц: 'c', ч: 'c', ш: 's', щ: 's', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'ju', я: 'ja' }
+export const translit = t => t.replace(/[а-я]/g, ch => TR[ch] ?? ch)
+// forgot to switch the keyboard: "vfylfhbys" ↔ "мандарины"
+const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.", RUK = 'йцукенгшщзхъфывапролджэячсмитьбю'
+export const swapLayout = t => [...t].map(ch => EN.includes(ch) ? RUK[EN.indexOf(ch)] : RUK.includes(ch) ? EN[RUK.indexOf(ch)] : ch).join('')
+// plural / case endings off: "мандарины", "mandariny" → "мандарин", "mandarin" (prefix search does the rest)
+export const stem = t => { if (t.length < 5) return t; const s = t.replace(/[аяыиоеуюйьaeiouy]{1,2}$/, ''); return s.length >= 4 ? s : t.slice(0, 4) }
+
+function variants(raw) {
+  const t = tokens(raw).join(''), out = new Set()
+  for (const w of [t, ...(raw.length >= 3 && /^[a-z;'\[\],.]+$|^[а-яё]+$/.test(raw) ? [tokens(swapLayout(raw)).join('')] : [])]) {
+    const s = stem(w)
+    out.add(w); out.add(s); out.add(translit(s))
+    for (const [k, v] of Object.entries(RU)) if (w.length >= 2 && (w.startsWith(k) || (k.startsWith(w) && w.length >= 3))) v.forEach(x => out.add(x))
+  }
+  return [...out].map(x => x.replace(/[^a-z0-9а-я]/g, '')).filter(x => x.length >= 2 || /^\d/.test(x))
+}
+
+// each user word → list of alternatives (word, stem, transliteration, other layout, translations); all words must match, any alternative is enough
+export const queryGroups = q => String(q).toLowerCase().split(/\s+/).filter(w => tokens(w).length).map(variants)
+
+// typo tolerance: words from the base whose beginning is within 1–2 edits of what was typed
+export function fuzzy(word, vocab, max = 6) {
+  const w = translit(stem(word)), L = w.length
+  if (L < 4) return []
+  const lim = L <= 5 ? 1 : 2, out = []
+  const prev = new Array(L + 1), cur = new Array(L + 1)
+  for (const term of vocab) {
+    if (term.length < L - lim) continue
+    // edit distance of w against every prefix of term; best prefix of length L±lim
+    for (let i = 0; i <= L; i++) prev[i] = i
+    let best = 99
+    for (let j = 1; j <= Math.min(term.length, L + lim); j++) {
+      cur[0] = j
+      let rowMin = cur[0]
+      for (let i = 1; i <= L; i++) {
+        cur[i] = Math.min(prev[i] + 1, cur[i - 1] + 1, prev[i - 1] + (w[i - 1] === term[j - 1] ? 0 : 1))
+        if (cur[i] < rowMin) rowMin = cur[i]
+      }
+      if (j >= L - lim && cur[L] < best) best = cur[L]
+      for (let i = 0; i <= L; i++) prev[i] = cur[i]
+      if (rowMin > lim) break
+    }
+    if (best <= lim) out.push([best, term])
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, max).map(x => x[1])
 }
 
 export const matches = (text, groups) => { const w = tokens(text); return groups.every(g => g.some(a => w.some(x => x.startsWith(a)))) }

@@ -206,3 +206,45 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .scan-bottom p { font-size: 15px; text-align: center; }
 .scan-type { display: flex; gap: 10px; align-items: center; } .scan-type .field { margin: 0; color: #2B1B3A; } .scan-type .round-btn { width: 58px; height: 58px; font-size: 30px; }
 h2 small { margin-left: 4px; }
+
+/* ---------- dark theme (like Форма's fitness tab) ---------- */
+body { background: #0B0A0D; color: #F4EEF7; }
+h1, h2 { color: #F4EEF7; } h2 small, .caption { color: #8E8496; }
+.tile, .card, .field, .pill, .row, .seg, .act, .chip { background: #19161D; box-shadow: 0 10px 24px rgba(0, 0, 0, .35); color: #F4EEF7; }
+.row-text span, .mac span, .mac b small, .extra, .por-m span, .por-x, .hint, .empty, .lbl, .prod-head span, .db span, .row3 label, .grams span { color: #8E8496; }
+.extra b, .por-m b { color: #F4EEF7; }
+.field::placeholder { color: #5E5566; }
+.round-btn.white { background: #19161D; color: #F4EEF7; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.round-btn.sky { background: #1F2A3A; } .round-btn.sky svg { stroke: #7CC4FF; }
+.daynav button { color: #FF6FA3; }
+.hero.ring-hero { background: #19161D; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); color: #F4EEF7; }
+.ring-hero::before { background: linear-gradient(135deg, #3A1621, #2A0F18); }
+.ring-in span { color: #8E8496; opacity: 1; } .ring-left { color: #C9BFD1; } .ring-hero.over .ring-left { color: #FF8A8A; }
+.mbar { background: #2A2530; }
+.act svg { color: #FF6FA3; }
+.act.main { background: linear-gradient(135deg, #3B2440, #2A1B33); color: #F4EEF7; box-shadow: 0 10px 24px rgba(0,0,0,.4); border: 1px solid #4A2F52; } .act.main svg { color: #FF8FB8; }
+.main-btn { background: linear-gradient(90deg, #E0457B, #9F5AE0); box-shadow: 0 12px 26px rgba(159, 90, 224, .25); }
+.main-btn.ghost { background: #19161D; color: #FF6FA3; box-shadow: none; }
+.chip.on, .seg button.on { background: #3B2440; color: #FFD3E4; box-shadow: inset 0 0 0 1.5px #FF6FA3; }
+.overlay { background: rgba(0, 0, 0, .6); }
+.sheet { background: #120F15; }
+.thumb { background: #fff; }
+.toast { background: #F4EEF7; color: #120F15; }
+.sub-btns button { color: #B794F6; } .sub-btns .danger { color: #FF6B6B; }
+.extra .warn b, .warn { color: #FF8A8A; }
+/* grams: −10 [ 100 г ] +10 */
+.grams { display: grid; grid-template-columns: 64px 1fr 64px; gap: 10px; margin-bottom: 12px; }
+.grams label { position: relative; background: #19161D; border-radius: 20px; display: flex; align-items: center; }
+.grams input { width: 100%; background: none; border: 0; outline: none; text-align: center; font-size: 34px; font-weight: 800; padding: 14px 30px 14px 10px; color: #F4EEF7; }
+.grams span { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; }
+.step { background: #241F29; border-radius: 20px; font-size: 18px; font-weight: 800; color: #FF8FB8; }
+.step:active { background: #3B2440; }
+.chips { margin-bottom: 8px; }
+/* mini tabs + repeat button */
+.mini-tabs { display: flex; gap: 8px; margin: 22px 2px 4px; }
+.mini-tabs button { padding: 9px 16px; border-radius: 16px; font-weight: 700; font-size: 15px; color: #8E8496; background: #141117; }
+.mini-tabs button.on { color: #F4EEF7; background: #241F29; }
+.row.prod { cursor: pointer; }
+.plus { width: 42px; height: 42px; border-radius: 50%; flex: none; background: #2A1B33; color: #FF8FB8; font-size: 26px; font-weight: 700; line-height: 1; }
+.plus:active { background: #3B2440; }
+.scan-type .field { color: #F4EEF7; }

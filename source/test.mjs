@@ -47,10 +47,11 @@ const b = L.bodyStatus(day, p, '2026-12-05')
 assert.strictEqual(b.fat, 'Уходит'); assert.strictEqual(b.muscle, 'Держатся')
 console.log('ok')
 const fx = L.focus([{ type: 'bike', date: '2026-12-01' }, { type: 'set', date: '2026-12-01' }, { type: 'bike', date: '2026-11-01' }, { type: 'kcal', date: '2026-12-02' }], '2026-12-05')
-assert.deepStrictEqual(fx, { days: 1, lvl: 1, streak: 0, progress: 0 })  // 12-01 trained, then 12-02..04 missed
-const run = n => Array.from({ length: n }, (_, i) => ({ type: 'bike', date: `2026-12-${String(i + 1).padStart(2, '0')}` }))
-assert.deepStrictEqual(L.focus(run(7), '2026-12-07'), { days: 7, lvl: 2, streak: 7, progress: 1 })
-assert.strictEqual(L.focus(run(7), '2026-12-09').streak, 6)  // 12-08 missed, today not counted
+assert.deepStrictEqual(fx, { days: 0, lvl: 1, progress: 0 })  // 11-01, 12-01 trained, misses in between
+const run = n => Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(2026, 10, 1 + i)); return { type: 'bike', date: d.toISOString().slice(0, 10) } })
+assert.deepStrictEqual(L.focus(run(7), '2026-11-07'), { days: 7, lvl: 2, progress: 0 })   // one week = one lap → level 2
+assert.deepStrictEqual(L.focus(run(28), '2026-11-28'), { days: 28, lvl: 4, progress: 1 })
+assert.deepStrictEqual(L.focus(run(8), '2026-11-10'), { days: 7, lvl: 2, progress: 0 })   // 11-09 missed −1, today not counted
 // a new trainee riding every other day is not 'overloaded' in the first weeks
 const fresh = []
 for (let i = 0; i < 20; i += 2) { const d = new Date('2026-12-05T12:00:00'); d.setDate(d.getDate() - i); fresh.push({ ...ride, date: L.todayKey(d) }) }

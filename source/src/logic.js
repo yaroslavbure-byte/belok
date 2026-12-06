@@ -190,17 +190,17 @@ export function bodyStatus(entries, p, today = todayKey()) {
 }
 
 // regularity: training days in the last 28 days (guidelines: ≥3 sessions a week)
-// focus: level = training days in the last 4 weeks (as before); ring = streak 0..7 (training day +1, missed day −1)
+// focus = 28 points: training day +1, missed day −1. Every 7 points is one full lap of the ring = one level (4 weeks → level 4 full)
 export function focus(entries, today = todayKey()) {
   const active = new Set(entries.filter(e => e.type === 'bike' || e.type === 'set').map(e => e.date))
-  const d = dayOf(today); d.setDate(d.getDate() - 29)
-  let streak = 0, days = 0
-  for (let i = 0; i < 30; i++, d.setDate(d.getDate() + 1)) {
+  const first = [...active].sort()[0]
+  let pts = 0
+  if (first) for (const d = dayOf(first); todayKey(d) <= today; d.setDate(d.getDate() + 1)) {
     const k = todayKey(d)
-    if (active.has(k)) { streak = Math.min(7, streak + 1); if (i >= 2) days++ }
-    else if (k !== today) streak = Math.max(0, streak - 1)  // today is not over yet
+    if (active.has(k)) pts = Math.min(28, pts + 1)
+    else if (k !== today) pts = Math.max(0, pts - 1)  // today is not over yet
   }
-  return { days, lvl: level(days, [0, 4, 8, 12]).lvl, streak, progress: streak / 7 }
+  return { days: pts, lvl: Math.min(4, Math.floor(pts / 7) + 1), progress: pts >= 28 ? 1 : (pts % 7) / 7 }
 }
 
 // what moved the level: each session's remaining share of today's fitness, and what rest days took away

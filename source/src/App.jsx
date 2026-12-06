@@ -1434,7 +1434,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
       <FxCard title="Кардио" lvl={c.lvl} progress={c.progress} c1="#86EFD8" c2="#38BDF8" titleColor="#86EFD8" icon={<IconBoltFill />}
         plate="rgba(56,189,248,.22)" fill="#BDF5EA" f={c} onOpen={() => setDetail('bike')} />
       <FxCard title="Фокус" lvl={fo.lvl} progress={fo.progress} c1="#D8C2FF" c2="#9F7AEA" titleColor="#C9B0FF" icon={<IconEye />}
-        note={`${fo.days} трен. ${fo.days === 1 ? 'день' : fo.days > 1 && fo.days < 5 ? 'дня' : 'дней'} за 4 недели · серия ${fo.streak}/7`} onOpen={() => setDetail('focus')} />
+        note={`${fo.days} из 28 · пропуск −1 день`} onOpen={() => setDetail('focus')} />
       <div className="fx-sec">Тело и питание</div>
       <div className="fx-card fx-body">
         {body ? <>
@@ -1489,20 +1489,19 @@ function FxDetail({ kind, entries, p, onClose }) {
   let body
   if (kind === 'focus') {
     const fo = L.focus(entries)
-    const steps = [0, 4, 8, 12], need = fo.lvl < 4 ? steps[fo.lvl] - fo.days : 0
+    const need = fo.days >= 28 ? 0 : 7 - fo.days % 7
     const from = new Date(); from.setDate(from.getDate() - 27)
     const days = [...new Set(entries.filter(e => (e.type === 'bike' || e.type === 'set') && e.date >= L.todayKey(from)).map(e => e.date))].sort().reverse()
     body = <>
-      <div className="fd-sum"><b>{fo.days}</b><span>тренировочных дней за 4 недели — это уровень</span></div>
-      {need > 0 && <div className="fd-row minus"><span>До уровня {fo.lvl + 1} не хватает</span><b>{need} дн.</b></div>}
-      <div className="fd-row"><span>Кольцо — серия {fo.streak}/7: день с тренировкой +1 деление, пропуск −1</span><b>{fo.streak < 7 ? `ещё ${7 - fo.streak} подряд` : 'полное'}</b></div>
+      <div className="fd-sum"><b>{fo.days}/28</b><span>день с тренировкой +1, пропуск −1 · 7 = один круг = уровень</span></div>
+      {need > 0 && <div className="fd-row minus"><span>{fo.lvl < 4 ? `До уровня ${fo.lvl + 1}` : 'До полного кольца'}</span><b>{need} дн. тренировок</b></div>}
       {days.map(d => {
         const list = entries.filter(e => e.date === d)
         const bike = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set')
         return <div key={d} className="fd-row plus"><span>{dateLabel(d, Math.round((new Date(L.todayKey() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5))}</span>
           <b>{[bike.length && `вело ${bike.reduce((s, r) => s + r.minutes, 0)} мин`, sets.length && `${sets.length} подх.`].filter(Boolean).join(' · ')}</b></div>
       })}
-      {!days.length && <div className="fx-note">За 4 недели тренировок нет — каждый день с тренировкой поднимает фокус.</div>}
+      {!days.length && <div className="fx-note">Тренировок пока нет — каждый день с тренировкой поднимает фокус.</div>}
     </>
   } else {
     const { sessions, rest, lost } = L.contributions(entries, kind, p.weight)

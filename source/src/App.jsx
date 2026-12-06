@@ -137,9 +137,10 @@ export default function App() {
     const t = setInterval(syncNative, 15000)
     return () => clearInterval(t)
   }, [])
-  useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify(reminders)) } catch { /* old APK */ } }, [JSON.stringify(reminders)])
+  const hold = entries.some(e => e.type === 'mark' || e.type === 'reset')  // the check-in reminder only once it is in use
+  useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify({ ...reminders, hold })) } catch { /* old APK */ } }, [JSON.stringify(reminders), hold])
   // 'cardio' rides along with taken supplements so the phone knows a ride was logged today
-  const takenKey = [...today.filter(e => e.type === 'supp').map(e => e.kind), ...(today.some(e => e.type === 'bike') ? ['cardio'] : [])].sort().join(',')
+  const takenKey = [...today.filter(e => e.type === 'supp').map(e => e.kind), ...(today.some(e => e.type === 'bike') ? ['cardio'] : []), ...(L.holdStreak(entries, day).done ? ['mark'] : [])].sort().join(',')
   useEffect(() => { try { window.Android?.setTaken?.(day, JSON.stringify(takenKey ? takenKey.split(',') : [])) } catch { /* old APK */ } }, [takenKey, day])
   // tomorrow at 8:00 the phone shows how today went
   const todayAch = L.dayAchievements(today, p, runs, day)
@@ -220,7 +221,63 @@ export default function App() {
 }
 
 /* ---------- Сегодня ---------- */
-function Today({ p, today, setTab, add }) {
+const MILESTONES = [1, 3, 7, 14, 30, 60, 90]
+
+// deliberately plain row: a private daily check-in (abstinence streak), details only inside
+function Hold({ entries, add }) {
+  const [open, setOpen] = useState(false)
+  const h = L.holdStreak(entries, L.todayKey())
+  return (
+    <>
+      <button className="hold-row" onClick={() => setOpen(true)}>
+        <span className={'hold-dot' + (h.done ? ' on' : '')} />Отметка<small>{h.streak ? `${h.streak} дн.` : '—'}</small>
+      </button>
+      {open && <HoldSheet h={h} add={add} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+function HoldSheet({ h, add, onClose }) {
+  const [press, setPress] = useState(false)
+  const [sure, setSure] = useState(false)
+  const timer = useRef(null)
+  const start = () => { if (h.done) return; setPress(true); timer.current = setTimeout(() => { setPress(false); add({ type: 'mark' }) }, 1200) }
+  const stop = () => { clearTimeout(timer.current); setPress(false) }
+  const next = MILESTONES.find(m => m > h.streak)
+  return (
+    <Sheet onClose={onClose} title="Отметка">
+      <div className="hold-sheet">
+        <div className="hold-count"><b>{h.streak}</b><span>{plural(h.streak, 'день', 'дня', 'дней')} воздержания</span></div>
+        <button className={'hold-btn' + (press ? ' press' : '') + (h.done ? ' done' : '')}
+          onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onContextMenu={e => e.preventDefault()}>
+          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" className="hb-track" /><circle cx="60" cy="60" r="54" className="hb-fill" /></svg>
+          <span>{h.done ? '✓' : press ? 'держи…' : 'зажми'}</span>
+        </button>
+        <div className="hold-sub">{h.done ? 'Сегодня отмечено. До завтра.' : 'Зажми на секунду, чтобы засчитать день.'}</div>
+        <div className="hold-ms">{MILESTONES.map(m => <span key={m} className={h.streak >= m ? 'on' : m === next ? 'next' : ''}>{m}</span>)}</div>
+        <div className="hold-best">рекорд: {h.best} {plural(h.best, 'день', 'дня', 'дней')}</div>
+        <div className="hold-why">
+          <b>Что даёт отказ от порно</b>
+          <span>Больше времени и сил на то, что важно: тренировки, людей, дела.</span>
+          <span>Мозг отвыкает от бесконечной новизны, тяга со временем слабеет. Самые трудные — первые 1–2 недели.</span>
+          <span>Многие замечают, что лучше фокус, настроение и сон, меньше стыда и тревоги.</span>
+          <span>Живое влечение и близость становятся ярче. Если есть проблемы с эрекцией из-за порно, отказ часто помогает.</span>
+          <small>Про «тестостерон в разы» — миф: заметного роста нет. Главное, что меняется, — привычка и голова.</small>
+        </div>
+        <div className="hold-why tips">
+          <b>Когда тянет</b>
+          <span>Встань и выйди из комнаты, 20 отжиманий или холодная вода в лицо — тяга спадает за 10–15 минут.</span>
+          <span>Телефон на ночь — не в кровати. Поставь блокировщик сайтов.</span>
+        </div>
+        {!sure ? <button className="hold-reset" onClick={() => setSure(true)}>Сорвался — начать заново</button>
+          : <div className="hold-reset-ok"><span>Счётчик начнётся заново. Это не провал — рекорд останется.</span>
+            <button onClick={() => { add({ type: 'reset' }); setSure(false) }}>Начать заново</button><button onClick={() => setSure(false)}>Отмена</button></div>}
+      </div>
+    </Sheet>
+  )
+}
+
+function Today({ p, today, entries, setTab, add }) {
   const t = L.dayTotals(today, p)
   const { eaten, bike, strength, burned, deficit, protein } = t
   const sets = today.filter(e => e.type === 'set')
@@ -265,6 +322,7 @@ function Today({ p, today, setTab, add }) {
           <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
         </button>
       </div>
+      <Hold entries={entries} add={add} />
     </>
   )
 }

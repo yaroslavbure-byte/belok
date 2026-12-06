@@ -18,7 +18,7 @@ import org.json.JSONObject;
 // Shared state for the page bridge and the alarm receiver: steps per day, reminders, day summaries.
 final class Store {
   static final String CH = "forma";
-  static final int N_REMIND = 1, N_MORNING = 2, N_CARDIO = 3;
+  static final int N_REMIND = 1, N_MORNING = 2, N_CARDIO = 3, N_HOLD = 4;
 
   static SharedPreferences sp(Context c) { return c.getSharedPreferences("forma", Context.MODE_PRIVATE); }
   static String day(long t) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(t)); }
@@ -76,6 +76,7 @@ final class Store {
     if (r.optBoolean("morning", true)) at(c, AlarmReceiver.MORNING, next(8, 0));
     else c.getSystemService(AlarmManager.class).cancel(alarm(c, AlarmReceiver.MORNING));
     cardio(c, r);
+    hold(c, r);
     JSONArray kinds = r.optJSONArray("kinds");
     if (kinds == null || kinds.length() == 0) {
       c.getSystemService(AlarmManager.class).cancel(alarm(c, AlarmReceiver.REMIND)); cancel(c, N_REMIND); return;
@@ -89,10 +90,20 @@ final class Store {
     else { at(c, AlarmReceiver.REMIND, next(h, m)); if (missing(c).length() == 0) cancel(c, N_REMIND); }
   }
 
-  static boolean cardioDone(Context c) {
+  static boolean done(Context c, String kind) {
     JSONArray t = obj(c, "taken").optJSONArray(today());
-    if (t != null) for (int i = 0; i < t.length(); i++) if ("cardio".equals(t.optString(i))) return true;
+    if (t != null) for (int i = 0; i < t.length(); i++) if (kind.equals(t.optString(i))) return true;
     return false;
+  }
+  static boolean cardioDone(Context c) { return done(c, "cardio"); }
+
+  // daily check-in not pressed: ping at 21:30, again at 23:00; once pressed, wait for tomorrow
+  static void hold(Context c, JSONObject r) {
+    AlarmManager am = c.getSystemService(AlarmManager.class);
+    if (!r.optBoolean("hold", false)) { am.cancel(alarm(c, AlarmReceiver.HOLD)); cancel(c, N_HOLD); return; }
+    long first = next(21, 30), second = next(23, 0);
+    if (done(c, "mark")) { cancel(c, N_HOLD); at(c, AlarmReceiver.HOLD, first); return; }
+    at(c, AlarmReceiver.HOLD, Math.min(first, second));
   }
 
   // no ride today: ping at the chosen time and once more at 21:00; a logged ride cancels it

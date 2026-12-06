@@ -16,7 +16,8 @@ import org.json.JSONObject;
 
 public class AlarmReceiver extends BroadcastReceiver {
   static final String SNAP = "com.forma.app.SNAP", MORNING = "com.forma.app.MORNING",
-    REMIND = "com.forma.app.REMIND", TAKEN = "com.forma.app.TAKEN", CARDIO = "com.forma.app.CARDIO";
+    REMIND = "com.forma.app.REMIND", TAKEN = "com.forma.app.TAKEN", CARDIO = "com.forma.app.CARDIO",
+    HOLD = "com.forma.app.HOLD";
 
   @Override public void onReceive(Context c, Intent i) {
     String a = i.getAction() == null ? "" : i.getAction();
@@ -27,6 +28,9 @@ public class AlarmReceiver extends BroadcastReceiver {
       case TAKEN: taken(c); break;
       case CARDIO:
         if (!Store.cardioDone(c)) Store.notify(c, Store.N_CARDIO, "Кардио сегодня ещё не было 🚴", "30 минут на велике — и минус ~350 ккал. Засчитай заезд в приложении.", false, null);
+        Store.schedule(c); break;
+      case HOLD:
+        if (!Store.done(c, "mark")) Store.notify(c, Store.N_HOLD, "Форма", "Ты забыл зажать эту кнопку", false, null);
         Store.schedule(c); break;
       default: break;
     }

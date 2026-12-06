@@ -231,3 +231,17 @@ export function creatineSat(entries, today) {
     .map(e => e.date).filter(d => { const a = (t - Date.parse(d)) / 864e5; return a >= 0 && a < 28 }))
   return Math.min(100, Math.round(days.size / 24 * 100))
 }
+
+// daily check-in streak: marked days in a row ending today (or yesterday, if today is not marked yet); a reset starts over
+export function holdStreak(entries, today) {
+  const dayN = d => Math.round(Date.parse(d) / 864e5)
+  const lastReset = Math.max(-Infinity, ...entries.filter(e => e.type === 'reset').map(e => dayN(e.date)))
+  const marks = new Set(entries.filter(e => e.type === 'mark').map(e => dayN(e.date)))
+  const t = dayN(today), done = marks.has(t) && t > lastReset
+  let streak = 0
+  for (let d = done ? t : t - 1; marks.has(d) && d > lastReset; d--) streak++
+  let best = 0, run = 0
+  const resets = new Set(entries.filter(e => e.type === 'reset').map(e => dayN(e.date)))
+  for (const d of [...marks].sort((a, b) => a - b)) { run = marks.has(d - 1) && !resets.has(d) ? run + 1 : 1; best = Math.max(best, run) }
+  return { streak, best: Math.max(best, streak), done }
+}

@@ -88,3 +88,11 @@ const cr = Array.from({ length: 12 }, (_, i) => ({ type: 'supp', kind: 'creatine
 assert.strictEqual(L.creatineSat(cr, '2026-12-06'), Math.round(6 / 24 * 100))
 assert.strictEqual(L.creatineSat([{ type: 'supp', kind: 'creatine', date: '2026-10-01' }], '2026-12-06'), 0)
 console.log('boost ok')
+// check-in streak
+const mk = (t, d) => ({ type: t, date: d })
+assert.deepStrictEqual(L.holdStreak([mk('mark', '2026-12-04'), mk('mark', '2026-12-05')], '2026-12-06'), { streak: 2, best: 2, done: false })
+assert.deepStrictEqual(L.holdStreak([mk('mark', '2026-12-05'), mk('mark', '2026-12-06')], '2026-12-06'), { streak: 2, best: 2, done: true })
+assert.strictEqual(L.holdStreak([mk('mark', '2026-12-03'), mk('mark', '2026-12-05')], '2026-12-06').streak, 1)
+assert.strictEqual(L.holdStreak([mk('mark', '2026-12-01'), mk('mark', '2026-12-02'), mk('mark', '2026-12-03'), mk('reset', '2026-12-04')], '2026-12-06').streak, 0)
+assert.strictEqual(L.holdStreak([mk('mark', '2026-12-01'), mk('mark', '2026-12-02'), mk('mark', '2026-12-03'), mk('reset', '2026-12-04')], '2026-12-06').best, 3)
+console.log('hold ok')

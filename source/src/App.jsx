@@ -970,17 +970,21 @@ const EX_NAMES = Object.fromEntries(CATS.flatMap(c => c[2]).map(x => [x.id, x.na
 // creatine is a slow stack, not a boost: show the store and what a full store gives (Rawson & Volek 2003: +8% strength, +14% reps vs placebo with training)
 function CreatineCard({ entries }) {
   const sat = L.creatineSat(entries, L.todayKey())
+  const [open, setOpen] = useState(false)
   if (!sat) return null
   return (
-    <div className="db-cr">
-      <div className="db-cr-h"><b>Креатин · запас в мышцах</b><span>{sat}%</span></div>
-      <div className="ss-bar"><i style={{ width: sat + '%' }} /></div>
+    <div className={'db-cr' + (open ? ' open' : '')}>
+      <button className="db-cr-h" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <b>Креатин</b><span className="db-cr-mini"><i style={{ width: sat + '%' }} /></span><span>{sat}%</span><i className="db-cr-chev">›</i>
+      </button>
+      {open && <>
       <div className="db-cr-fx">
         <div><b>+{fmt1(8 * sat / 100)}%</b>к силе</div>
         <div><b>+{fmt1(14 * sat / 100)}%</b>к повторам</div>
         <div><b>{sat >= 100 ? 'полный' : `≈${Math.ceil((100 - sat) / 100 * 24)} дн.`}</b>{sat >= 100 ? 'бак' : 'до полного'}</div>
       </div>
       <small>Креатин копит энергию в мышцах для коротких тяжёлых усилий. В исследованиях с силовыми при полном запасе сила росла на ~8%, а повторы на ~14% больше, чем без него. Чем выше запас — тем ближе к этому.</small>
+      </>}
     </div>
   )
 }

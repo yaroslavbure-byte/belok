@@ -1087,3 +1087,5 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .ss-pills .ss-fly { width: 150px !important; height: 260px !important; }
 .supp-img { object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.15)); }
 .pt-off span { font-size: 13px !important; }
+.pt-nums b.ok { color: #86EFD8; } .pt-nums b.bad { color: #FB7185; }
+.pt-prot { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 13px; color: #B9AFC2; font-weight: 700; } .pt-prot b { color: #F2EEF5; }

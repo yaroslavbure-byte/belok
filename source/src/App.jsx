@@ -1332,15 +1332,19 @@ function PartnerCard({ d, send }) {
   const m = dayMuscles(list, (d.entries || []).filter(e => e.date < today && e.date >= two), L.rideLoad)
   const rides = list.filter(e => e.type === 'bike'), sets = list.filter(e => e.type === 'set').length
   const who = __HER__ ? 'Он' : 'Она'
+  // same rule as «Ты»: trained today or a noticeable recent load
+  const all = d.entries || []
+  const active = L.form(all, 'set', pp.weight).todayLoad + L.form(all, 'bike', pp.weight).todayLoad > 0 || L.form(all, 'set', pp.weight).atl + L.form(all, 'bike', pp.weight).atl > 3
   const go = text => { if (!text.trim()) return; send(text.trim()); setSent(text.trim()); setOwn(''); setTimeout(() => setSent(null), 2500) }
   return (
     <div className="pt-card">
       <button className="fx-head pt-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <div><b>{who}</b><span className={t.deficit > 0 ? 'ok' : 'warn'}>{list.length ? `${t.deficit > 0 ? '−' : '+'}${fmt(Math.abs(Math.round(t.deficit)))} ккал · белок ${fmt(t.protein)}/${L.proteinGoal(pp)}` : 'пока без записей'}</span></div>
-        <span className="fx-head-r"><small>{open ? 'свернуть' : 'смотреть'}</small></span>
+        <div><b>{who}</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
+        <span className="fx-head-r"><span className={'pulse' + (active ? ' on' : '')} /></span>
       </button>
       {open && <div className="db pt-body">
-        <div className="pt-nums"><div><small>{__HER__ ? 'съел' : 'съела'}</small><b>{fmt(t.eaten)}</b></div><div><small>{__HER__ ? 'сжёг' : 'сожгла'}</small><b>{fmt(Math.round(t.burned))}</b></div><div><small>белок</small><b>{fmt(t.protein)} г</b></div></div>
+        <div className="pt-nums"><div><small>{__HER__ ? 'съел' : 'съела'}</small><b>{fmt(t.eaten)}</b></div><div><small>{__HER__ ? 'сжёг' : 'сожгла'}</small><b>{fmt(Math.round(t.burned))}</b></div><div><small>{t.deficit > 0 ? 'минус' : 'плюс'}</small><b className={t.deficit > 0 ? 'ok' : 'bad'}>{fmt(Math.abs(Math.round(t.deficit)))}</b></div></div>
+        <div className="pt-prot"><span>белок</span><span className="db-bar"><i className="lv1" style={{ width: Math.min(100, t.protein / L.proteinGoal(pp) * 100) + '%' }} /></span><b>{fmt(t.protein)}/{L.proteinGoal(pp)} г</b></div>
         <BodyMap load={m.load} />
         <div className="pt-line">{rides.length ? `Вело ${rides.reduce((s, r) => s + r.minutes, 0)} мин` : 'Без кардио'} · {sets ? `${sets} ${plural(sets, 'подход', 'подхода', 'подходов')}` : 'без силовых'} · шаги {fmt(t.steps)}</div>
         <div className="pt-send">

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as L from './logic.js'
 import bodyFront from './body_front.webp'
+import bag1 from './bag_cre1.webp'
+import bag2 from './bag_cre2.webp'
+import bag3 from './bag_cre3.webp'
+import bag4 from './bag_cre4.webp'
 import jar1 from './jar_pre1.webp'
 import jar2 from './jar_pre2.webp'
 import jar3 from './jar_pre3.webp'
@@ -54,7 +58,7 @@ function Burst() {
 }
 
 const JAR = [jar1, jar2, jar3, jar4, jar5, jar6]
-const JAR_AT = [0, 450, 850, 1250, 1750, 2250]  // ms when each frame shows
+const JAR_AT = [0, 1500, 1850, 2200, 2650, 3100]  // ms when each frame shows (after the fly-in + shake)
 
 export function PreShow({ onDone }) {
   const [f, setF] = useState(0)
@@ -68,7 +72,7 @@ export function PreShow({ onDone }) {
           <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
           <circle cx="130" cy="130" r={R} fill="none" stroke="url(#prg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} transform="rotate(-90 130 130)" style={{ '--c': C }} className="pre-arc" />
         </svg>
-        <div className="pre-jar">{JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
+        <div className="fly-jar pre-jar">{JAR.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
       </div>
       <div className="lvl-text">
         <b>Предтрен</b>
@@ -84,35 +88,39 @@ export function PreShow({ onDone }) {
   )
 }
 
+const BAG = [bag1, bag2, bag3, bag4]
+const BAG_AT = [0, 1500, 1950, 2450]  // after the fly-in + shake
+
 export function CreatineShow({ from, to, days, onDone }) {
+  const [f, setF] = useState(0)
   const [pct, setPct] = useState(from)
   useEffect(() => {
-    const t = setTimeout(() => {
+    const ts = BAG_AT.map((t, i) => setTimeout(() => setF(i), t))
+    ts.push(setTimeout(() => {
       const t0 = performance.now()
-      const tick = n => { const k = Math.min(1, (n - t0) / 1200); setPct(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(tick) }
+      const tick = n => { const k = Math.min(1, (n - t0) / 1100); setPct(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(tick) }
       requestAnimationFrame(tick)
-    }, 2900)
-    return () => clearTimeout(t)
+    }, 1500))
+    return () => ts.forEach(clearTimeout)
   }, [])
-  const daysLeft = Math.max(0, Math.ceil((100 - to) / 100 * 24))
+  const R = 120, C = 2 * Math.PI * R
+  const left = Math.max(0, Math.ceil((100 - to) / 100 * 24))
   return createPortal(
-    <div className="boost-show cre" onClick={onDone}>
-      <div className="bs-stage">
-        <Tub kind="creatine" />
-        <div className="cr-body" style={{ '--p': pct / 100 }}>
-          <img src={bodyFront} alt="" />
-          <div className="cr-fill" style={{ WebkitMaskImage: `url(${bodyFront})`, maskImage: `url(${bodyFront})` }}><i /></div>
-          <div className="cr-shine" style={{ WebkitMaskImage: `url(${bodyFront})`, maskImage: `url(${bodyFront})` }} />
-          <div className="cr-spark">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--x': (i * 37) % 100 + '%', '--d': 2.6 + (i % 6) * 0.12 + 's' }} />)}</div>
-        </div>
-        <div className="dose">5 г креатина</div>
+    <div className="lvl-glass pre-glass" onClick={onDone}>
+      <div className="lvl-orb pre-orb" style={{ '--c1': '#67E8F9', '--c2': '#3B82F6' }}>
+        <svg viewBox="0 0 260 260" className="lvl-ring">
+          <defs><linearGradient id="crg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#A5F3FC" /><stop offset="1" stopColor="#3B82F6" /></linearGradient></defs>
+          <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
+          <circle cx="130" cy="130" r={R} fill="none" stroke="url(#crg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90 130 130)" />
+        </svg>
+        <div className="fly-jar bag">{BAG.map((src, i) => <img key={i} src={src} alt="" style={{ opacity: i === f ? 1 : 0 }} />)}</div>
+        <i className="fly-flash" />
       </div>
-      <div className="cr-info">
-        <div className="cr-day">день {days} из ~24</div>
-        <div className="cr-pct">{pct}<small>%</small></div>
-        <b>запас креатина в мышцах</b>
-        <span>{to >= 100 ? 'Бак полный — дальше 3–5 г в день держат уровень.' : `Пей каждый день — до полного бака ≈ ${daysLeft} дн.`}</span>
-        <small className="cr-tap">нажми, чтобы закрыть</small>
+      <div className="lvl-text">
+        <b>Креатин · {pct}%</b>
+        <span>запас в мышцах · день {days} из ~24</span>
+        <small className="pre-when cr">{to >= 100 ? 'бак полный — 3–5 г в день держат уровень' : `пей каждый день — до полного ≈ ${left} дн.`}</small>
+        <small>нажми, чтобы закрыть</small>
       </div>
     </div>,
     document.body

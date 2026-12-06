@@ -684,13 +684,6 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .app.dark .nag.cardio { background: #16202D; } .app.dark .nag.cardio b { color: #BFDBFE; } .app.dark .nag.cardio span { color: #7F9BC2; } .app.dark .nag.cardio button { background: #93C5FD; color: #17141B; }
 
 /* --- вкладки категорий силовой --- */
-.cat-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; margin: 2px -18px 0; padding-left: 18px; padding-right: 18px; scrollbar-width: none; }
-.cat-tabs::-webkit-scrollbar { display: none; }
-.cat-tabs button { flex: none; display: flex; align-items: center; gap: 6px; padding: 11px 16px; border-radius: 18px; background: #fff; font-weight: 800; font-size: 15px; color: #8A7891; box-shadow: 0 4px 14px rgba(150, 80, 110, .08); transition: all .2s; }
-.cat-tabs button small { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #F5EDF7; color: #9B8AA3; }
-.cat-tabs button.on { background: #F2B8D6; color: #3B2340; } .cat-tabs button.on small { background: rgba(255, 255, 255, .6); color: #7A5470; }
-.app.dark .cat-tabs button { background: #19161D; color: #9F95A8; box-shadow: none; } .app.dark .cat-tabs button small { background: #2A2530; }
-.app.dark .cat-tabs button.on { background: #F2B8D6; color: #17141B; }
 .body-cap { margin: 6px 0 2px; }
 
 /* --- «что качает»: красивая модель --- */
@@ -705,3 +698,18 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .mus-glow { mix-blend-mode: multiply; }
 .bm-label { font-size: 22px; fill: #B3A3B9; text-anchor: middle; font-weight: 700; }
 .app.dark .bodymap image { filter: brightness(.86); }
+
+.cat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 6px; }
+.cat-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 11px; border-radius: 20px; background: #fff; color: #8A7891; text-align: left; box-shadow: 0 4px 14px rgba(150, 80, 110, .08); transition: transform .2s, background .25s, color .25s, box-shadow .25s; }
+.cat-tile:active { transform: scale(.96); }
+.cat-ico { width: 26px; height: 26px; fill: currentColor; margin-bottom: 6px; padding: 5px; box-sizing: content-box; border-radius: 12px; background: #F5EDF7; color: #C77BA4; transition: all .25s; }
+.cat-tile b { font-size: 15px; font-weight: 800; color: #3B2340; }
+.cat-tile small { font-size: 12px; font-weight: 600; color: #A797AD; }
+.cat-tile.on { background: linear-gradient(140deg, #F7C7DF, #E9A8CB); box-shadow: 0 8px 22px rgba(226, 120, 170, .35); transform: translateY(-2px); }
+.cat-tile.on .cat-ico { background: rgba(255, 255, 255, .65); color: #B4487F; }
+.cat-tile.on small { color: #7A5470; }
+.app.dark .cat-tile { background: #19161D; box-shadow: none; }
+.app.dark .cat-tile b { color: #F2EEF5; } .app.dark .cat-ico { background: #2A2530; color: #E9A8CB; }
+.app.dark .cat-tile.on { background: linear-gradient(140deg, #F7C7DF, #E39BC2); }
+.app.dark .cat-tile.on b { color: #17141B; } .app.dark .cat-tile.on small { color: #5C3A50; }
+.app.dark .cat-tile.on .cat-ico { background: rgba(255, 255, 255, .65); color: #B4487F; }

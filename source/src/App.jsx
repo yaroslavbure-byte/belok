@@ -76,6 +76,14 @@ const ABS_EX = [
 ].map(([id, name, compound, pose, load, unit]) => ({ id, name, pose, mode: 'body', compound, load, unit }))
 
 const CATS = [['db', 'Гантели', DB_EX], ['bar', 'Гриф', BAR_EX], ['body', 'Свой вес', BODY_EX], ['abs', 'Пресс', ABS_EX], ['grip', 'Кисть', GRIP_EX]]
+const CAT_ICON = {
+  db: <><rect x="2" y="8" width="4" height="8" rx="1.5" /><rect x="18" y="8" width="4" height="8" rx="1.5" /><rect x="6" y="11" width="12" height="2" rx="1" /></>,
+  bar: <><rect x="1" y="11" width="22" height="2" rx="1" /><rect x="4" y="6" width="3" height="12" rx="1.2" /><rect x="17" y="6" width="3" height="12" rx="1.2" /></>,
+  body: <><circle cx="12" cy="4.5" r="2.5" /><path d="M12 8v7M6 10l6 1 6-1M12 15l-4 6M12 15l4 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></>,
+  abs: <><rect x="7" y="3" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="3" width="4.4" height="5" rx="1.6" /><rect x="7" y="9.5" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="9.5" width="4.4" height="5" rx="1.6" /><rect x="7" y="16" width="4.4" height="5" rx="1.6" /><rect x="12.6" y="16" width="4.4" height="5" rx="1.6" /></>,
+  grip: <path d="M7 21v-6l-2-4a1.5 1.5 0 0 1 2.6-1.5L9 12V5a1.5 1.5 0 0 1 3 0v5-6.5a1.5 1.5 0 0 1 3 0V10V5a1.5 1.5 0 0 1 3 0v9c0 3-1.5 5-3 7z" />,
+  own: <path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" />,
+}
 const allEx = custom => [...CATS.flatMap(c => c[2]), ...custom]
 
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
@@ -733,8 +741,14 @@ function Strength({ p, setProfile, add, remove, today, entries, custom, setCusto
   return (
     <>
       <BackRow title="Силовая" onBack={sessionIds.length ? finish : done} />
-      <div className="cat-tabs">
-        {cats.map(([id, label, l]) => <button key={id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>{label}<small>{l.length}</small></button>)}
+      <div className="cat-grid">
+        {cats.map(([id, label, l], i) => (
+          <button key={id} className={'cat-tile' + ((cats.find(c => c[0] === filter) || cats[0])[0] === id ? ' on' : '')}
+            style={{ gridColumn: `span ${cats.length === 5 && i >= 3 ? 3 : 2}` }} onClick={() => setFilter(id)}>
+            <svg viewBox="0 0 24 24" className="cat-ico">{CAT_ICON[id]}</svg>
+            <b>{label}</b><small>{l.length} упр.</small>
+          </button>
+        ))}
       </div>
       <button className="link-btn" onClick={() => setAdding(true)}>+ Своё упражнение</button>
       <div className="ex-grid">

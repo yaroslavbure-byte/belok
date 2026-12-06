@@ -958,3 +958,10 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .db-cr-fx { display: flex; gap: 8px; } .db-cr-fx div { flex: 1; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 12px; color: #B9AFC2; font-weight: 600; }
 .db-cr-fx b { display: block; font-size: 18px; color: #7DD3FC; font-weight: 900; }
 .db-cr small { display: block; margin-top: 8px; font-size: 11.5px; color: #8E8496; line-height: 1.4; font-weight: 600; }
+
+.fold-h { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; text-align: left; }
+.fold-h b { flex: none; } .db-todo .fold-h span { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold-h i, .fold-sec i { font-style: normal; font-size: 20px; color: #8E8496; transition: transform .25s; display: inline-block; }
+.fold.open .fold-h i, .fold-sec i.on { transform: rotate(90deg); }
+.fold.open .adv:first-of-type { margin-top: 6px; }
+.fold-sec { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; }

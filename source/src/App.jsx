@@ -295,8 +295,8 @@ function HistoryAccordion({ entries, remove }) {
   )
   return (
     <div className="card hist-card">
-      <div className="fb-title">История</div>
-      {!rides.length && !sets.length && <div className="mini dark">Засчитанные подходы и заезды появятся здесь — лишнее можно удалить.</div>}
+      <div className="fb-title">Сегодня</div>
+      {!rides.length && !sets.length && <div className="mini dark">Подходы и заезды за сегодня появятся здесь — лишнее можно удалить. Прошлые дни — в календаре.</div>}
       {rides.length > 0 && <Section id="cardio" title="Кардио" count={rides.length}>
         <Section id="bike" title="Велотренажёр" count={rides.length} sub><List items={rides} remove={remove} render={row} /></Section>
       </Section>}
@@ -323,7 +323,7 @@ function Training(ctx) {
       </div>
       <Plans plans={ctx.plans} setPlans={ctx.setPlans} active={ctx.active} open={id => setView('plan:' + id)} />
       <Supplements today={today} entries={ctx.entries} add={ctx.add} remove={remove} />
-      <HistoryAccordion entries={ctx.entries} remove={remove} />
+      <HistoryAccordion entries={today} remove={remove} />
     </>
   )
 }
@@ -992,10 +992,12 @@ function CreatineCard({ entries }) {
 // what to do today, from the last week
 function Advice({ entries }) {
   const a = todayPlan(entries, L.todayKey(), EX_NAMES)
+  const [open, setOpen] = useState(false)
   if (!a.todo.length && !a.rest.length) return null
   return (
-    <div className="db-todo">
-      <b>Совет на сегодня</b>
+    <div className={'db-todo fold' + (open ? ' open' : '')}>
+      <button className="fold-h" onClick={() => setOpen(o => !o)} aria-expanded={open}><b>Совет на сегодня</b><span>{a.todo.map(t => t.name.replace(/ \(.*\)/, '').toLowerCase()).join(', ')}</span><i>›</i></button>
+      {open && <>
       {a.todo.map(t => (
         <div key={t.k} className="adv">
           <span className="adv-m">{t.name}</span>
@@ -1003,6 +1005,7 @@ function Advice({ entries }) {
         </div>
       ))}
       {a.rest.length > 0 && <span className="adv-rest">Отдых: {a.rest.map(r => `${r.name.toLowerCase()} (вчера ${fmt1(r.sets)} подх.)`).join(', ')} — им нужно ~48 ч</span>}
+      </>}
     </div>
   )
 }
@@ -1018,6 +1021,7 @@ function DayBody({ entries, p }) {
   const fatG = Math.round(burned / 7.7)  // ~7700 kcal per kg of body fat
   const byEx = Object.values(list.filter(e => e.type === 'set').reduce((g, e) => ((g[e.exId] ||= { name: e.name, sets: [] }).sets.push(e), g), {}))
   const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
+  const [setsOpen, setSetsOpen] = useState(false)
   if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
     <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><CreatineCard entries={entries} /><Advice entries={entries} /></div>
   )
@@ -1046,8 +1050,8 @@ function DayBody({ entries, p }) {
         </div>
       ))}
       <Advice entries={entries} />
-      {byEx.length > 0 && <div className="db-sec">Подходы за сегодня</div>}
-      {byEx.map(g => (
+      {byEx.length > 0 && <button className="db-sec fold-sec" onClick={() => setSetsOpen(o => !o)} aria-expanded={setsOpen}>Подходы за сегодня · {byEx.reduce((n, g) => n + g.sets.length, 0)}<i className={setsOpen ? 'on' : ''}>›</i></button>}
+      {setsOpen && byEx.map(g => (
         <div key={g.name} className="db-ex">
           <span>{g.name}</span>
           <b>{g.sets.length} {plural(g.sets.length, 'подход', 'подхода', 'подходов')} · {[...new Set(g.sets.map(setText))].join(', ')}</b>

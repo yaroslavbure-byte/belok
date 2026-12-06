@@ -1002,3 +1002,4 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .urge-ok button { padding: 8px 18px; border-radius: 99px; background: #fff; color: #2F7A50; font-weight: 800; }
 .app.dark .urge-btn, .app.dark .urge-card { background: #2A1F18; border-color: #4A3424; color: #F2A86A; } .app.dark .urge-card b { color: #F2EEF5; } .app.dark .urge-card span { color: #C9BECD; }
 .app.dark .urge-no { background: transparent; border-color: #4A3424; color: #F2A86A; } .app.dark .urge-ok { background: #1D3527; color: #8FD6A8; } .app.dark .urge-ok button { background: #26402F; color: #8FD6A8; }
+.hold-why .fold-h span { flex: 1; }

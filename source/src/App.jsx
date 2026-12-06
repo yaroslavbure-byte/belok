@@ -276,6 +276,7 @@ function Urge() {
 function HoldSheet({ h, add, onClose }) {
   const [press, setPress] = useState(false)
   const [sure, setSure] = useState(false)
+  const [why, setWhy] = useState(false)
   const timer = useRef(null)
   const start = () => { if (h.done) return; setPress(true); timer.current = setTimeout(() => { setPress(false); add({ type: 'mark' }) }, 1200) }
   const stop = () => { clearTimeout(timer.current); setPress(false) }
@@ -292,20 +293,17 @@ function HoldSheet({ h, add, onClose }) {
         <div className="hold-sub">{h.done ? 'Сегодня отмечено. До завтра.' : 'Зажми на секунду, чтобы засчитать день.'}</div>
         <div className="hold-ms">{MILESTONES.map(m => <span key={m} className={h.streak >= m ? 'on' : m === next ? 'next' : ''}>{m}</span>)}</div>
         <div className="hold-best">рекорд: {h.best} {plural(h.best, 'день', 'дня', 'дней')}</div>
-        <div className="hold-why">
-          <b>Что даёт отказ от порно</b>
+        <Urge />
+        <div className={'hold-why fold' + (why ? ' open' : '')}>
+          <button className="fold-h" onClick={() => setWhy(o => !o)} aria-expanded={why}><b>Что даёт отказ</b><span /><i>›</i></button>
+          {why && <>
           <span>Больше времени и сил на то, что важно: тренировки, людей, дела.</span>
           <span>Мозг отвыкает от бесконечной новизны, тяга со временем слабеет. Самые трудные — первые 1–2 недели.</span>
           <span>Многие замечают, что лучше фокус, настроение и сон, меньше стыда и тревоги.</span>
-          <span>Живое влечение и близость становятся ярче. Если есть проблемы с эрекцией из-за порно, отказ часто помогает.</span>
+          <span>Живое влечение и близость становятся ярче. Если из-за этой привычки были проблемы с эрекцией, отказ часто помогает.</span>
           <small>Про «тестостерон в разы» — миф: заметного роста нет. Главное, что меняется, — привычка и голова.</small>
+          </>}
         </div>
-        <div className="hold-why tips">
-          <b>Когда тянет</b>
-          <span>Встань и выйди из комнаты, 20 отжиманий или холодная вода в лицо — тяга спадает за 10–15 минут.</span>
-          <span>Телефон на ночь — не в кровати. Поставь блокировщик сайтов.</span>
-        </div>
-        <Urge />
         {!sure ? <button className="hold-reset" onClick={() => setSure(true)}>Сорвался — начать заново</button>
           : <div className="hold-reset-ok"><span>Счётчик начнётся заново. Это не провал — рекорд останется.</span>
             <button onClick={() => { add({ type: 'reset' }); setSure(false) }}>Начать заново</button><button onClick={() => setSure(false)}>Отмена</button></div>}

@@ -4,7 +4,7 @@ import Figure from './Figure.jsx'
 import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO } from './muscles.jsx'
 import * as L from './logic.js'
 import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
-import { pushData, getToken, setToken, readPartner } from './sync.js'
+import { pushData, getToken, setToken, readPartner, getPush, enablePush } from './sync.js'
 import pillsCover from './pills1.webp'
 import runnerImg from './runner.webp'
 
@@ -167,8 +167,8 @@ export default function App() {
   }, [])
   // send data to the private repo ~15 s after the last change (and once on open), so Claude can read it
   const [sync, setSync] = useState(null)
-  const doSync = () => pushData(entries, p, { custom, plans, nudges }).then(r => { setSync({ ...r, at: Date.now() }); pull() }).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
-  useEffect(() => { if (!getToken()) return; const t = setTimeout(doSync, 15000); return () => clearTimeout(t) }, [entries, p])
+  const doSync = () => pushData(entries, p, { custom, plans, nudges, ...(__HER__ ? { reminders, push: getPush(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}) }).then(r => { setSync({ ...r, at: Date.now() }); pull() }).catch(() => setSync({ ok: false, why: 'нет связи', at: Date.now() }))
+  useEffect(() => { if (!getToken()) return; const t = setTimeout(doSync, 15000); return () => clearTimeout(t) }, [entries, p, JSON.stringify(reminders)])
   const hold = entries.some(e => e.type === 'mark' || e.type === 'reset')  // the check-in reminder only once it is in use
   useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify({ ...reminders, hold })) } catch { /* old APK */ } }, [JSON.stringify(reminders), hold])
   // 'cardio' rides along with taken supplements so the phone knows a ride was logged today
@@ -1726,6 +1726,7 @@ function Profile({ p, entries, sync, doSync, theme, setTheme, reminders, setRemi
   const pager = useRef(null)
   const [report, setReport] = useState(false)
   const [tok, setTok] = useState(getToken)
+  const [pushSt, setPushSt] = useState('')
   const [supp, setSupp] = useState(() => { try { return localStorage.getItem('fit.suppStyle') || 'b' } catch { return 'b' } })
   const set = k => v => setF(o => ({ ...o, [k]: v }))
   const d = toProfile(f)
@@ -1860,6 +1861,14 @@ function Profile({ p, entries, sync, doSync, theme, setTheme, reminders, setRemi
           <span className={sync?.ok ? 'ok' : ''}>{sync ? (sync.ok ? `✓ отправлено ${new Date(sync.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}` : `✕ ${sync.why}`) : getToken() ? 'подключено' : 'не подключено'}</span>
         </div>
       </div>
+      {__HER__ && <div className="sync-box">
+        <b>Уведомления на телефон</b>
+        <span className="push-note">Таблетки, кардио и его сообщения — даже когда приложение закрыто.</span>
+        <div className="sync-row">
+          <button onClick={() => enablePush().then(r => { setPushSt(r.ok ? '✓ включены' : '✕ ' + r.why); if (r.ok) doSync() }).catch(e => setPushSt('✕ ' + e.message))}>{getPush() ? 'Обновить' : 'Включить'}</button>
+          <span className={pushSt.startsWith('✓') || (!pushSt && getPush()) ? 'ok' : ''}>{pushSt || (getPush() ? '✓ включены' : 'выключены')}</span>
+        </div>
+      </div>}
       <button className="report-btn" onClick={() => setReport(true)}>📋 Отчёт для Claude</button>
       {report && <Report text={L.reportText(entries, p, L.todayKey())} onClose={() => setReport(false)} />}
       <div className="theme-pick">

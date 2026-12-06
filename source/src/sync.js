@@ -37,3 +37,17 @@ export async function readPartner() {
   const raw = await fetch(j.download_url, { cache: 'no-store' })
   return raw.ok ? raw.json() : null
 }
+
+// her iPhone: Web Push subscription (sent by GitHub Actions in the data repo); needs the home-screen app (iOS 16.4+)
+const VAPID = 'BLapiF6a6pgyi8empad0hbFYmteZQZDhju4b92EWz0brDTZO4XtAAJ8jmzww_hKtLAgwBSIyZN7SJ4Q5a3T__L8'
+export const getPush = () => { try { return JSON.parse(localStorage.getItem('fit.push') || 'null') } catch { return null } }
+export async function enablePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return { ok: false, why: navigator.standalone === false ? 'открой «Форму» с иконки на экране Домой' : 'этот браузер не умеет уведомления' }
+  await navigator.serviceWorker.register('./sw.js')
+  const reg = await navigator.serviceWorker.ready  // subscribe needs an active worker
+  if (await Notification.requestPermission() !== 'granted') return { ok: false, why: 'уведомления запрещены в настройках' }
+  const key = Uint8Array.from(atob(VAPID.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID.length % 4) % 4)), c => c.charCodeAt(0))
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  try { localStorage.setItem('fit.push', JSON.stringify(sub.toJSON())) } catch { /* private mode */ }
+  return { ok: true }
+}

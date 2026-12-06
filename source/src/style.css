@@ -888,8 +888,8 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .pre-arc { animation: lvl-fill 2.3s .1s cubic-bezier(.4, .1, .2, 1) both; }
 .pre-jar { position: relative; width: 120px; height: 173px; margin-top: -6px; }
 .pre-jar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .45)) drop-shadow(0 0 1px rgba(255, 255, 255, .6)); }
-.lvl-text .pre-when { margin-top: 2px; color: #FFB3CF; font-weight: 700; }
+.lvl-text .pre-when { margin-top: 2px; color: #86EFD8; font-weight: 700; }
 .pre-btns { display: flex; gap: 10px; animation: rise .5s .7s both; }
 .pre-btns button { padding: 13px 20px; border-radius: 99px; font-weight: 800; font-size: 15px; }
-.pre-yes { background: linear-gradient(90deg, #FF4D8D, #FF9F43); color: #fff; box-shadow: 0 8px 24px rgba(255, 77, 141, .45); }
+.pre-yes { background: linear-gradient(90deg, #34D399, #4ADE80); color: #06281A; box-shadow: 0 8px 24px rgba(74, 222, 128, .4); }
 .pre-no { background: rgba(255, 255, 255, .12); color: #fff; }

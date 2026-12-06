@@ -62,9 +62,9 @@ export function PreShow({ onDone }) {
   const R = 120, C = 2 * Math.PI * R
   return createPortal(
     <div className="lvl-glass pre-glass">
-      <div className="lvl-orb pre-orb" style={{ '--c1': '#FF7AB0', '--c2': '#FF4D8D' }}>
+      <div className="lvl-orb pre-orb" style={{ '--c1': '#86EFD8', '--c2': '#22C55E' }}>
         <svg viewBox="0 0 260 260" className="lvl-ring">
-          <defs><linearGradient id="prg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF7AB0" /><stop offset="1" stopColor="#FF9F43" /></linearGradient></defs>
+          <defs><linearGradient id="prg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#86EFD8" /><stop offset="1" stopColor="#4ADE80" /></linearGradient></defs>
           <circle cx="130" cy="130" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
           <circle cx="130" cy="130" r={R} fill="none" stroke="url(#prg)" strokeWidth="7" strokeLinecap="round" strokeDasharray={C} transform="rotate(-90 130 130)" style={{ '--c': C }} className="pre-arc" />
         </svg>

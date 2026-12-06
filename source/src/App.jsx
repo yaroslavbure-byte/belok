@@ -2,9 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import * as L from './logic.js'
 import { BASICS } from './basics.js'
 
+// data lives in two places: the app's own file (survives updates) and localStorage; on start take whichever has more
+const size = x => Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.keys(x).length : 0
 function usePersist(key, init) {
-  const [v, setV] = useState(() => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init } catch { return init } })
-  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage full or blocked */ } }, [key, v])
+  const [v, setV] = useState(() => {
+    let nat = null, loc = null
+    try { nat = JSON.parse(window.Android?.load?.(key) || 'null') } catch { /* broken file */ }
+    try { loc = JSON.parse(localStorage.getItem(key) || 'null') } catch { /* storage blocked */ }
+    const best = size(nat) >= size(loc) ? nat ?? loc : loc
+    return best ?? init
+  })
+  const first = useRef(true)
+  useEffect(() => {
+    const s = JSON.stringify(v)
+    // never let the untouched default overwrite saved data on the first render
+    if (first.current) { first.current = false; if (v === init) return }
+    try { localStorage.setItem(key, s) } catch { /* storage full or blocked */ }
+    window.Android?.save?.(key, s)
+  }, [key, v])
   return [v, setV]
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)

@@ -28,7 +28,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  static final int BUNDLED_WEB = 3, APK_VERSION = 3;
+  static final int BUNDLED_WEB = 4, APK_VERSION = 4;
   static final String BRANCH = "eda-app";
   // contents API is fresh within ~60 s; raw.githubusercontent caches for 5 min
   static final String API = "https://api.github.com/repos/yaroslavbure-byte/belok/contents/";
@@ -182,6 +182,22 @@ public class MainActivity extends Activity {
           return o.toString();
         } catch (Exception e) { return ""; }
       }
+    }
+
+    // user data is kept in app files too: survives app updates even if the WebView's localStorage gets lost
+    File state(String key) { return new File(getFilesDir(), "state_" + key.replaceAll("[^a-z.]", "") + ".json"); }
+    @JavascriptInterface public String load(String key) {
+      try { File f = state(key); return f.exists() ? new String(read(new FileInputStream(f)), "UTF-8") : ""; } catch (Exception e) { return ""; }
+    }
+    @JavascriptInterface public synchronized void save(String key, String json) {
+      try {
+        File tmp = new File(getFilesDir(), "state.tmp");
+        FileOutputStream o = new FileOutputStream(tmp);
+        o.write(json.getBytes("UTF-8"));
+        o.getFD().sync();
+        o.close();
+        if (!tmp.renameTo(state(key))) tmp.delete();
+      } catch (Exception ignored) { }
     }
 
     // light / dark theme from settings: system bars follow the page

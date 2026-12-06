@@ -992,3 +992,13 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .hold-reset-ok span { width: 100%; } .hold-reset-ok button { padding: 8px 14px; border-radius: 99px; background: #F5EDF7; font-weight: 800; color: #6E5A75; }
 .app.dark .hold-count b, .app.dark .hold-why b { color: #F2EEF5; } .app.dark .hold-btn, .app.dark .hold-ms span, .app.dark .hold-reset-ok button { background: #221E27; }
 .app.dark .hb-track { stroke: #2E2934; } .app.dark .hold-btn span, .app.dark .hold-why span, .app.dark .hold-reset-ok { color: #C9BECD; } .app.dark .hold-why { background: #1E1A23; } .app.dark .hold-btn.done { background: #1D3527; }
+
+.urge-btn { width: 100%; padding: 14px; border-radius: 18px; background: #FFF1E6; color: #C2611F; font-weight: 900; font-size: 16px; border: 1.5px solid #FBD5B5; }
+.urge-card { width: 100%; text-align: left; padding: 14px; border-radius: 18px; background: #FFF6EE; border: 1.5px solid #FBD5B5; display: flex; flex-direction: column; gap: 6px; animation: db-in .3s ease both; }
+.urge-card b { font-size: 16px; color: #3B2340; } .urge-card span { font-size: 13.5px; color: #6E5A75; line-height: 1.45; font-weight: 600; }
+.urge-act { display: flex; gap: 8px; margin-top: 6px; } .urge-act button { flex: 1; padding: 11px 8px; border-radius: 99px; font-weight: 800; font-size: 14px; }
+.urge-yes { background: #6CC08B; color: #fff; } .urge-no { background: #fff; color: #C2611F; border: 1.5px solid #FBD5B5; }
+.urge-ok { width: 100%; padding: 14px; border-radius: 18px; background: #E3F5EA; color: #2F7A50; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.urge-ok button { padding: 8px 18px; border-radius: 99px; background: #fff; color: #2F7A50; font-weight: 800; }
+.app.dark .urge-btn, .app.dark .urge-card { background: #2A1F18; border-color: #4A3424; color: #F2A86A; } .app.dark .urge-card b { color: #F2EEF5; } .app.dark .urge-card span { color: #C9BECD; }
+.app.dark .urge-no { background: transparent; border-color: #4A3424; color: #F2A86A; } .app.dark .urge-ok { background: #1D3527; color: #8FD6A8; } .app.dark .urge-ok button { background: #26402F; color: #8FD6A8; }

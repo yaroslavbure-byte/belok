@@ -1,5 +1,6 @@
 import bodyFront from './body_front.webp'
 import bodyBack from './body_back.webp'
+import BODY_PATHS from './bodyPaths.js'
 // what each exercise trains: p = main muscles, s = helpers, say = the result in plain words
 export const EX_MUSCLES = {
   // гантели
@@ -86,52 +87,26 @@ const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки',
 export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Плечи', 'Пресс', 'Кисть', 'Другое']
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
-// muscle spots in body_front/back.webp pixels (370×740); only worked muscles are drawn, as a blurred red glow
-const FRONT = {
-  traps: [[166, 140, 14, 9], [206, 140, 14, 9]],
-  delts: [[116, 162, 19, 24, -20], [256, 162, 19, 24, 20]],
-  chest: [[152, 188, 32, 21, 8], [220, 188, 32, 21, -8]],
-  biceps: [[101, 226, 13, 30, 12], [271, 226, 13, 30, -12]],
-  forearms: [[78, 300, 12, 34, 14], [294, 300, 12, 34, -14]],
-  abs: [[186, 268, 24, 52]],
-  obliques: [[150, 272, 11, 34, -6], [222, 272, 11, 34, 6]],
-  quads: [[150, 432, 27, 66, 4], [222, 432, 27, 66, -4]],
-  calves: [[142, 572, 15, 42, 0], [230, 572, 15, 42, 0]],
-}
-const BACK = {
-  traps: [[188, 162, 44, 30]],
-  delts: [[118, 166, 19, 23, -20], [258, 166, 19, 23, 20]],
-  upperBack: [[188, 206, 30, 24]],
-  lats: [[150, 244, 22, 42, 12], [226, 244, 22, 42, -12]],
-  triceps: [[103, 218, 13, 30, 12], [273, 218, 13, 30, -12]],
-  forearms: [[80, 298, 12, 34, 14], [296, 298, 12, 34, -14]],
-  lowerBack: [[188, 288, 22, 26]],
-  glutes: [[164, 342, 27, 26], [212, 342, 27, 26]],
-  hamstrings: [[156, 432, 22, 56, 3], [222, 432, 22, 56, -3]],
-  calves: [[150, 562, 18, 42, 0], [228, 562, 18, 42, 0]],
-}
-
+// worked muscles light up red over the grey body; outlines traced from the user's markup (tools/musclemap.py)
 export function BodyMap({ exId }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
-  const side = (map, img, x, label, id) => (
+  const side = (view, img, x, label) => (
     <g transform={`translate(${x} 0)`}>
-      <mask id={id}><image href={img} width="370" height="740" /></mask>
-      <image href={img} width="370" height="740" />
-      <g mask={`url(#${id})`} filter="url(#bmGlow)">
-        {Object.entries(map).flatMap(([k, list]) => {
+      <image href={img} width="520" height="610" />
+      <g className="mus-glow" filter="url(#bmGlow)">
+        {Object.entries(BODY_PATHS[view]).map(([k, d]) => {
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
-          return t ? list.map(([cx, cy, rx, ry, r = 0], i) =>
-            <ellipse key={k + i} className={'mus ' + t} cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(${r} ${cx} ${cy})`} />) : []
+          return t && <path key={k} className={'mus ' + t} d={d} />
         })}
       </g>
-      <text x="185" y="768" className="bm-label">{label}</text>
+      <text x="260" y="640" className="bm-label">{label}</text>
     </g>
   )
   return (
-    <svg viewBox="0 0 760 780" className="bodymap" aria-hidden="true">
-      <filter id="bmGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
-      {side(FRONT, bodyFront, 0, 'спереди', 'bmF')}
-      {side(BACK, bodyBack, 390, 'сзади', 'bmB')}
+    <svg viewBox="0 0 1050 650" className="bodymap" aria-hidden="true">
+      <filter id="bmGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3" /></filter>
+      {side('front', bodyFront, 0, 'спереди')}
+      {side('back', bodyBack, 530, 'сзади')}
     </svg>
   )
 }

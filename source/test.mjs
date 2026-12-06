@@ -99,3 +99,10 @@ console.log('hold ok')
 const rep = L.reportText([{ type: 'kcal', value: 2000, date: '2026-12-06' }, { type: 'bike', minutes: 60, kcal: 600, date: '2026-12-06' }, { type: 'kcal', value: 1, date: '2026-10-01' }], p, '2026-12-06')
 assert.ok(rep.includes('2026-12-06 | 2000 |') && !rep.includes('2026-10-01'), rep)
 console.log('report ok')
+// balance: 2775 eaten vs ~3487 burned → 713 deficit, room 213; eating 600 more needs 387 burned
+const bday = [{ type: "kcal", value: 2775 }, { type: 'bike', minutes: 120, kcal: 938 }, { type: 'steps', value: 7328 }, { type: 'set', kcal: 20 }]
+const bl = L.balance(bday, p)
+assert.ok(Math.abs(bl.deficit - 713) <= 2 && bl.need === 0 && Math.abs(bl.room - 213) <= 2, JSON.stringify(bl))
+const b2 = L.balance(bday, p, 1, 600)
+assert.ok(Math.abs(b2.need - 387) <= 2 && b2.ways.length === 4 && b2.ways[0].amount > 0, JSON.stringify(b2))
+console.log('balance ok')

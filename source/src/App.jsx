@@ -405,12 +405,54 @@ function HistoryAccordion({ entries, remove }) {
   )
 }
 
+/* ---------- Баланс дня: always stay in a deficit ---------- */
+const balTone = d => d >= L.SAFE_DEFICIT ? 'ok' : d > 0 ? 'mid' : 'bad'
+function BalanceCard({ today, entries, p, open }) {
+  const b = L.balance(today, p, L.bikeFactor(entries, p))
+  return (
+    <button className={'card bal-card ' + balTone(b.deficit)} onClick={open}>
+      <div className="bal-top"><span>Баланс дня</span><b>{b.deficit >= 0 ? '−' : '+'}{fmt(Math.abs(b.deficit))} ккал</b></div>
+      <div className="bal-bar"><i style={{ width: Math.max(4, Math.min(100, b.deficit / 10)) + '%' }} /><em style={{ left: L.SAFE_DEFICIT / 10 + '%' }} /></div>
+      <div className="bal-say">{b.deficit >= L.SAFE_DEFICIT ? `Худеешь. Можно съесть ещё ≈${fmt(b.room)} ккал и остаться в минусе.` : b.deficit > 0 ? `На грани — сожги ещё ≈${fmt(b.need)} ккал, чтобы точно худеть.` : `Профицит — нужно сжечь ≈${fmt(b.need)} ккал.`}</div>
+    </button>
+  )
+}
+
+function Balance({ today, entries, p, back }) {
+  const [more, setMore] = useState(0)
+  const b = L.balance(today, p, L.bikeFactor(entries, p), more)
+  return (
+    <>
+      <div className="back-row"><button className="round-btn" onClick={back} aria-label="Назад">‹</button><b>Баланс дня</b></div>
+      <div className={'card bal-hero ' + balTone(b.deficit)}>
+        <div className="bal-nums"><div><small>съел</small><b>{fmt(b.eaten + more)}</b></div><div><small>сжёг</small><b>{fmt(b.burned)}</b></div><div><small>{b.deficit >= 0 ? 'дефицит' : 'профицит'}</small><b>{fmt(Math.abs(b.deficit))}</b></div></div>
+        <div className="bal-say">{b.deficit >= L.SAFE_DEFICIT ? 'Ты в минусе с запасом — худеешь.' : b.deficit > 0 ? 'Минус есть, но маленький: ошибка подсчёта может съесть его.' : 'Сейчас ты в плюсе — жир не уходит.'}</div>
+      </div>
+      <div className="card ex-block">
+        <div className="ex-label">Хочу съесть ещё</div>
+        <div className="weight">
+          <button className="round-btn big orange" onClick={() => setMore(m => Math.max(0, m - 100))} aria-label="Меньше">−</button>
+          <div className="weight-in sets-n">{more}<small> ккал</small></div>
+          <button className="round-btn big orange" onClick={() => setMore(m => m + 100)} aria-label="Больше">+</button>
+        </div>
+        <div className="chips">{[200, 400, 600, 1000].map(v => <button key={v} className={more === v ? 'on' : ''} onClick={() => setMore(v)}>{v}</button>)}</div>
+      </div>
+      {b.need > 0 ? <div className="card bal-ways">
+        <div className="ex-label">Чтобы остаться в минусе {L.SAFE_DEFICIT}, сожги ≈{fmt(b.need)} ккал — любой вариант:</div>
+        {b.ways.map(w => <div key={w.what} className="bal-way"><span>{w.what}</span><b>{fmt(w.amount)} {w.unit}</b></div>)}
+      </div> : <div className="card bal-ways ok"><b>Ничего делать не нужно.</b><span>{more ? `Даже с +${more} ккал` : 'Сейчас'} ты в минусе {fmt(b.deficit)} ккал — запас {fmt(b.room)} ккал.</span></div>}
+      <div className="bal-note">Цель — минус {L.SAFE_DEFICIT} ккал в день (≈0,5 кг жира в неделю). Этот запас покрывает ошибку подсчёта, так что даже при неточности ты не уйдёшь в «поддержание».</div>
+    </>
+  )
+}
+
 /* ---------- Тренировка ---------- */
 function Training(ctx) {
   const [view, setView] = useState(() => ctx.active ? 'plan:' + ctx.active.planId : 'home')
   const { today, remove } = ctx
   if (view === 'bike') return <Bike {...ctx} done={() => setView('home')} />
   if (view === 'strength') return <Strength {...ctx} done={() => setView('home')} />
+  if (view === 'balance') return <Balance {...ctx} back={() => setView('home')} />
   const plan = view.startsWith('plan:') && ctx.plans.find(x => x.id === view.slice(5))
   if (plan) return <PlanView plan={plan} ctx={ctx} back={() => setView('home')} />
   return (
@@ -419,7 +461,7 @@ function Training(ctx) {
         <button className="choice blue" onClick={() => setView('bike')}><span>Велотренажёр</span><BikeArt /></button>
         <button className="choice green" onClick={() => setView('strength')}><span>Силовая</span><DumbbellPhotoArt /></button>
       </div>
-      <Plans plans={ctx.plans} setPlans={ctx.setPlans} active={ctx.active} open={id => setView('plan:' + id)} />
+      <BalanceCard {...ctx} open={() => setView('balance')} />
       <Supplements today={today} entries={ctx.entries} add={ctx.add} remove={remove} />
       <HistoryAccordion entries={today} remove={remove} />
     </>

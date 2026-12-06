@@ -270,3 +270,19 @@ export function reportText(entries, p, today, days = 28) {
     ...rows,
   ].join('\n')
 }
+
+// "stay in a deficit" helper: target 500 kcal/day keeps you losing even if burn is overestimated by ~15%
+export const SAFE_DEFICIT = 500
+export function balance(list, p, factor = 1, eatMore = 0) {
+  const t = dayTotals(list, p)
+  const deficit = Math.round(t.deficit - eatMore)
+  const need = Math.max(0, SAFE_DEFICIT - deficit)
+  const perMin = id => bikeKcal({ minutes: 60, main: id }, p, factor) / 60
+  const ways = need ? [
+    { what: 'Вело, лёгкий темп', amount: Math.ceil(need / perMin('light') / 5) * 5, unit: 'мин' },
+    { what: 'Вело, средний темп', amount: Math.ceil(need / perMin('mid') / 5) * 5, unit: 'мин' },
+    { what: 'Быстрая ходьба', amount: Math.ceil(need / (0.0005 * p.weight) / 500) * 500, unit: 'шагов' },
+    { what: 'Или просто не доесть', amount: need, unit: 'ккал' },
+  ] : []
+  return { eaten: t.eaten, burned: Math.round(t.burned), deficit, need, room: Math.max(0, deficit - SAFE_DEFICIT), ways }
+}

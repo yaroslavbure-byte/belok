@@ -1015,3 +1015,22 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .sync-row { display: flex; align-items: center; gap: 10px; } .sync-row button { padding: 8px 12px; border-radius: 99px; background: #3B2340; color: #fff; font-weight: 800; font-size: 13px; } .sync-row button:disabled { opacity: .4; }
 .sync-row span { font-size: 12px; font-weight: 700; color: #C2611F; } .sync-row span.ok { color: #2F7A50; }
 .app.dark .sync-box { background: #1B1720; } .app.dark .sync-box input { background: #26212C; } .app.dark .sync-row button { background: #F2EEF5; color: #17141B; }
+
+.bal-card { display: block; width: 100%; text-align: left; margin-bottom: 14px; padding: 16px 18px; color: inherit; }
+.bal-top { display: flex; justify-content: space-between; align-items: baseline; } .bal-top span { font-size: 18px; font-weight: 800; } .bal-top b { font-size: 22px; font-weight: 900; }
+.bal-bar { position: relative; height: 10px; border-radius: 9px; background: #F1E8F3; margin: 10px 0 8px; overflow: visible; }
+.bal-bar i { display: block; height: 100%; border-radius: 9px; } .bal-bar em { position: absolute; top: -3px; width: 2px; height: 16px; background: #3B2340; opacity: .35; border-radius: 2px; }
+.bal-say { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.bal-card.ok .bal-bar i, .bal-hero.ok .bal-nums div:last-child b { background: #6CC08B; } .bal-card.ok .bal-top b, .bal-card.ok .bal-say { color: #2F7A50; }
+.bal-card.mid .bal-bar i { background: #F5B544; } .bal-card.mid .bal-top b, .bal-card.mid .bal-say { color: #B7791F; }
+.bal-card.bad .bal-bar i { background: #F06A5E; } .bal-card.bad .bal-top b, .bal-card.bad .bal-say { color: #C2412F; }
+.bal-hero { padding: 16px; } .bal-nums { display: flex; gap: 8px; } .bal-nums div { flex: 1; padding: 10px; border-radius: 14px; background: #F7F2F8; text-align: center; }
+.bal-nums small { display: block; font-size: 12px; color: #A797AD; font-weight: 700; } .bal-nums b { font-size: 20px; font-weight: 900; }
+.bal-hero.ok .bal-nums div:last-child { background: #E3F5EA; color: #2F7A50; } .bal-hero.mid .bal-nums div:last-child { background: #FDF0D8; color: #B7791F; } .bal-hero.bad .bal-nums div:last-child { background: #FDE4E0; color: #C2412F; }
+.bal-hero.ok .bal-nums div:last-child b { background: none; }
+.bal-hero .bal-say { margin-top: 10px; color: #6E5A75; }
+.bal-ways { display: flex; flex-direction: column; gap: 8px; padding: 16px; } .bal-way { display: flex; justify-content: space-between; padding: 11px 12px; border-radius: 14px; background: #F7F2F8; font-weight: 700; }
+.bal-way b { color: #3B2340; } .bal-ways.ok { background: #E3F5EA; color: #2F7A50; } .bal-ways.ok span { font-weight: 600; font-size: 14px; }
+.bal-note { font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin: 6px 4px 14px; }
+.app.dark .bal-bar { background: #2A2530; } .app.dark .bal-bar em { background: #F2EEF5; } .app.dark .bal-nums div, .app.dark .bal-way { background: #221E27; } .app.dark .bal-way b { color: #F2EEF5; }
+.app.dark .bal-hero .bal-say { color: #C9BECD; } .app.dark .bal-ways.ok { background: #1D3527; color: #8FD6A8; }

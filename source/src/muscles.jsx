@@ -88,13 +88,21 @@ export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Пл
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
 // worked muscles light up red over the grey body; outlines traced from the user's markup (tools/musclemap.py)
-export function BodyMap({ exId }) {
+// exId: one exercise (main / helper). load: a whole day, { muscle: { r: strength 0..1, b: cardio 0..1 } }
+export function BodyMap({ exId, load }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const side = (view, img, x, label) => (
     <g transform={`translate(${x} 0)`}>
       <image href={img} width="520" height="610" />
       <g className="mus-glow" filter="url(#bmGlow)">
         {Object.entries(BODY_PATHS[view]).map(([k, d]) => {
+          if (load) {
+            const l = load[k]
+            return l && <g key={k}>
+              {l.b > 0 && <path className="mus b" d={d} style={{ opacity: l.b }} />}
+              {l.r > 0 && <path className="mus r" d={d} style={{ opacity: l.r }} />}
+            </g>
+          }
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
           return t && <path key={k} className={'mus ' + t} d={d} />
         })}
@@ -126,4 +134,28 @@ export function MuscleCard({ exId }) {
       </div>
     </div>
   )
+}
+
+const BIG = ['chest', 'lats', 'delts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps', 'abs']
+const BIKE = { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'] }
+// hard sets per muscle in one session: ~2–5 is a normal dose, 6–10 a hard one (Schoenfeld 2017 volume reviews)
+export const setLevel = n => n < 2 ? 'легко' : n < 5 ? 'нормально' : n < 9 ? 'тяжело' : 'на пределе'
+
+// what the day did to the body: red = strength sets (main 1, helper ½), blue = cardio by ride load
+export function dayMuscles(today, before, rideLoad) {
+  const sets = {}, load = {}
+  for (const e of today) if (e.type === 'set' && EX_MUSCLES[e.exId]) {
+    for (const k of EX_MUSCLES[e.exId].p) sets[k] = (sets[k] || 0) + 1
+    for (const k of EX_MUSCLES[e.exId].s) sets[k] = (sets[k] || 0) + 0.5
+  }
+  for (const [k, n] of Object.entries(sets)) load[k] = { r: Math.min(1, 0.3 + n / 8), b: 0 }
+  const cardio = today.filter(e => e.type === 'bike').reduce((a, e) => a + rideLoad(e), 0)
+  if (cardio) for (const [ks, w] of [[BIKE.p, 1], [BIKE.s, 0.6]]) for (const k of ks)
+    load[k] = { r: 0, ...load[k], b: Math.min(1, 0.3 + cardio / 300) * w }
+  const rows = Object.entries(sets).filter(([k]) => MUSCLE_INFO[k]).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => ({ k, name: MUSCLE_INFO[k][0], sets: n, level: setLevel(n) }))
+  const recent = new Set(before.filter(e => e.type === 'set' && EX_MUSCLES[e.exId]).flatMap(e => EX_MUSCLES[e.exId].p))
+  const fresh = BIG.filter(k => !load[k] && !recent.has(k)).map(k => MUSCLE_INFO[k][0].toLowerCase())
+  const light = rows.filter(r => r.sets < 2 && BIG.includes(r.k)).map(r => r.name.toLowerCase())
+  return { load, rows, fresh: fresh.slice(0, 3), light, cardio }
 }

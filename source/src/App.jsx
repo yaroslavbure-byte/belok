@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles } from './muscles.jsx'
 import * as L from './logic.js'
 import runnerImg from './runner.webp'
 
@@ -805,6 +805,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
   const [kg, setKg] = useState(String(invKey ? p[invKey] : ex.kg || 0).replace('.', ','))
   const [reps, setReps] = useState(ex.unit === 'сек' ? 30 : 10)
   const [own, setOwn] = useState('')
+  const [count, setCount] = useState(1)
   const [result, setResult] = useState(null)
   const pick = usePicker(SET_LINES)
   const w = num(kg)
@@ -816,13 +817,12 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
   const step = d => setKg(fmt1(Math.max(0, w + d)))
   const submit = () => {
     if (invKey && w !== p[invKey]) setProfile({ ...p, [invKey]: w })
-    const id = uid()
     const eff = secs ? r / 3 : r // ~3 s of holding ≈ one rep of work
-    const entry = { id, type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: L.setKcal(eff, lifted, p.weight, ex.compound) }
-    const change = levelChange('Силовая масса', entries, entry, p)
-    add(entry)
-    onSet(id)
-    setResult({ kcal: entry.kcal, line: pick(), change })
+    const made = Array.from({ length: count }, () => ({ id: uid(), type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: L.setKcal(eff, lifted, p.weight, ex.compound) }))
+    const change = levelChange('Силовая масса', [...entries, ...made.slice(0, -1).map(e => ({ date: L.todayKey(), ...e }))], made[made.length - 1], p)
+    made.forEach(e => { add(e); onSet(e.id) })
+    setResult({ kcal: made.reduce((a, e) => a + e.kcal, 0), count, line: pick(), change })
+    setCount(1)
   }
 
   const caption = { one: 'одна гантель', pair: `пара, вместе ${fmt1(w * 2)} кг`, bar: 'вес штанги', own: 'вес', body: 'вес тела' }[ex.mode]
@@ -843,7 +843,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
           <Check />
           <div className="r1">Отлично. Достаточно.</div>
           <div className="r2">Вы потеряли примерно {result.kcal} ккал.</div>
-          <div className="r2">Подход засчитан.</div>
+          <div className="r2">{result.count > 1 ? `Засчитано подходов: ${result.count}.` : 'Подход засчитан.'}</div>
           <div className="r3">{result.line}</div>
           <LevelLine change={result.change} />
           <button className="main-btn" onClick={() => setResult(null)}>Ещё подход</button>
@@ -871,7 +871,16 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
               <input className="pill input" inputMode="numeric" placeholder="своё" value={own} onChange={e => setOwn(e.target.value.replace(/\D/g, ''))} />
             </div>
           </div>
-          <button className="main-btn" disabled={!r || (ex.mode !== 'body' && !w)} onClick={submit}>Засчитать подход</button>
+          <div className="card ex-block">
+            <div className="ex-label">Подходы</div>
+            <div className="weight">
+              <button className="round-btn big orange" onClick={() => setCount(c => Math.max(1, c - 1))} aria-label="Меньше подходов">−</button>
+              <div className="weight-in sets-n">{count}</div>
+              <button className="round-btn big orange" onClick={() => setCount(c => Math.min(10, c + 1))} aria-label="Больше подходов">+</button>
+            </div>
+            <div className="caption">{count === 1 ? 'один подход' : `${count} одинаковых подхода — запишу все сразу`.replace('подхода', count > 4 ? 'подходов' : 'подхода')}</div>
+          </div>
+          <button className="main-btn" disabled={!r || (ex.mode !== 'body' && !w)} onClick={submit}>{count > 1 ? `Засчитать ${count} подход${count > 4 ? 'ов' : 'а'}` : 'Засчитать подход'}</button>
         </>
       )}
     </>
@@ -923,18 +932,75 @@ function Food({ p, today, add, remove }) {
 }
 
 /* ---------- Фитнес ---------- */
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c }
+
+// the "Ты" card opened: today's body — red where sets landed, blue where cardio worked, fat burned, what is left
+function DayBody({ entries, p }) {
+  const today = L.todayKey()
+  const list = entries.filter(e => e.date === today)
+  const two = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)
+  const d = dayMuscles(list, entries.filter(e => e.date < today && e.date >= two), L.rideLoad)
+  const rides = list.filter(e => e.type === 'bike')
+  const burned = list.filter(e => e.type === 'set' || e.type === 'bike').reduce((a, e) => a + (e.kcal || 0), 0)
+  const fatG = Math.round(burned / 7.7)  // ~7700 kcal per kg of body fat
+  const byEx = Object.values(list.filter(e => e.type === 'set').reduce((g, e) => ((g[e.exId] ||= { name: e.name, sets: [] }).sets.push(e), g), {}))
+  const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
+  if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
+    <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p></div>
+  )
+  return (
+    <div className="db">
+      <BodyMap load={d.load} />
+      <div className="db-legend"><span className="r">силовая</span><span className="b">кардио</span></div>
+      {fatG > 0 && <div className="db-fat">
+        <div className="db-arrow" aria-hidden="true"><i /><i /><i /></div>
+        <div><b>−{fatG >= 1000 ? fmt1(fatG / 1000) + ' кг' : fatG + ' г'}</b><span>жира сожгли тренировки сегодня · {fmt(burned)} ккал</span></div>
+      </div>}
+      {d.rows.length > 0 && <div className="db-sec">Мышцы</div>}
+      {d.rows.map(r => (
+        <div key={r.k} className="db-row">
+          <span className="db-name">{r.name}</span>
+          <span className="db-bar"><i className={tone[r.level]} style={{ width: Math.min(100, r.sets / 10 * 100) + '%' }} /></span>
+          <span className={'db-lv ' + tone[r.level]}>{r.level}</span>
+        </div>
+      ))}
+      {rides.map(e => (
+        <div key={e.id} className="db-row cardio">
+          <span className="db-name">Вело {e.minutes} мин</span>
+          <span className="db-bar"><i className="blue" style={{ width: Math.min(100, L.rideLoad(e) / 3) + '%' }} /></span>
+          <span className="db-lv blue">{L.PACES.find(x => x.id === e.main).name.toLowerCase()}</span>
+        </div>
+      ))}
+      {(d.light.length > 0 || d.fresh.length > 0) && <div className="db-todo">
+        <b>Можно ещё сегодня</b>
+        {d.light.length > 0 && <span>добить 2–3 подхода: {d.light.join(', ')}</span>}
+        {d.fresh.length > 0 && <span>отдохнувшие мышцы: {d.fresh.join(', ')}</span>}
+      </div>}
+      {byEx.length > 0 && <div className="db-sec">Подходы за сегодня</div>}
+      {byEx.map(g => (
+        <div key={g.name} className="db-ex">
+          <span>{g.name}</span>
+          <b>{g.sets.length} {plural(g.sets.length, 'подход', 'подхода', 'подходов')} · {[...new Set(g.sets.map(setText))].join(', ')}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Fitness({ entries, p }) {
   const [detail, setDetail] = useState(null)
+  const [open, setOpen] = useState(false)
   const s = L.form(entries, 'set', p.weight), c = L.form(entries, 'bike', p.weight)
   const fo = L.focus(entries)
   const body = L.bodyStatus(entries, p)
   const active = s.todayLoad + c.todayLoad > 0 || s.atl + c.atl > 3
   return (
     <div className="fx">
-      <div className="fx-head">
+      <button className={'fx-head' + (open ? ' open' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open}>
         <div><b>Ты</b><span className={active ? 'ok' : 'warn'}>{active ? 'В форме' : 'Пора двигаться'}</span></div>
-        <span className={'pulse' + (active ? ' on' : '')} />
-      </div>
+        <span className="fx-head-r"><small>{open ? 'свернуть' : 'тело за день'}</small><span className={'pulse' + (active ? ' on' : '')} /></span>
+      </button>
+      <div className={'fx-day' + (open ? ' open' : '')}><div>{open && <DayBody entries={entries} p={p} />}</div></div>
       <div className="fx-sec">Фитнес</div>
       <FxCard title="Силовая" lvl={s.lvl} progress={s.progress} c1="#F2B8D6" c2="#C97BA6" titleColor="#fff" icon={<IconHeart />}
         plate="rgba(201,123,166,.32)" fill="#F7D4E7" f={s} onOpen={() => setDetail('set')} />

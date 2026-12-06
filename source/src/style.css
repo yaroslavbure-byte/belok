@@ -723,3 +723,38 @@ h2 small, .caption, .mini.dark { font-weight: 500; color: #9B8AA3; font-size: 14
 .bk-dev input { font: inherit; font-size: 20px; font-weight: 800; padding: 12px 14px; border-radius: 14px; border: 0; background: #F4F6FC; color: inherit; width: 100%; box-sizing: border-box; }
 .app.dark .bk-dev input { background: #221E27; }
 .bk-dev small { display: block; font-size: 12px; color: #A797AD; font-weight: 600; line-height: 1.4; margin-top: 8px; }
+
+.sets-n { display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; border: 0; cursor: pointer; }
+.fx-head-r { display: flex; align-items: center; gap: 10px; } .fx-head-r small { font-size: 12px; font-weight: 700; color: #8E8496; }
+.fx-day { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), margin .45s; }
+.fx-day > div { overflow: hidden; }
+.fx-day.open { grid-template-rows: 1fr; margin-top: 10px; }
+.db, .db-empty { background: #17141B; border-radius: 24px; padding: 16px 16px 18px; color: #F2EEF5; animation: db-in .5s ease both; }
+@keyframes db-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.db .bodymap, .db-empty .bodymap { width: 100%; filter: drop-shadow(0 0 18px rgba(255, 80, 80, .12)); }
+.db-empty p { text-align: center; color: #9F95A8; font-weight: 600; margin: 6px 0 0; }
+.mus.r { fill: #FF3B2F; } .mus.b { fill: #38BDF8; }
+.db-legend { display: flex; gap: 14px; justify-content: center; font-size: 12px; font-weight: 700; color: #9F95A8; margin: 2px 0 12px; }
+.db-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.db-legend .r::before { background: #FF3B2F; box-shadow: 0 0 8px #FF3B2F; } .db-legend .b::before { background: #38BDF8; box-shadow: 0 0 8px #38BDF8; }
+.db-fat { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: linear-gradient(120deg, rgba(56, 189, 248, .16), rgba(74, 222, 128, .14)); margin-bottom: 12px; }
+.db-fat b { display: block; font-size: 26px; font-weight: 900; color: #86EFD8; } .db-fat span { font-size: 12px; color: #A9B8C0; font-weight: 600; }
+.db-arrow { width: 34px; height: 44px; position: relative; flex: none; }
+.db-arrow i { position: absolute; left: 7px; width: 20px; height: 20px; border-right: 4px solid #86EFD8; border-bottom: 4px solid #86EFD8; transform: rotate(45deg); opacity: 0; animation: db-drop 1.6s infinite; }
+.db-arrow i:nth-child(2) { animation-delay: .25s; } .db-arrow i:nth-child(3) { animation-delay: .5s; }
+@keyframes db-drop { 0% { top: -6px; opacity: 0; } 40% { opacity: 1; } 100% { top: 22px; opacity: 0; } }
+.db-sec { font-size: 13px; font-weight: 800; color: #8E8496; text-transform: uppercase; letter-spacing: .04em; margin: 14px 2px 8px; }
+.db-row { display: grid; grid-template-columns: 1fr 70px auto; align-items: center; gap: 10px; padding: 7px 2px; }
+.db-name { font-weight: 700; font-size: 15px; }
+.db-bar { height: 6px; border-radius: 9px; background: #2A2530; overflow: hidden; } .db-bar i { display: block; height: 100%; border-radius: 9px; }
+.db-lv { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; text-align: center; min-width: 70px; }
+.lv1 { background: #4ADE80; } .db-lv.lv1 { background: rgba(74, 222, 128, .15); color: #4ADE80; }
+.lv2 { background: #FACC15; } .db-lv.lv2 { background: rgba(250, 204, 21, .15); color: #FACC15; }
+.lv3 { background: #FB923C; } .db-lv.lv3 { background: rgba(251, 146, 60, .16); color: #FB923C; }
+.lv4 { background: #F43F5E; } .db-lv.lv4 { background: rgba(244, 63, 94, .16); color: #FB7185; }
+.db-bar i.blue { background: #38BDF8; } .db-lv.blue { background: rgba(56, 189, 248, .15); color: #7DD3FC; }
+.db-todo { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #221E27; display: flex; flex-direction: column; gap: 4px; }
+.db-todo b { font-size: 14px; } .db-todo span { font-size: 13px; color: #B9AFC2; font-weight: 600; }
+.db-ex { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-top: 1px solid #241F29; font-size: 14px; }
+.db-ex span { font-weight: 700; } .db-ex b { color: #B9AFC2; font-weight: 600; text-align: right; }

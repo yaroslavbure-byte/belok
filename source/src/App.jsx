@@ -1116,7 +1116,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
           <span key={s.id} className="set-chip"><i>{i + 1}</i>{setText(s)}<button onClick={() => remove(s.id)} aria-label="Удалить подход">✕</button></span>
         ))}</div>}
       </div>
-      <MuscleCard exId={ex.id} />
+      <MuscleCard exId={ex.id} name={ex.name} />
       {result ? (
         <div className="card result">
           <Check />
@@ -1324,7 +1324,7 @@ function DayPlan({ entries, setTab }) {
         const need = small(t) ? 2 : 3, ok = (done[t.k] || 0) >= need
         return <div key={t.k} className={'dp-row' + (ok ? ' ok' : '')}>
           <i>{ok ? '✓' : '•'}</i>
-          <span><b>{t.name.replace(/ \(.*\)/, '')}</b>{small(t) ? ' — немного' : ''}<small>{need}–{need + 1} подхода{t.ex ? ` · ${t.ex.toLowerCase()}` : ''}</small></span>
+          <span><b>{t.name.replace(/ \(.*\)/, '')}{t.zone ? ` · ${t.zone}` : ''}</b>{small(t) ? ' — немного' : ''}<small>{need}–{need + 1} подхода{t.ex ? ` · ${t.ex.toLowerCase()}` : ''}</small></span>
         </div>
       })}
       {a.rest.length > 0 && <div className="dp-rest">Отдыхают: {a.rest.map(r => r.name.replace(/ \(.*\)/, '').toLowerCase()).join(', ')}</div>}

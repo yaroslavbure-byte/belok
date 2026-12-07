@@ -1114,3 +1114,13 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .tl-scale { display: flex; justify-content: space-between; font-size: 11.5px; color: #8A9AB3; font-weight: 700; margin: 5px 2px 0; }
 .tl-btns { display: flex; gap: 8px; margin-top: 10px; } .tl-btns button { flex: 1; padding: 10px; border-radius: 14px; background: #F4F8FE; color: #1E3A5F; font-weight: 700; font-size: 14px; } .tl-btns button:disabled { opacity: .4; }
 .tl-hint { display: block; font-size: 12.5px; color: #8A9AB3; margin-top: 8px; line-height: 1.35; }
+
+/* chest / shoulder parts */
+.zone-map { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #F3E7EE; }
+.zm-part { display: flex; flex-direction: column; align-items: center; } .zm-part small { font-size: 11px; color: #A797AD; font-weight: 700; }
+.zm { fill: #EFE4EB; transition: fill .3s; } .zm.half { fill: #F7B2C4; } .zm.on { fill: #E8466F; }
+.zm-arm { fill: #EFE4EB; } .zm-t { font-size: 9px; fill: #A797AD; font-weight: 700; }
+.zm-names { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.zm-names b { background: #FDE7EE; color: #C2335E; border-radius: 10px; padding: 4px 10px; font-size: 13px; }
+.zm-names span { font-size: 12.5px; color: #A797AD; font-weight: 600; }
+.mc-video { display: block; margin-top: 14px; padding: 13px; border-radius: 16px; text-align: center; font-weight: 800; font-size: 15px; color: #fff; background: linear-gradient(135deg, #FF5A5A, #E0306B); text-decoration: none; }

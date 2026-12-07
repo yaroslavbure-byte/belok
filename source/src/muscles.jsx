@@ -142,7 +142,65 @@ export function BodyMap({ exId, load }) {
   )
 }
 
-export function MuscleCard({ exId }) {
+/* parts of the chest and shoulders: which one an exercise hits most (EMG studies: incline → upper chest, dips/decline → lower,
+   lateral raise → side delt, rear fly/rows → rear delt, presses → front delt) */
+export const ZONES = {
+  chest: [['upper', 'верх груди', 'ключичная часть — заполняет грудь у ключиц'], ['mid', 'середина груди', 'грудинная часть — основной объём и линия посередине'], ['lower', 'низ груди', 'нижний край — чёткая граница груди снизу']],
+  delts: [['front', 'передняя дельта', 'плечо спереди — жимы и подъёмы перед собой'], ['side', 'средняя дельта', 'плечо сбоку — ширина плеч, буква V'], ['rear', 'задняя дельта', 'плечо сзади — круглые плечи и осанка']],
+}
+// main parts first, then secondary (after '|')
+const Z = (main, second = '') => ({ main: main.split(' ').filter(Boolean), second: second.split(' ').filter(Boolean) })
+export const EX_ZONES = {
+  dbBench: Z('mid', 'lower front'), floorPress: Z('mid', 'front'), bench: Z('mid', 'lower front'), squeezePress: Z('mid', 'upper'),
+  dbIncline: Z('upper front'), declinePushup: Z('upper', 'front'), svend: Z('mid', 'upper'), fly: Z('mid', 'upper lower'), floorFly: Z('mid', 'upper'),
+  pullover: Z('lower', 'mid'), floorPullover: Z('lower', 'mid'), dips: Z('lower', 'front'), pushup: Z('mid', 'lower front'), widePushup: Z('mid', 'lower front'),
+  dbPushup: Z('mid', 'lower front'), diamondPushup: Z('', 'mid front'), burpeeLite: Z('', 'mid front'),
+  dbSeated: Z('front', 'side'), dbOhp: Z('front', 'side'), ohp: Z('front', 'side upper'), lateral: Z('side'), frontRaise: Z('front', 'upper'),
+  rearFly: Z('rear'), dbRow: Z('', 'rear'), dbRow2: Z('', 'rear'), row: Z('', 'rear'), shrug: Z('', 'side'),
+}
+const zoneOf = (muscle, z) => ZONES[muscle].find(x => x[0] === z)
+export const zoneName = z => (zoneOf('chest', z) || zoneOf('delts', z))[1]
+
+// small schematic: the chest in 3 bands and the shoulder in 3 heads, lit by what the exercise hits
+export function ZoneMap({ exId }) {
+  const ez = EX_ZONES[exId]
+  if (!ez) return null
+  const lvl = z => ez.main.includes(z) ? 'on' : ez.second.includes(z) ? 'half' : ''
+  const chest = ZONES.chest.some(([z]) => lvl(z)), delts = ZONES.delts.some(([z]) => lvl(z))
+  const pec = 'M60,16 C44,11 22,13 15,24 C10,36 15,55 33,60 C45,63 55,58 60,52 Z'
+  const sector = (a0, a1, r0 = 13, r1 = 30, cx = 60, cy = 44) => {
+    const p = (a, r) => `${cx + r * Math.cos(a * Math.PI / 180)},${cy + r * Math.sin(a * Math.PI / 180)}`
+    return `M${p(a0, r0)} L${p(a0, r1)} A${r1},${r1} 0 0 1 ${p(a1, r1)} L${p(a1, r0)} A${r0},${r0} 0 0 0 ${p(a0, r0)} Z`
+  }
+  const lit = [...ez.main, ...ez.second].map(zoneName)
+  return (
+    <div className="zone-map">
+      {chest && <div className="zm-part">
+        <svg viewBox="0 0 120 70" width="120" height="70">
+          <defs>{[['u', 0, 31], ['m', 31, 15], ['l', 46, 30]].map(([id, y, h]) => <clipPath key={id} id={'zc' + id}><rect x="0" y={y} width="120" height={h} /></clipPath>)}</defs>
+          {['u', 'm', 'l'].map((id, i) => [pec, pec].map((d, j) => (
+            <path key={id + j} d={d} transform={j ? 'translate(123,0) scale(-1,1)' : 'translate(-3,0)'} clipPath={`url(#zc${id})`} className={'zm ' + lvl(['upper', 'mid', 'lower'][i])} />
+          )))}
+          <path d="M14,31 H106 M14,46 H106" stroke="#fff" strokeWidth="1.6" />
+        </svg>
+        <small>грудь</small>
+      </div>}
+      {delts && <div className="zm-part">
+        <svg viewBox="0 0 120 70" width="120" height="70">
+          <rect x="52" y="44" width="16" height="26" rx="8" className="zm-arm" />
+          <path d={sector(180, 240)} className={'zm ' + lvl('front')} />
+          <path d={sector(240, 300)} className={'zm ' + lvl('side')} />
+          <path d={sector(300, 360)} className={'zm ' + lvl('rear')} />
+          <text x="22" y="66" className="zm-t">перед</text><text x="98" y="66" className="zm-t" textAnchor="end">зад</text>
+        </svg>
+        <small>плечо сбоку</small>
+      </div>}
+      <div className="zm-names">{ez.main.map(z => <b key={z}>{zoneName(z)}</b>)}{ez.second.length > 0 && <span>немного: {ez.second.map(zoneName).join(', ')}</span>}</div>
+    </div>
+  )
+}
+
+export function MuscleCard({ exId, name }) {
   const m = EX_MUSCLES[exId]
   if (!m) return null
   return (
@@ -155,6 +213,8 @@ export function MuscleCard({ exId }) {
           {m.s.length > 0 && <div className="mc-help">помогают: {m.s.map(k => MUSCLE_INFO[k][0].toLowerCase()).join(', ')}</div>}
         </div>
       </div>
+      <ZoneMap exId={exId} />
+      {name && <a className="mc-video" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' техника выполнения')}`} target="_blank" rel="noopener noreferrer">▶ Как делать — видео</a>}
     </div>
   )
 }
@@ -221,11 +281,12 @@ const PARTNERS = { triceps: ['biceps', 'delts', 'chest'], biceps: ['triceps', 'l
 // ~10 hard sets per muscle a week is the usual growth target (Schoenfeld 2017) → suggest the most behind
 export function todayPlan(entries, today, names) {
   const day = d => Math.round((Date.parse(today) - Date.parse(d)) / 864e5)
-  const week = {}, yday = {}, recent = {}
+  const week = {}, yday = {}, recent = {}, zweek = {}
   for (const e of entries) {
     const ago = day(e.date)
     if (e.type !== 'set' || !EX_MUSCLES[e.exId] || ago < 0 || ago > 6) continue
-    const m = EX_MUSCLES[e.exId]
+    const m = EX_MUSCLES[e.exId], ez = EX_ZONES[e.exId]
+    if (ez) for (const [zs, w] of [[ez.main, 1], [ez.second, 0.5]]) for (const z of zs) zweek[z] = (zweek[z] || 0) + w
     for (const [ks, w] of [[m.p, 1], [m.s, 0.5]]) for (const k of ks) {
       week[k] = (week[k] || 0) + w
       if (ago === 1) yday[k] = (yday[k] || 0) + w
@@ -233,6 +294,10 @@ export function todayPlan(entries, today, names) {
     }
   }
   const rest = TARGET.filter(k => !SMALL.includes(k) && (yday[k] || 0) >= 3)
+  // chest / shoulders: aim at the part that got least this week, with an exercise that hits it
+  const zoneFor = k => ZONES[k] && [...ZONES[k]].sort((a, b) => (zweek[a[0]] || 0) - (zweek[b[0]] || 0))[0][0]
+  const BENCH = ['dbBench', 'dbIncline', 'fly', 'pullover', 'bench']  // no bench at home: offer these only if nothing else fits
+  const exForZone = (k, z) => Object.keys(names).filter(id => EX_ZONES[id]?.main.includes(z) && EX_MUSCLES[id]?.p.includes(k)).sort((a, b) => BENCH.includes(a) - BENCH.includes(b))[0]
   const exFor = k => Object.keys(names).find(id => EX_MUSCLES[id]?.p[0] === k) || Object.keys(names).find(id => EX_MUSCLES[id]?.p.includes(k))
   // first finish the area you were working (arms done → triceps, forearms), then quick small muscles, then whatever lags most
   const boost = k => Math.max(0, ...(PARTNERS[k] || []).map(o => recent[o] || 0))
@@ -241,6 +306,6 @@ export function todayPlan(entries, today, names) {
   const open = TARGET.filter(k => !rest.includes(k) && (week[k] || 0) < 10).sort((a, b) => rank(a) - rank(b))
   // two big muscles that lag this week + one small one "a little" → whole body evens out over the week
   const todo = [...open.filter(k => !SMALL.includes(k)).slice(0, 2), ...open.filter(k => SMALL.includes(k)).slice(0, 1)]
-    .map(k => ({ k, name: MUSCLE_INFO[k][0], week: week[k] || 0, ex: names[exFor(k)], why: near(k) ? 'добей зону, что качал' : SMALL.includes(k) ? 'восстанавливается быстро' : 'отстаёт за неделю' }))
+    .map(k => ({ k, name: MUSCLE_INFO[k][0], zone: zoneFor(k) && zoneName(zoneFor(k)), week: week[k] || 0, ex: names[(zoneFor(k) && exForZone(k, zoneFor(k))) || exFor(k)], why: near(k) ? 'добей зону, что качал' : SMALL.includes(k) ? 'восстанавливается быстро' : 'отстаёт за неделю' }))
   return { todo, rest: rest.map(k => ({ name: MUSCLE_INFO[k][0], sets: yday[k] })) }
 }

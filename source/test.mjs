@@ -122,3 +122,22 @@ const wt = L.weightTrend([{ type: 'weight', value: 87, date: '2026-12-01' }, { t
 assert.deepStrictEqual(wt.map(x => x.trend), [87, 87.2, 86.8])
 assert.strictEqual(L.weightCheck([{ type: 'weight', value: 87, date: '2026-12-01' }], p), null)
 console.log('weight ok')
+
+// ride split on the timeline: sum of parts
+{
+  const parts = [{ min: 60, pace: 'light' }, { min: 30, pace: 'vlight' }, { min: 30, pace: 'mid' }]
+  const sum = L.bikeKcal({ minutes: 60, main: 'light' }, p) + L.bikeKcal({ minutes: 30, main: 'vlight' }, p) + L.bikeKcal({ minutes: 30, main: 'mid' }, p)
+  near(L.bikeKcal({ minutes: 120, main: 'light', parts }, p), sum, 3)
+  assert.strictEqual(L.rideLoad({ minutes: 120, main: 'light', parts }), 60 * 2 + 30 * 1 + 30 * 3)
+  assert.strictEqual(L.mainPace(parts), 'light')
+  assert.strictEqual(L.rideLoad({ minutes: 60, main: 'mid', parts: [{ min: 60, pace: 'mid' }] }), 180)  // one part = old way
+  console.log('parts ok')
+}
+{
+  const ps = [{ min: 60, pace: 'light' }, { min: 30, pace: 'vlight' }, { min: 30, pace: 'mid' }]
+  assert.deepStrictEqual(L.fitParts(ps, 130).map(x => x.min), [60, 30, 40])
+  assert.deepStrictEqual(L.fitParts(ps, 85).map(x => x.min), [60, 25])
+  assert.deepStrictEqual(L.fitParts(ps, 40).map(x => x.min), [40])
+  assert.deepStrictEqual(L.fitParts([], 40), [])
+  console.log('fit ok')
+}

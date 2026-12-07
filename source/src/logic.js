@@ -47,13 +47,16 @@ export const maxHr = p => 208 - 0.7 * p.age
 
 // net kcal for the day. Priority: strap reading > your heart rate > pace.
 // Pace = the heart rate of that zone (same zones as Polar) put through the same Keytel formula, so pace and pulse agree
-export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device }, p, factor = 1) {
+// a ride can be split into parts on the timeline: [{ min, pace }], e.g. 60 light + 30 very light + 30 medium
+const partsOr = (parts, f, g) => parts?.length > 1 ? parts.reduce((s, x) => s + f(x), 0) : g()
+export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device, parts }, p, factor = 1) {
   if (device > 0) return Math.max(0, Math.round(device * CAUTION - restKcal(p, minutes)))
   if (hr > 0) return hrKcal(minutes, hr, p)
-  let kcal = mix(main, sometimes, id => hrKcal(minutes, pace(id).hr * maxHr(p), p, false), share)
+  let kcal = partsOr(parts, x => hrKcal(x.min, pace(x.pace).hr * maxHr(p), p, false), () => mix(main, sometimes, id => hrKcal(minutes, pace(id).hr * maxHr(p), p, false), share))
   if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%
     const target = speed < 15 ? 0.6 : speed < 20 ? 0.7 : speed <= 25 ? 0.75 : 0.85
-    kcal *= 1 + Math.max(-0.1, Math.min(0.1, (target / mix(main, sometimes, 'hr', share) - 1) / 2))
+    const avgHr = partsOr(parts, x => pace(x.pace).hr * x.min / minutes, () => mix(main, sometimes, 'hr', share))
+    kcal *= 1 + Math.max(-0.1, Math.min(0.1, (target / avgHr - 1) / 2))
   }
   return Math.max(0, Math.round(kcal * factor))
 }
@@ -89,7 +92,9 @@ export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /* ---------- Форма по нагрузке (модель Банистера: фитнес 42 дня, усталость 7 дней) ---------- */
-export const rideLoad = r => mix(r.main, r.sometimes || [], 'trimp', r.share) * r.minutes
+export const rideLoad = r => partsOr(r.parts, x => pace(x.pace).trimp * x.min, () => mix(r.main, r.sometimes || [], 'trimp', r.share) * r.minutes)
+// the pace you rode longest (labels, history)
+export const mainPace = parts => [...parts].sort((a, b) => b.min - a.min)[0].pace
 export const setLoad = (s, bodyWeight) => (s.unit === 'сек' ? s.reps / 3 : s.reps) * (s.lifted / bodyWeight) * (s.compound === false ? 1 : 2)
 
 export const LEVELS = { set: [0, 20, 45, 75], bike: [0, 25, 55, 90] }
@@ -357,4 +362,18 @@ export function weightCheck(entries, p) {
   const predicted = -deficit / 7700, actual = b.trend - a.trend
   const offset = span >= 14 && logged.length >= span * 0.7 ? Math.round((predicted - actual) * 7700 / span) : null  // + = you burn more than counted
   return { span, predicted: Math.round(predicted * 10) / 10, actual: Math.round(actual * 10) / 10, offset }
+}
+
+// total time changed: the last part takes the difference (parts under 5 min disappear)
+export function fitParts(parts, minutes) {
+  if (!parts.length) return parts
+  const out = parts.map(x => ({ ...x }))
+  let diff = minutes - out.reduce((s, x) => s + x.min, 0)
+  while (diff < 0 && out.length > 1) {
+    const last = out[out.length - 1]
+    if (last.min + diff >= 5) { last.min += diff; diff = 0 } else { diff += last.min; out.pop() }
+  }
+  if (out.length === 1) out[0].min = minutes
+  else out[out.length - 1].min += diff
+  return out
 }

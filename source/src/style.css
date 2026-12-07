@@ -1101,3 +1101,16 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .dp-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; } .dp-row i { font-style: normal; color: #FF8FB1; width: 14px; }
 .dp-row small { display: block; font-size: 12px; color: #8E8496; } .dp-row.ok { opacity: .55; } .dp-row.ok i { color: #86EFD8; }
 .dp-rest { margin-top: 10px; font-size: 12px; color: #8E8496; }
+
+/* ride timeline */
+.tl-wrap { margin-top: 6px; }
+.tl { position: relative; height: 54px; margin-top: 10px; border-radius: 16px; background: #EEF3FA; touch-action: none; }
+.tl-part { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1E2A3A; border-right: 2px solid #fff; transition: filter .15s; overflow: hidden; }
+.tl-part:first-child { border-radius: 16px 0 0 16px; } .tl-part:nth-last-child(1 of .tl-part) { border-radius: 0 16px 16px 0; border-right: 0; }
+.tl-part b { font-size: 15px; line-height: 1; } .tl-part small { font-size: 10.5px; font-weight: 700; opacity: .75; margin-top: 2px; white-space: nowrap; }
+.tl-part.on { box-shadow: inset 0 0 0 3px #1E3A5F; z-index: 1; }
+.tl-h { position: absolute; top: -6px; bottom: -6px; width: 28px; margin-left: -14px; z-index: 2; cursor: ew-resize; touch-action: none; }
+.tl-h::after { content: ''; position: absolute; left: 11px; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.tl-scale { display: flex; justify-content: space-between; font-size: 11.5px; color: #8A9AB3; font-weight: 700; margin: 5px 2px 0; }
+.tl-btns { display: flex; gap: 8px; margin-top: 10px; } .tl-btns button { flex: 1; padding: 10px; border-radius: 14px; background: #F4F8FE; color: #1E3A5F; font-weight: 700; font-size: 14px; } .tl-btns button:disabled { opacity: .4; }
+.tl-hint { display: block; font-size: 12.5px; color: #8A9AB3; margin-top: 8px; line-height: 1.35; }

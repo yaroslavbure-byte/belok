@@ -399,7 +399,7 @@ function Today({ p, today, entries, setTab, add }) {
 }
 
 const entryRow = e => e.type === 'bike'
-  ? <><b>Вело {e.minutes} мин</b><span>{L.PACES.find(x => x.id === e.main).name.toLowerCase()}{e.hr ? ` · пульс ${e.hr}` : ''} · ≈{e.kcal} ккал</span></>
+  ? <><b>Вело {e.minutes} мин</b><span>{rideText(e)}{e.hr ? ` · пульс ${e.hr}` : ''} · ≈{e.kcal} ккал</span></>
   : <><b>{e.name}</b><span>{setText(e)} · ≈{e.kcal} ккал</span></>
 
 const dayLabel = k => {
@@ -415,7 +415,7 @@ function HistoryAccordion({ entries, remove }) {
   const sets = entries.filter(e => e.type === 'set').reverse()
   const groups = GROUPS.map(g => [g, sets.filter(e => groupOf(e.exId) === g)]).filter(([, l]) => l.length)
   const row = e => <><b>{e.type === 'bike' ? `Вело ${e.minutes} мин` : e.name}</b><span>{dayLabel(e.date)} · {e.type === 'bike'
-    ? `${L.PACES.find(x => x.id === e.main).name.toLowerCase()}${e.hr ? ` · пульс ${e.hr}` : ''}` : setText(e)} · ≈{e.kcal} ккал</span></>
+    ? `${rideText(e)}${e.hr ? ` · пульс ${e.hr}` : ''}` : setText(e)} · ≈{e.kcal} ккал</span></>
   const Section = ({ id, title, count, children, sub }) => (
     <div className={'acc' + (sub ? ' sub' : '') + (open[id] ? ' open' : '')}>
       <button className="acc-head" onClick={() => toggle(id)}><b>{title}</b><span>{count}</span><i>›</i></button>
@@ -538,29 +538,85 @@ function levelChange(name, entries, entry, p) {
 
 const TIMES = [[15, '15 мин'], [30, '30 мин'], [45, '45 мин'], [60, '1 ч'], [90, '1.5 ч'], [120, '2 ч'], [180, '3 ч']]
 
+const rideText = r => r.parts?.length > 1 ? r.parts.map(x => `${x.min} ${PACE_SHORT[x.pace]}`).join(' + ') : (L.PACES.find(x => x.id === r.main)?.name || '').toLowerCase()
+
+/* ride timeline: coloured parts by pace, drag the borders, tap a part and pick its pace above */
+const PACE_COLOR = { vlight: '#86EFD8', light: '#7CC4FF', mid: '#FBBF24', hard: '#FB923C', max: '#F43F5E' }
+const PACE_SHORT = { vlight: 'оч. лёгк', light: 'лёгкий', mid: 'средний', hard: 'тяжёлый', max: 'макс' }
+function Timeline({ mins, parts, setParts, sel, setSel }) {
+  const bar = useRef(null)
+  const drag = useRef(null)
+  const starts = parts.reduce((a, x) => [...a, a[a.length - 1] + x.min], [0])
+  const move = e => {
+    const i = drag.current
+    if (i == null) return
+    const r = bar.current.getBoundingClientRect()
+    const at = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * mins / 5) * 5
+    const lo = starts[i] + 5, hi = starts[i + 2] - 5
+    const b = Math.max(lo, Math.min(hi, at))
+    setParts(ps => ps.map((x, k) => k === i ? { ...x, min: b - starts[i] } : k === i + 1 ? { ...x, min: starts[i + 2] - b } : x))
+  }
+  const split = () => setParts(ps => {
+    const x = ps[sel], a = Math.round(x.min / 10) * 5
+    return [...ps.slice(0, sel), { ...x, min: a }, { ...x, min: x.min - a }, ...ps.slice(sel + 1)]
+  })
+  const drop = () => setParts(ps => {
+    const k = sel > 0 ? sel - 1 : 1  // the removed part's minutes go to its neighbour
+    return ps.map((x, i) => i === k ? { ...x, min: x.min + ps[sel].min } : x).filter((_, i) => i !== sel)
+  })
+  if (!parts.length) return <div className="bk-sub">выбери темп — потом здесь можно разбить заезд на куски</div>
+  return (
+    <div className="tl-wrap">
+      <div className="bk-sub">заезд по времени</div>
+      <div className="tl" ref={bar} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
+        {parts.map((x, i) => (
+          <button key={i} className={'tl-part' + (i === sel ? ' on' : '')} style={{ left: starts[i] / mins * 100 + '%', width: x.min / mins * 100 + '%', background: PACE_COLOR[x.pace] }}
+            onClick={() => setSel(i)} aria-label={`${x.min} минут, ${PACE_SHORT[x.pace]}`}>
+            {x.min / mins > 0.14 && <><b>{x.min}′</b><small>{PACE_SHORT[x.pace]}</small></>}
+          </button>
+        ))}
+        {parts.slice(0, -1).map((_, i) => (
+          <span key={'h' + i} className="tl-h" style={{ left: starts[i + 1] / mins * 100 + '%' }}
+            onPointerDown={e => { e.preventDefault(); e.currentTarget.parentElement.setPointerCapture(e.pointerId); drag.current = i }} />
+        ))}
+      </div>
+      <div className="tl-scale"><span>0</span><span>{Math.round(mins / 2)}</span><span>{mins} мин</span></div>
+      <div className="tl-btns">
+        <button disabled={parts[sel]?.min < 10} onClick={split}>✂︎ Разделить кусок</button>
+        {parts.length > 1 && <button onClick={drop}>Убрать кусок</button>}
+      </div>
+      <small className="tl-hint">Нажми на кусок и выбери ему темп сверху. Границу между кусками можно тянуть.</small>
+    </div>
+  )
+}
+
 function Bike({ p, add, entries, done, onSaved }) {
   const [mins, setMins] = useState(0)
-  const [main, setMain] = useState(null)
-  const [some, setSome] = useState([])
-  const [share, setShare] = useState(0.25)
+  const [parts, setParts] = useState([])  // [{ min, pace }] along the ride
+  const [sel, setSel] = useState(0)
+  const main = parts.length ? L.mainPace(parts) : null
+  useEffect(() => setParts(ps => L.fitParts(ps, mins)), [mins])
+  useEffect(() => { if (sel >= parts.length) setSel(Math.max(0, parts.length - 1)) }, [parts.length])
+  const setPace = id => setParts(ps => ps.length ? ps.map((x, i) => i === sel ? { ...x, pace: id } : x) : [{ min: mins, pace: id }])
   const [speed, setSpeed] = useState('')
   const [hr, setHr] = useState('')
   const [dev, setDev] = useState('')
   const [result, setResult] = useState(null)
   const pick = usePicker(BIKE_LINES)
   const factor = useMemo(() => L.bikeFactor(entries, p), [entries, p])
-  const est = mins && main ? L.bikeKcal({ minutes: mins, main, sometimes: some, share, speed: num(speed), hr: num(hr), device: num(dev) }, p, factor) : 0
+  const multi = parts.length > 1 ? { parts } : {}
+  const est = mins && main ? L.bikeKcal({ minutes: mins, main, ...multi, speed: num(speed), hr: num(hr), device: num(dev) }, p, factor) : 0
   const gross = est ? Math.round(est + L.restKcal(p, mins)) : 0  // what a strap would show
 
   const submit = () => {
-    const ride = { minutes: mins, main, sometimes: some, ...(some.length ? { share } : {}), speed: num(speed), hr: num(hr), ...(num(dev) ? { device: num(dev) } : {}) }
+    const ride = { minutes: mins, main, sometimes: [], ...multi, speed: num(speed), hr: num(hr), ...(num(dev) ? { device: num(dev) } : {}) }
     const entry = { id: uid(), type: 'bike', ...ride, kcal: L.bikeKcal(ride, p, factor) }
     const change = levelChange('Кардио', entries, entry, p)
     add(entry)
     onSaved?.(entry.id)
     setResult({ kcal: entry.kcal, gross: Math.round(entry.kcal + L.restKcal(p, mins)), line: pick(), change })
   }
-  const again = () => { setResult(null); setMins(0); setMain(null); setSome([]); setShare(0.25); setDev('') }
+  const again = () => { setResult(null); setMins(0); setParts([]); setSel(0); setDev('') }
 
   if (result) return (
     <div className="card result">
@@ -581,7 +637,7 @@ function Bike({ p, add, entries, done, onSaved }) {
         <div className="bk-est">
           <span>примерно</span>
           <b>{gross ? fmt(gross) : '—'}<small> ккал</small></b>
-          <span>{mins ? `${mins} мин` : 'выбери время'}{main ? ` · ${L.PACES.find(x => x.id === main).name.toLowerCase()}` : ''}{num(dev) ? ' · с датчика' : num(hr) ? ' · по пульсу' : factor !== 1 ? ' · под тебя' : ''}</span>
+          <span>{mins ? `${mins} мин` : 'выбери время'}{parts.length > 1 ? ` · ${parts.length} темпа` : main ? ` · ${L.PACES.find(x => x.id === main).name.toLowerCase()}` : ''}{num(dev) ? ' · с датчика' : num(hr) ? ' · по пульсу' : factor !== 1 ? ' · под тебя' : ''}</span>
           {est > 0 && <span className="bk-net">в день +{fmt(est)} (покой уже учтён)</span>}
         </div>
         <BikeArt />
@@ -599,24 +655,15 @@ function Bike({ p, add, entries, done, onSaved }) {
         <div className="ex-label">Темп</div>
         <div className="bk-paces">
           {L.PACES.map((x, i) => (
-            <button key={x.id} className={'bk-pace' + (main === x.id ? ' on' : '') + (some.includes(x.id) ? ' some' : '')}
-              onClick={() => { setMain(x.id); setSome(s => s.filter(k => k !== x.id)) }}>
+            <button key={x.id} className={'bk-pace' + (parts[sel]?.pace === x.id ? ' on' : '') + (parts.some((y, j) => j !== sel && y.pace === x.id) ? ' some' : '')}
+              onClick={() => setPace(x.id)}>
               <span className="bars">{[0, 1, 2, 3, 4].map(j => <i key={j} className={j <= i ? 'f' : ''} style={{ height: 8 + j * 6 }} />)}</span>
               <b>{['Оч. лёгкий', 'Лёгкий', 'Средний', 'Тяжёлый', 'Макс'][i]}</b>
             </button>
           ))}
         </div>
         {main && <>
-          <div className="bk-sub">а иногда переходил на…</div>
-          <div className="chips">{L.PACES.filter(x => x.id !== main).map(x => (
-            <button key={x.id} className={some.includes(x.id) ? 'on' : ''} onClick={() => setSome(s => s.includes(x.id) ? s.filter(k => k !== x.id) : [...s, x.id])}>{x.name}</button>
-          ))}</div>
-          {some.length > 0 && <>
-            <div className="bk-sub">как часто</div>
-            <div className="chips">{[[0.1, 'изредка · 10%'], [0.25, 'иногда · 25%'], [0.5, 'половину · 50%']].map(([v, t]) => (
-              <button key={v} className={share === v ? 'on' : ''} onClick={() => setShare(v)}>{t}</button>
-            ))}</div>
-          </>}
+          {mins >= 10 && <Timeline mins={mins} parts={parts} setParts={setParts} sel={sel} setSel={setSel} />}
           <div className="bk-why">Темп = зона пульса, как на Polar: {L.PACES.find(x => x.id === main).name.toLowerCase()} ≈ {Math.round(L.PACES.find(x => x.id === main).hr * L.maxHr(p))} уд/мин. Считаю той же формулой, что и по пульсу (Keytel): пульс, вес, возраст, пол.</div>
         </>}
       </div>
@@ -1509,7 +1556,7 @@ function FxDetail({ kind, entries, p, onClose }) {
       {lost > 0.05 && <div className="fd-row minus"><span>{rest} {rest === 1 ? 'день' : rest < 5 ? 'дня' : 'дней'} без тренировки</span><b>−{fmt1(Math.round(lost * 10) / 10)}</b></div>}
       {sessions.map(ss => {
         const summary = kind === 'bike'
-          ? ss.items.map(r => `${r.minutes} мин · ${L.PACES.find(x => x.id === r.main).name.toLowerCase()}`).join(', ')
+          ? ss.items.map(r => `${r.minutes} мин · ${rideText(r)}`).join(', ')
           : Object.entries(ss.items.reduce((m, e) => ({ ...m, [e.name]: (m[e.name] || 0) + 1 }), {})).map(([n, k]) => `${n} ${k}×`).join(', ')
         return (
           <div key={ss.date} className="fd-sess">
@@ -2093,7 +2140,7 @@ function DayDetail({ date, list, p }) {
         <div className="dd-block">
           <div className="dd-label">Тренировка</div>
           {!rides.length && !sets.length && <div className="mini dark">не было</div>}
-          {rides.map(r => <div key={r.id} className="dd-row"><span>Вело {r.minutes} мин · {L.PACES.find(x => x.id === r.main).name.toLowerCase()}</span><b>≈{r.kcal} ккал</b></div>)}
+          {rides.map(r => <div key={r.id} className="dd-row"><span>Вело {r.minutes} мин · {rideText(r)}</span><b>≈{r.kcal} ккал</b></div>)}
           {Object.entries(groups).map(([name, g]) => (
             <div key={name} className="dd-ex"><b>{name}</b><span>{g.map(setText).join(' · ')}</span></div>
           ))}

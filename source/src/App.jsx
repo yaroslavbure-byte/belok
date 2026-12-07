@@ -146,9 +146,12 @@ function Portion({ prod, grams0, meal0, meals, onSave, onDelete, onFix }) {
   const [meal, setMeal] = useState(meal0 || L.guessMeal())
   const [g, setG] = useState(String(grams0 || prod.serving_g || (prod.pack_g && prod.pack_g <= 150 ? prod.pack_g : 100)))
   const v = L.portion(prod, num(g))
-  const chips = [[50, '50 г'], [100, '100 г'], [200, '200 г'], prod.serving_g && [prod.serving_g, `порция ${fmt(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `вся упаковка ${fmt(prod.pack_g)} г`]]
+  const chips = [[50, '50 г'], [100, '100 г'], [200, '200 г'], prod.serving_g && [prod.serving_g, `порция ${fmt1(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `вся упаковка ${fmt1(prod.pack_g)} г`]]
     .filter((x, i, all) => x && all.findIndex(y => y && y[0] === x[0]) === i)
-  const step = d => setG(String(Math.max(0, Math.round(num(g) + d))))
+  const r1 = v => String(Math.max(0, Math.round(v * 10) / 10))  // keep 12.5 as 12.5
+  const step = d => setG(r1(num(g) + d))
+  const sv = prod.serving_g, count = sv ? Math.round(num(g) / sv * 10) / 10 : 0
+  const pcs = n => n === 1 ? 'порция' : n > 1 && n < 5 && Number.isInteger(n) ? 'порции' : 'порций'
   return (
     <>
       <div className="prod-head"><Thumb img={prod.img} size={64} /><div><b>{prod.name}</b><span>{[prod.brand, `${fmt(prod.kcal)} ккал на 100 г`].filter(Boolean).join(' · ')}</span></div></div>
@@ -157,6 +160,11 @@ function Portion({ prod, grams0, meal0, meals, onSave, onDelete, onFix }) {
         <label><input inputMode="decimal" value={g} onChange={e => setG(e.target.value)} onFocus={e => e.target.select()} /><span>г</span></label>
         <button className="step" onClick={() => step(10)} aria-label="Плюс 10 грамм">+10</button>
       </div>
+      {sv > 0 && <div className="portions">
+        <button className="step" onClick={() => setG(r1(Math.max(0, (Math.ceil(count) - 1)) * sv))} aria-label="Минус порция">−</button>
+        <span><b>{fmt1(count)}</b> {pcs(count)} <small>по {fmt1(sv)} г</small></span>
+        <button className="step" onClick={() => setG(r1((Math.floor(count) + 1) * sv))} aria-label="Плюс порция">+</button>
+      </div>}
       <div className="chips">{chips.map(([n, t]) => <button key={t} className={'chip' + (num(g) === n ? ' on' : '')} onClick={() => setG(String(n))}>{t}</button>)}</div>
       <div className="card por">
         <div className="por-k"><b>{fmt(v.kcal)}</b> ккал</div>

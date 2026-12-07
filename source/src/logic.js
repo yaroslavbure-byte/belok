@@ -130,6 +130,7 @@ export function fuzzy(word, vocab, max = 6) {
   return out.sort((a, b) => a[0] - b[0]).slice(0, max).map(x => x[1])
 }
 
+export const matchCount = (text, groups) => { const w = tokens(text); return groups.filter(g => g.some(a => w.some(x => x.startsWith(a)))).length }
 export const matches = (text, groups) => { const w = tokens(text); return groups.every(g => g.some(a => w.some(x => x.startsWith(a)))) }
 
 /* ---------- Open Food Facts → product ---------- */

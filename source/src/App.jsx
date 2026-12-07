@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as L from './logic.js'
-import { BASICS } from './basics.js'
+import { BASICS, byBarcode } from './basics.js'
+import { searchLocal, foodTr } from './aurum.js'
 
 // data lives in two places: the app's own file (survives updates) and localStorage; on start take whichever has more
 const size = x => Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.keys(x).length : 0
@@ -37,10 +38,19 @@ async function offProduct(code) {
   const j = await r.json()
   return j.status === 1 ? L.fromOff(code, j.product) : null
 }
+// search-a-licious: fast, no 10-requests-a-minute limit like the old cgi search (lesson from Aurum Food)
+const pick = v => typeof v === 'string' ? v : Array.isArray(v) ? String(v[0] || '') : v && typeof v === 'object' ? String(Object.values(v)[0] || '') : ''
 async function offSearch(q) {
-  const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=25&fields=code,${OFF_FIELDS}`)
-  const j = await r.json()
-  return (j.products || []).map(p => L.fromOff(p.code, p)).filter(Boolean)
+  const one = async (query, sk) => {
+    const r = await fetch('https://search.openfoodfacts.org/search?' + new URLSearchParams({ q: query + (sk ? ' countries_tags:"en:slovakia"' : ''), page_size: 30, langs: 'sk,cs,en,ru',
+      fields: 'code,product_name,product_name_sk,product_name_cs,product_name_en,brands,nutriments,quantity,product_quantity,serving_quantity' }))
+    if (!r.ok) return []
+    const j = await r.json()
+    return (j.hits || j.products || []).map(p => L.fromOff(String(p.code || ''), { ...p, product_name: pick(p.product_name_sk) || pick(p.product_name_cs) || pick(p.product_name) || pick(p.product_name_en), product_name_sk: '', product_name_cs: '', brands: pick(p.brands) }))
+  }
+  const lists = await Promise.all([one(q, true), one(q, false)].map(x => x.catch(() => [])))
+  const seen = new Set()
+  return lists.flat().filter(p => p && p.code && !seen.has(p.code) && seen.add(p.code))
 }
 
 /* ---------- photo: shown only if it really loads and looks like a product shot ---------- */
@@ -146,7 +156,7 @@ function Portion({ prod, grams0, meal0, meals, onSave, onDelete, onFix }) {
   const [meal, setMeal] = useState(meal0 || L.guessMeal())
   const [g, setG] = useState(String(grams0 || prod.serving_g || (prod.pack_g && prod.pack_g <= 150 ? prod.pack_g : 100)))
   const v = L.portion(prod, num(g))
-  const chips = [[50, '50 г'], [100, '100 г'], [200, '200 г'], prod.serving_g && [prod.serving_g, `порция ${fmt1(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `вся упаковка ${fmt1(prod.pack_g)} г`]]
+  const chips = [[50, '50 г'], [100, '100 г'], [200, '200 г'], prod.serving_g && [prod.serving_g, `${prod.pname || 'порция'} · ${fmt1(prod.serving_g)} г`], prod.pack_g && [prod.pack_g, `вся упаковка ${fmt1(prod.pack_g)} г`]]
     .filter((x, i, all) => x && all.findIndex(y => y && y[0] === x[0]) === i)
   const r1 = v => String(Math.max(0, Math.round(v * 10) / 10))  // keep 12.5 as 12.5
   const step = d => setG(r1(num(g) + d))
@@ -266,9 +276,22 @@ function Search({ mine, recent, onPick, onManual, onScan }) {
     const t = q.trim()
     if (t.length < 2) { setRes([]); return }
     const groups = L.queryGroups(t)
-    const local = [...Object.values(mine), ...BASICS].filter(p => L.matches(`${p.name} ${p.brand || ''} ${p.alt || ''}`, groups))
+    const text = p => `${p.name} ${p.brand || ''} ${p.alt || ''}`
+    const pool = [...Object.values(mine), ...BASICS]
+    let local = searchLocal(t, pool)
+    // nothing has every word ("французский багет") → show what matches most of them
+    if (!local.length && groups.length > 1) {
+      const hits = new Map()
+      for (const w of t.split(/\s+/)) for (const p of searchLocal(w, pool, 60)) hits.set(p.code, [(hits.get(p.code)?.[0] || 0) + 1, p])
+      local = [...hits.values()].sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1])
+    }
     if (/^\d{8,14}$/.test(t)) { setRes(local); return }
     let db = A()?.search ? parse(A().search(JSON.stringify(groups))) || [] : []
+    if (!db.length && groups.length > 1 && A()?.search) {  // same for the base: products matching most of the words
+      const seen = new Map()
+      for (const g of groups) for (const p of parse(A().search(JSON.stringify([g]))) || []) seen.set(p.code, [(seen.get(p.code)?.[0] || 0) + 1, p])
+      db = [...seen.values()].sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1])
+    }
     if (db.length < 5 && !local.length && A()?.vocab) {  // typo? add base words that are 1–2 letters away
       window.__vocab ||= A().vocab().split(' ')
       const wide = groups.map(gr => [...new Set([...gr, ...L.fuzzy(gr[0], window.__vocab)])])
@@ -276,7 +299,7 @@ function Search({ mine, recent, onPick, onManual, onScan }) {
       const have = new Set(db.map(p => p.code)); db = [...db, ...more.filter(p => !have.has(p.code))]
     }
     setRes([...local, ...db])
-    const online = L.onlineQuery(t)
+    const online = foodTr(t)?.sk || L.onlineQuery(t)
     if ((A()?.search && db.length >= 5) || local.length >= 3 || !online) return
     setBusy(true)  // too little offline → ask Open Food Facts too
     const id = setTimeout(() => offSearch(online).then(on => {
@@ -397,7 +420,7 @@ export default function App() {
 
   const lookup = async (code, meal) => {
     setSheet({ kind: 'loading' })
-    let prod = mine[code] || parse(A()?.find?.(code))
+    let prod = mine[code] || byBarcode(code) || parse(A()?.find?.(code))
     if (!prod) { try { prod = await offProduct(code) } catch { /* offline */ } if (prod) setMine(m => ({ ...m, [code]: prod })) }
     setSheet(prod ? { kind: 'portion', prod, meal } : { kind: 'manual', code, meal })
   }

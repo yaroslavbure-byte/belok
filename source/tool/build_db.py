@@ -8,6 +8,9 @@ import gzip, os, re, shutil, sqlite3, sys, time
 import pyarrow.parquet as pq
 
 COUNTRIES = {'en:slovakia': 'sk', 'en:czech-republic': 'cz', 'en:austria': 'at', 'en:germany': 'de', 'en:poland': 'pl', 'en:hungary': 'hu'}
+EUROPE = {'en:france', 'en:italy', 'en:spain', 'en:united-kingdom', 'en:belgium', 'en:netherlands', 'en:switzerland', 'en:portugal', 'en:ireland', 'en:romania',
+          'en:croatia', 'en:slovenia', 'en:sweden', 'en:denmark', 'en:finland', 'en:norway', 'en:greece', 'en:bulgaria', 'en:serbia', 'en:lithuania',
+          'en:latvia', 'en:estonia', 'en:luxembourg', 'en:ukraine'}
 CHAINS = ['lidl', 'kaufland', 'tesco', 'billa', 'coop', 'jednota', 'fresh', 'terno', 'cba', 'biedronka', 'metro', 'penny', 'dm', 'yeme', 'milk-agro']
 DIA = str.maketrans({'á': 'a', 'ä': 'a', 'à': 'a', 'â': 'a', 'ą': 'a', 'č': 'c', 'ć': 'c', 'ç': 'c', 'ď': 'd', 'é': 'e', 'ě': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'ę': 'e',
                      'í': 'i', 'î': 'i', 'ï': 'i', 'ĺ': 'l', 'ľ': 'l', 'ł': 'l', 'ň': 'n', 'ń': 'n', 'ó': 'o', 'ô': 'o', 'ö': 'o', 'ő': 'o', 'ò': 'o', 'ŕ': 'r', 'ř': 'r',
@@ -53,9 +56,11 @@ COLS = ['code', 'product_name', 'brands', 'quantity', 'product_quantity', 'produ
 def rows(path):
     f = pq.ParquetFile(path)
     for i in range(f.metadata.num_row_groups):
-        t = f.read_row_group(i, columns=['countries_tags', 'stores_tags', 'code'])
-        cs, st = t.column('countries_tags').to_pylist(), t.column('stores_tags').to_pylist()
-        keep = [j for j in range(t.num_rows) if any(c in COUNTRIES for c in cs[j] or []) or any(any(ch in s for ch in CHAINS) for s in st[j] or [])]
+        t = f.read_row_group(i, columns=['countries_tags', 'stores_tags', 'unique_scans_n'])
+        cs, st, sc = t.column('countries_tags').to_pylist(), t.column('stores_tags').to_pylist(), t.column('unique_scans_n').to_pylist()
+        # SK and neighbours + SK chains: everything; rest of Europe: products people actually scanned (keeps the file under ~100 MB)
+        keep = [j for j in range(t.num_rows) if any(c in COUNTRIES for c in cs[j] or []) or any(any(ch in s for ch in CHAINS) for s in st[j] or [])
+                or ((sc[j] or 0) >= 1 and any(c in EUROPE for c in cs[j] or []))]
         if not keep: continue
         full = f.read_row_group(i, columns=COLS).take(keep).to_pylist()
         yield from full
@@ -102,7 +107,7 @@ def main():
     db.execute("CREATE TABLE vocab(term TEXT, n INTEGER)")
     db.execute("INSERT INTO vocab SELECT term, documents FROM temp.aux WHERE col='*' AND documents >= 2 AND length(term) >= 3 AND term GLOB '*[a-zа-я]*' ORDER BY documents DESC")
     db.execute('CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)')
-    db.executemany('INSERT INTO meta VALUES(?,?)', [('built', time.strftime('%Y-%m-%d')), ('count', str(kept)), ('source', 'Open Food Facts (ODbL)'), ('ver', '2')])
+    db.executemany('INSERT INTO meta VALUES(?,?)', [('built', time.strftime('%Y-%m-%d')), ('count', str(kept)), ('source', 'Open Food Facts (ODbL)'), ('ver', '3')])
     db.commit(); db.execute('VACUUM'); db.close()
     with open(out, 'rb') as f, gzip.open(out + '.gz', 'wb', 9) as g: shutil.copyfileobj(f, g, 1 << 20)
     print(f'{out}: {os.path.getsize(out) / 1e6:.0f} MB, gz {os.path.getsize(out + ".gz") / 1e6:.0f} MB', file=sys.stderr)

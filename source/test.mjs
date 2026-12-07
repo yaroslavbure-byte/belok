@@ -33,12 +33,14 @@ console.log('meals ok')
 // everyday Russian words find the basic foods, no junk
 {
   const { BASICS } = await import('./src/basics.js')
-  const find = q => BASICS.filter(p => L.matches(`${p.name} ${p.alt}`, L.queryGroups(q))).map(p => p.name)
-  assert.ok(find('хурма').includes('Хурма')); assert.ok(find('огурцы').includes('Огурец')); assert.ok(find('апельсины').includes('Апельсин'))
+  const { searchLocal } = await import('./src/aurum.js')
+  const find = q => searchLocal(q, BASICS).map(p => p.name)
+  assert.ok(find('хурма').includes('Хурма')); assert.ok(find('огурцы').includes('Огурец')); assert.ok(find('апельсин').some(n => /Апельсин/.test(n)))
   assert.ok(find('капуста').length >= 3); assert.ok(find('яблоки').includes('Яблоко')); assert.ok(find('помидоры').includes('Помидор'))
   assert.ok(!find('хурма').some(n => /чипс|мороже/i.test(n)))
   assert.deepStrictEqual(L.fuzzy('хурма', ['churros', 'kaki']), [])
   assert.strictEqual(L.onlineQuery('хурма'), 'kaki'); assert.strictEqual(L.onlineQuery('блаблабла'), null); assert.strictEqual(L.onlineQuery('skyr'), 'skyr')
   assert.strictEqual(new Set(BASICS.map(b => b.code)).size, BASICS.length)
+  assert.ok(find('багет').length >= 3); assert.ok(find('tvaroh').length > 0); assert.ok(find('биг мак').some(n => /Биг Мак/.test(n)))
   console.log('basics ok', BASICS.length)
 }

@@ -37,7 +37,7 @@ const B = [
   ['Овсянка на молоке', 'ovsena kasa mlieko', 102, 3.2, 4.1, 14], ['Пшено сухое', 'proso', 378, 11, 4.2, 73], ['Перловка варёная', 'krupy jacmen', 123, 2.3, 0.4, 28],
   ['Булгур варёный', 'bulgur', 83, 3.1, 0.2, 19], ['Кускус варёный', 'kuskus', 112, 3.8, 0.2, 23], ['Киноа варёная', 'quinoa', 120, 4.4, 1.9, 21],
   ['Макароны сухие', 'cestoviny pasta', 355, 12, 1.5, 72], ['Макароны варёные', 'cestoviny varene', 158, 5.8, 0.9, 31], ['Хлеб пшеничный', 'chlieb bread', 265, 9, 3.2, 49],
-  ['Хлеб ржаной', 'razny chlieb', 259, 8.5, 3.3, 48], ['Хлеб цельнозерновой', 'celozrnny chlieb', 247, 13, 3.4, 41], ['Батон', 'bageta', 262, 7.5, 2.9, 51],
+  ['Хлеб ржаной', 'razny chlieb', 259, 8.5, 3.3, 48], ['Хлеб цельнозерновой', 'celozrnny chlieb', 247, 13, 3.4, 41], ['Батон', 'bageta', 262, 7.5, 2.9, 51], ['Багет французский', 'bageta francuzska baguette', 270, 9, 1.5, 55],
   ['Рожок', 'rozok', 280, 9, 3, 55], ['Лаваш', 'tortilla', 277, 9, 3, 56], ['Хлебцы', 'chrumkavy chlieb', 360, 11, 3, 72],
   ['Чечевица сухая', 'sosovica lentil', 350, 24, 1.5, 60], ['Нут сухой', 'cicer chickpea', 364, 19, 6, 61], ['Фасоль варёная', 'fazula varena beans', 127, 8.7, 0.5, 23],
   // мясо, птица, рыба
@@ -78,5 +78,16 @@ const B = [
   ['Пиво', 'pivo beer', 43, 0.5, 0, 3.6], ['Вино сухое', 'vino wine', 83, 0.1, 0, 2.6], ['Кофе с молоком', 'kava s mliekom', 38, 2, 1.8, 3.3],
   ['Капучино', 'cappuccino', 40, 2, 2, 3.5], ['Латте', 'latte', 50, 2.8, 2.5, 4.2], ['Чай с сахаром', 'caj s cukrom', 27, 0, 0, 7],
 ]
+import AURUM from './food_base.json' with { type: 'json' }
+import { sn } from './aurum.js'
+
 // code = the name, so a food keeps its identity if the list is reordered later
-export const BASICS = B.map(([name, alt, kcal, p, f, c]) => ({ code: 'base:' + name, name, alt, kcal, p, f, c, sugar: null, fiber: null, salt: null, src: 'base' }))
+const MINE = B.map(([name, alt, kcal, p, f, c]) => ({ code: 'base:' + name, name, alt, kcal, p, f, c, sugar: null, fiber: null, salt: null, src: 'base' }))
+
+// the base from Aurum Food first (2314 foods, dishes, restaurant menus, SK products, with typical portions; ids are stable — append only),
+// then the foods above that it does not have
+const fromAurum = x => ({ code: x.code || 'aurum:' + x.id, name: x.name, brand: x.brand && x.brand !== 'USDA' ? x.brand : null, kcal: x.kcal, p: x.p, f: x.f, c: x.c,
+  serving_g: x.portion || null, pname: x.pname || null, sugar: null, fiber: null, salt: null, src: 'base', ...(x.code ? { barcode: x.code } : {}) })
+const have = new Set(AURUM.map(x => sn(x.name)))
+export const BASICS = [...AURUM.map(fromAurum), ...MINE.filter(x => !have.has(sn(x.name)))]
+export const byBarcode = code => BASICS.find(x => x.barcode && (x.barcode === code || x.barcode === '0' + code || '0' + x.barcode === code))

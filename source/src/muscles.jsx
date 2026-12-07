@@ -263,7 +263,8 @@ export function MuscleCard({ exId, name }) {
 const BIG = ['chest', 'lats', 'delts', 'quads', 'hamstrings', 'glutes', 'biceps', 'triceps', 'abs']
 const BIKE = { p: ['quads', 'glutes'], s: ['hamstrings', 'calves'] }
 // hard sets per muscle in one session: ~2–5 is a normal dose, 6–10 a hard one (Schoenfeld 2017 volume reviews)
-export const setLevel = n => n < 2 ? 'легко' : n < 5 ? 'нормально' : n < 9 ? 'тяжело' : 'на пределе'
+// what the dose means for growth: 1 set barely counts, 2–4 grows, 5–8 the muscle is pumped (great), 9+ too much for one day
+export const setLevel = n => n < 2 ? 'мало для роста' : n < 5 ? 'растут' : n < 9 ? 'забиты' : 'перегруз'
 
 // what the day did to the body: red = strength sets (main 1, helper ½), blue = cardio by ride load
 export function dayMuscles(today, before, rideLoad) {
@@ -285,7 +286,7 @@ export function dayMuscles(today, before, rideLoad) {
 }
 
 // ride load → session level (Edwards TRIMP ≈ zone weight × minutes)
-export const rideLevel = t => t < 60 ? 'легко' : t < 150 ? 'нормально' : t < 260 ? 'тяжело' : 'на пределе'
+export const rideLevel = t => t < 60 ? 'разминка' : t < 150 ? 'жиросжигание' : t < 260 ? 'мощно' : 'на пределе'
 
 // last 6 weeks up to `date`: each set fades with a ~10-day half-life-ish decay (detraining starts after ~2 weeks off)
 export function bodyTrend(entries, date, rideLoad) {

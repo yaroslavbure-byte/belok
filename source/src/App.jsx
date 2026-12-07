@@ -1390,7 +1390,7 @@ function DayBody({ entries, p }) {
   const burned = list.filter(e => e.type === 'set' || e.type === 'bike').reduce((a, e) => a + (e.kcal || 0), 0)
   const fatG = Math.round(burned / 7.7)  // ~7700 kcal per kg of body fat
   const byEx = Object.values(list.filter(e => e.type === 'set').reduce((g, e) => ((g[e.exId] ||= { name: e.name, sets: [] }).sets.push(e), g), {}))
-  const tone = { 'легко': 'lv1', 'нормально': 'lv2', 'тяжело': 'lv3', 'на пределе': 'lv4' }
+  const tone = { 'мало для роста': 'lv0', 'растут': 'lv1', 'забиты': 'lv3', 'перегруз': 'lv4', 'разминка': 'lv1', 'жиросжигание': 'lv2', 'мощно': 'lv3', 'на пределе': 'lv4' }
   const [setsOpen, setSetsOpen] = useState(false)
   if (!list.some(e => e.type === 'set' || e.type === 'bike')) return (
     <div className="db-empty"><BodyMap load={{}} /><p>Сегодня пока пусто. Сделай упражнение или заезд — тело загорится.</p><CreatineCard entries={entries} /><Advice entries={entries} p={p} /></div>
@@ -1511,7 +1511,7 @@ function Fitness({ entries, p, partner, sendNudge }) {
 function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f, note, onOpen, ticks }) {
   const R = 30, C = 2 * Math.PI * R, id = 'fx' + title.length
   const ang = (-90 + 360 * progress) * Math.PI / 180
-  const done = f && f.todayLoad >= f.target
+  const done = f && f.done
   return (
     <button className="fx-card" onClick={onOpen}>
       <div className="fx-row">
@@ -1531,7 +1531,7 @@ function FxCard({ title, lvl, progress, c1, c2, titleColor, icon, plate, fill, f
       {f && <div className="fx-plate" style={{ background: plate }}>
         {f.over ? <><div><b>Много нагрузки</b><span>Дай телу день отдыха</span></div><IconPause /></>
           : done ? <><div><b>Тренировка выполнена</b><span>Отдыхай и восстанавливайся</span></div><IconClock /></>
-            : <><div className="grow"><b>Окно тренировки</b><div className="fx-bar"><i style={{ width: Math.min(100, (f.todayLoad / f.target) * 100) + '%', background: fill }} /></div></div><IconTimer /></>}
+            : <><div className="grow"><b>Окно тренировки</b>{f.easy && <span>вчера было много — сегодня полегче</span>}<div className="fx-bar"><i style={{ width: f.fill * 100 + '%', background: fill }} /></div></div><IconTimer /></>}
       </div>}
       {note && <div className="fx-note">{note}</div>}
     </button>

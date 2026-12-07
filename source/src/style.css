@@ -1135,3 +1135,4 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .mf-zones button { display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 14px; font-weight: 700; font-size: 14px; color: #6F6178; background: #fff; }
 .mf-zones button i { width: 10px; height: 10px; border-radius: 50%; background: var(--zc); }
 .mf-zones button.on { color: #fff; background: var(--zc, #3B2440); box-shadow: 0 4px 12px color-mix(in srgb, var(--zc, #3B2440) 35%, transparent); } .mf-zones button.on i { background: #fff; }
+.lv0 { background: #8E8496; } .db-lv.lv0 { background: rgba(142, 132, 150, .16); color: #A79DB0; }

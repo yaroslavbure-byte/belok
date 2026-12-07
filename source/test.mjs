@@ -141,3 +141,13 @@ console.log('weight ok')
   assert.deepStrictEqual(L.fitParts([], 40), [])
   console.log('fit ok')
 }
+
+{
+  const sets = (d, n) => Array.from({ length: n }, () => ({ type: 'set', date: d, reps: 10, lifted: 20, compound: true }))
+  const f8 = L.form(sets('2026-12-07', 8), 'set', 87, '2026-12-07')
+  assert.strictEqual(f8.target, 14); assert.strictEqual(f8.done, false)           // 2 exercises × 4 sets is not enough
+  assert.strictEqual(L.form(sets('2026-12-07', 14), 'set', 87, '2026-12-07').done, true)
+  const easy = L.form([...sets('2026-12-06', 20), ...sets('2026-12-07', 12)], 'set', 87, '2026-12-07')
+  assert.ok(easy.easy && easy.target === 12 && easy.done)                      // after a big day 12 sets (3 exercises) are enough
+  console.log('window ok')
+}

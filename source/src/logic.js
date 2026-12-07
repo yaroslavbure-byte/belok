@@ -115,9 +115,19 @@ export function form(entries, type, bodyWeight, today = todayKey()) {
     n++
   }
   const todayLoad = loads[today] || 0
-  const target = Math.max(MIN_TARGET[type], ctl * 2)
-  return { ctl, atl, todayLoad, target, over: n >= 14 && ctl > 5 && (atl / (1 - (6 / 7) ** n)) / (ctl / (1 - (41 / 42) ** n)) > 1.5, // bias-corrected acute:chronic ratio
-    ...level(ctl, LEVELS[type]) }
+  const lv = level(ctl, LEVELS[type])
+  let target = Math.max(MIN_TARGET[type], ctl * 2), done = todayLoad, easy = false
+  if (type === 'set') {
+    // strength window in sets: 3–4 exercises × 4 sets, a bit more per level; after a big day a bit less (recovery)
+    const sets = d => entries.filter(e => e.type === 'set' && e.date === d).length
+    const y = dayOf(today); y.setDate(y.getDate() - 1)
+    target = 12 + 2 * Math.max(1, lv.lvl)  // level 1 → 14 sets
+    easy = sets(todayKey(y)) >= target
+    if (easy) target = Math.max(12, Math.round(target * 0.85))  // never under 3 exercises × 4 sets
+    done = sets(today)
+  }
+  return { ctl, atl, todayLoad, target, done: done >= target, fill: Math.min(1, done / target), easy, over: n >= 14 && ctl > 5 && (atl / (1 - (6 / 7) ** n)) / (ctl / (1 - (41 / 42) ** n)) > 1.5, // bias-corrected acute:chronic ratio
+    ...lv }
 }
 
 export function level(v, steps) {

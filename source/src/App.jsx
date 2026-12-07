@@ -261,16 +261,17 @@ function Search({ mine, recent, onPick, onManual, onScan }) {
     const local = [...Object.values(mine), ...BASICS].filter(p => L.matches(`${p.name} ${p.brand || ''} ${p.alt || ''}`, groups))
     if (/^\d{8,14}$/.test(t)) { setRes(local); return }
     let db = A()?.search ? parse(A().search(JSON.stringify(groups))) || [] : []
-    if (db.length < 5 && A()?.vocab) {  // typo? add base words that are 1–2 letters away
+    if (db.length < 5 && !local.length && A()?.vocab) {  // typo? add base words that are 1–2 letters away
       window.__vocab ||= A().vocab().split(' ')
       const wide = groups.map(gr => [...new Set([...gr, ...L.fuzzy(gr[0], window.__vocab)])])
       const more = parse(A().search(JSON.stringify(wide))) || []
       const have = new Set(db.map(p => p.code)); db = [...db, ...more.filter(p => !have.has(p.code))]
     }
     setRes([...local, ...db])
-    if (A()?.search && db.length >= 5) return
+    const online = L.onlineQuery(t)
+    if ((A()?.search && db.length >= 5) || local.length >= 3 || !online) return
     setBusy(true)  // too little offline → ask Open Food Facts too
-    const id = setTimeout(() => offSearch(groups.map(g => g[1] || g[0]).join(' ')).then(on => {
+    const id = setTimeout(() => offSearch(online).then(on => {
       setRes(r => { const have = new Set(r.map(p => p.code)); return [...r, ...on.filter(p => !have.has(p.code))] })
     }).catch(() => {}).finally(() => setBusy(false)), 500)
     return () => { clearTimeout(id); setBusy(false) }

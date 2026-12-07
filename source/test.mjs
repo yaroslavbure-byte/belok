@@ -29,3 +29,16 @@ const at19 = new Date(2026, 0, 1, 19).getTime()
 assert.strictEqual(L.mealOf({ id: at19.toString(36) + 'ab12' }), 'dinner'); assert.strictEqual(L.mealOf({ id: 'x', meal: 'lunch' }), 'lunch')
 assert.strictEqual(L.MEALS.reduce((s, m) => s + m[3], 0), 1)
 console.log('meals ok')
+
+// everyday Russian words find the basic foods, no junk
+{
+  const { BASICS } = await import('./src/basics.js')
+  const find = q => BASICS.filter(p => L.matches(`${p.name} ${p.alt}`, L.queryGroups(q))).map(p => p.name)
+  assert.ok(find('хурма').includes('Хурма')); assert.ok(find('огурцы').includes('Огурец')); assert.ok(find('апельсины').includes('Апельсин'))
+  assert.ok(find('капуста').length >= 3); assert.ok(find('яблоки').includes('Яблоко')); assert.ok(find('помидоры').includes('Помидор'))
+  assert.ok(!find('хурма').some(n => /чипс|мороже/i.test(n)))
+  assert.deepStrictEqual(L.fuzzy('хурма', ['churros', 'kaki']), [])
+  assert.strictEqual(L.onlineQuery('хурма'), 'kaki'); assert.strictEqual(L.onlineQuery('блаблабла'), null); assert.strictEqual(L.onlineQuery('skyr'), 'skyr')
+  assert.strictEqual(new Set(BASICS.map(b => b.code)).size, BASICS.length)
+  console.log('basics ok', BASICS.length)
+}

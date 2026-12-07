@@ -55,6 +55,16 @@ const RU = {
   'картоф': ['zemiak', 'brambor', 'kartoffel', 'ziemniak', 'potato'], 'чипс': ['chips', 'cipsy', 'lupienky'], 'пиц': ['pizza'],
   'мороженое': ['zmrzlin', 'eis', 'lody', 'ice'], 'сосис': ['parky', 'parek', 'wurstchen', 'parowk'], 'мюсли': ['musli', 'muesli'],
   'хлопь': ['lupienky', 'vlocky', 'flakes', 'platki'], 'сахар': ['cukor', 'cukr', 'zucker', 'sugar'], 'рыб': ['ryba', 'ryby', 'fisch', 'fish'],
+  'хурм': ['kaki', 'persimmon'], 'огур': ['uhork', 'okurk', 'gurke', 'cucumber'], 'помидор': ['paradajk', 'rajc', 'tomat'], 'томат': ['paradajk', 'tomat'],
+  'капуст': ['kapust', 'kohl', 'cabbage'], 'морков': ['mrkv', 'karotte', 'carrot'], 'апельсин': ['pomaranc', 'orange'], 'лимон': ['citron', 'zitrone', 'lemon'],
+  'груш': ['hrusk', 'birne', 'pear'], 'слив': ['slivk', 'pflaume', 'plum'], 'виноград': ['hrozn', 'trauben', 'grape'], 'клубник': ['jahod', 'erdbeer', 'strawberr'],
+  'малин': ['malin', 'himbeer', 'raspberr'], 'черник': ['cucoried', 'boruvk', 'heidelbeer', 'blueberr'], 'свекл': ['cvikl', 'repa', 'rote bete'],
+  'тыкв': ['tekvic', 'kurbis', 'pumpkin'], 'кабач': ['cuket', 'zucchin'], 'перец': ['paprik', 'pepper'], 'лук': ['cibul', 'zwiebel', 'onion'],
+  'чеснок': ['cesnak', 'knoblauch', 'garlic'], 'гриб': ['huby', 'sampion', 'pilz', 'mushroom'], 'кукуруз': ['kukuric', 'mais', 'corn'],
+  'горош': ['hrasok', 'erbsen', 'peas'], 'горох': ['hrach', 'erbsen'], 'ананас': ['ananas'], 'киви': ['kiwi'], 'персик': ['broskyn', 'pfirsich', 'peach'],
+  'абрикос': ['marhul', 'aprikose'], 'вишн': ['visn', 'kirsch', 'cherry'], 'черешн': ['ceresn', 'kirsch'], 'арбуз': ['melon'], 'дын': ['melon'],
+  'гранат': ['granat', 'pomegranate'], 'финик': ['datl', 'dattel'], 'изюм': ['hrozienk', 'rosinen', 'raisin'], 'миндал': ['mandl', 'almond'],
+  'шпинат': ['spenat', 'spinat'], 'брокколи': ['brokolic', 'brokkoli'], 'авокадо': ['avokad', 'avocado'], 'манго': ['mango'],
 }
 
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'z', з: 'z', и: 'i', й: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't',
@@ -68,6 +78,7 @@ export const stem = t => { if (t.length < 5) return t; const s = t.replace(/[а�
 
 function variants(raw) {
   const t = tokens(raw).join(''), out = new Set()
+  if (/^[а-я]{5,}$/.test(t)) out.add(t.slice(0, Math.max(4, t.length - 2)))  // огурцы → огур (finds «Огурец»), яблоки → ябло
   for (const w of [t, ...(raw.length >= 3 && /^[a-z;'\[\],.]+$|^[а-яё]+$/.test(raw) ? [tokens(swapLayout(raw)).join('')] : [])]) {
     const s = stem(w)
     out.add(w); out.add(s); out.add(translit(s))
@@ -77,12 +88,25 @@ function variants(raw) {
 }
 
 // each user word → list of alternatives (word, stem, transliteration, other layout, translations); all words must match, any alternative is enough
+// text to send to Open Food Facts: Russian words only through their translation; an unknown Russian word → no online search (it would match junk)
+export function onlineQuery(q) {
+  const out = []
+  for (const raw of String(q).toLowerCase().split(/\s+/).filter(w => tokens(w).length)) {
+    const w = tokens(raw).join('')
+    if (!/[а-я]/.test(w)) { out.push(w); continue }
+    const hit = Object.entries(RU).find(([k]) => w.startsWith(k))
+    if (!hit) return null
+    out.push(hit[1][0])
+  }
+  return out.join(' ') || null
+}
 export const queryGroups = q => String(q).toLowerCase().split(/\s+/).filter(w => tokens(w).length).map(variants)
 
 // typo tolerance: words from the base whose beginning is within 1–2 edits of what was typed
 export function fuzzy(word, vocab, max = 6) {
   const w = translit(stem(word)), L = w.length
-  if (L < 4) return []
+  // a short Russian word spelled in Latin letters is too vague: «хурма» → churm → churros
+  if (L < 4 || (/[а-я]/.test(word) && L < 7)) return []
   const lim = L <= 5 ? 1 : 2, out = []
   const prev = new Array(L + 1), cur = new Array(L + 1)
   for (const term of vocab) {

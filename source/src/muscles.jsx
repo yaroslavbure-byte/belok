@@ -4,6 +4,13 @@ import BODY_PATHS from './bodyPaths.js'
 // what each exercise trains: p = main muscles, s = helpers, say = the result in plain words
 export const EX_MUSCLES = {
   // гантели
+  floorPress: { p: ['chest'], s: ['triceps', 'delts'], say: 'Грудь и трицепс сильнее — жим без скамьи, плечам безопаснее.' },
+  floorFly: { p: ['chest'], s: ['delts'], say: 'Грудь шире по краям — пол не даёт опустить руки слишком низко.' },
+  squeezePress: { p: ['chest'], s: ['triceps'], say: 'Середина груди плотнее — линия между грудными чётче.' },
+  svend: { p: ['chest'], s: ['delts'], say: 'Внутренняя часть груди — можно делать стоя где угодно.' },
+  floorPullover: { p: ['chest', 'lats'], s: ['triceps'], say: 'Грудная клетка и спина шире — торс объёмнее.' },
+  declinePushup: { p: ['chest', 'delts'], s: ['triceps', 'abs'], say: 'Верх груди — как жим на наклонной, только без скамьи.' },
+  dbPushup: { p: ['chest', 'triceps'], s: ['delts', 'abs'], say: 'Грудь растягивается сильнее — растёт лучше, чем от обычных отжиманий.' },
   dbBench: { p: ['chest'], s: ['delts', 'triceps'], say: 'Грудь станет шире и плотнее, футболка будет сидеть лучше.' },
   dbIncline: { p: ['chest', 'delts'], s: ['triceps'], say: 'Верх груди станет выпуклым — грудь «заполнит» футболку у ключиц.' },
   dbSeated: { p: ['delts'], s: ['triceps', 'traps'], say: 'Плечи станут шире — фигура превращается в букву V.' },

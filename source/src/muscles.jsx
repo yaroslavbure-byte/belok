@@ -110,11 +110,21 @@ export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое
 
 // worked muscles light up red over the grey body; outlines traced from the user's markup (tools/musclemap.py)
 // exId: one exercise (main / helper). load: { muscle: { r: strength 0..1, b: cardio 0..1, f: fading 0..1 } }
+// where each part sits on the silhouette (body_*.webp pixels): chest bands by height, delt heads inner/outer
+const ZONE_CLIP = {
+  front: { chest: { upper: [[0, 0, 520, 137]], mid: [[0, 137, 520, 20]], lower: [[0, 157, 520, 453]] },
+    delts: { front: [[168, 0, 160, 610]], side: [[0, 0, 168, 610], [328, 0, 192, 610]] } },
+  back: { delts: { rear: [[188, 0, 164, 610]], side: [[0, 0, 188, 610], [352, 0, 168, 610]] } },
+}
+
 export function BodyMap({ exId, load }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const side = (view, img, x, label) => (
     <g transform={`translate(${x} 0)`}>
       <mask id={'bm-' + view} style={{ maskType: 'alpha' }}><image href={img} width="520" height="610" /></mask>
+      {Object.values(ZONE_CLIP[view]).flatMap(zs => Object.entries(zs)).map(([z, rects]) => (
+        <clipPath key={z} id={`zc-${view}-${z}`}>{rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} />)}</clipPath>
+      ))}
       <image href={img} width="520" height="610" />
       <g className="mus-glow" mask={`url(#bm-${view})`}><g filter="url(#bmGlow)">
         {Object.entries(BODY_PATHS[view]).map(([k, d]) => {
@@ -126,6 +136,11 @@ export function BodyMap({ exId, load }) {
               {l.f > 0 && <path className="mus f" d={d} style={{ opacity: l.f }} />}
             </g>
           }
+          const ez = EX_ZONES[exId], zs = ez && ZONE_CLIP[view][k]
+          if (zs) return <g key={k}>{Object.keys(zs).map(z => {  // chest in 3 bands, shoulder heads by side
+            const t = ez.main.includes(z) ? 'p' : ez.second.includes(z) ? 's' : null
+            return t && <path key={z} className={'mus ' + t} d={d} clipPath={`url(#zc-${view}-${z})`} />
+          })}</g>
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
           return t && <path key={k} className={'mus ' + t} d={d} />
         })}
@@ -165,36 +180,8 @@ export const zoneName = z => (zoneOf('chest', z) || zoneOf('delts', z))[1]
 export function ZoneMap({ exId }) {
   const ez = EX_ZONES[exId]
   if (!ez) return null
-  const lvl = z => ez.main.includes(z) ? 'on' : ez.second.includes(z) ? 'half' : ''
-  const chest = ZONES.chest.some(([z]) => lvl(z)), delts = ZONES.delts.some(([z]) => lvl(z))
-  const pec = 'M60,16 C44,11 22,13 15,24 C10,36 15,55 33,60 C45,63 55,58 60,52 Z'
-  const sector = (a0, a1, r0 = 13, r1 = 30, cx = 60, cy = 44) => {
-    const p = (a, r) => `${cx + r * Math.cos(a * Math.PI / 180)},${cy + r * Math.sin(a * Math.PI / 180)}`
-    return `M${p(a0, r0)} L${p(a0, r1)} A${r1},${r1} 0 0 1 ${p(a1, r1)} L${p(a1, r0)} A${r0},${r0} 0 0 0 ${p(a0, r0)} Z`
-  }
-  const lit = [...ez.main, ...ez.second].map(zoneName)
   return (
     <div className="zone-map">
-      {chest && <div className="zm-part">
-        <svg viewBox="0 0 120 70" width="120" height="70">
-          <defs>{[['u', 0, 31], ['m', 31, 15], ['l', 46, 30]].map(([id, y, h]) => <clipPath key={id} id={'zc' + id}><rect x="0" y={y} width="120" height={h} /></clipPath>)}</defs>
-          {['u', 'm', 'l'].map((id, i) => [pec, pec].map((d, j) => (
-            <path key={id + j} d={d} transform={j ? 'translate(123,0) scale(-1,1)' : 'translate(-3,0)'} clipPath={`url(#zc${id})`} className={'zm ' + lvl(['upper', 'mid', 'lower'][i])} />
-          )))}
-          <path d="M14,31 H106 M14,46 H106" stroke="#fff" strokeWidth="1.6" />
-        </svg>
-        <small>грудь</small>
-      </div>}
-      {delts && <div className="zm-part">
-        <svg viewBox="0 0 120 70" width="120" height="70">
-          <rect x="52" y="44" width="16" height="26" rx="8" className="zm-arm" />
-          <path d={sector(180, 240)} className={'zm ' + lvl('front')} />
-          <path d={sector(240, 300)} className={'zm ' + lvl('side')} />
-          <path d={sector(300, 360)} className={'zm ' + lvl('rear')} />
-          <text x="22" y="66" className="zm-t">перед</text><text x="98" y="66" className="zm-t" textAnchor="end">зад</text>
-        </svg>
-        <small>плечо сбоку</small>
-      </div>}
       <div className="zm-names">{ez.main.map(z => <b key={z}>{zoneName(z)}</b>)}{ez.second.length > 0 && <span>немного: {ez.second.map(zoneName).join(', ')}</span>}</div>
     </div>
   )

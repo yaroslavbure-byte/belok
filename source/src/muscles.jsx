@@ -110,21 +110,59 @@ export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое
 
 // worked muscles light up red over the grey body; outlines traced from the user's markup (tools/musclemap.py)
 // exId: one exercise (main / helper). load: { muscle: { r: strength 0..1, b: cardio 0..1, f: fading 0..1 } }
-// where each part sits on the silhouette (body_*.webp pixels): chest bands by height, delt heads inner/outer
-const ZONE_CLIP = {
-  front: { chest: { upper: [[0, 0, 520, 137]], mid: [[0, 137, 520, 20]], lower: [[0, 157, 520, 453]] },
-    delts: { front: [[168, 0, 160, 610]], side: [[0, 0, 168, 610], [328, 0, 192, 610]] } },
-  back: { delts: { rear: [[188, 0, 164, 610]], side: [[0, 0, 188, 610], [352, 0, 168, 610]] } },
+// chest / shoulder parts drawn over the silhouette (body_*.webp pixels), left side; the right side is mirrored
+// pec fibres fan out from the armpit: upper (clavicular), middle (sternal), lower (abdominal) — like an anatomy chart
+const PEC = {
+  upper: 'M246,121 C230,118 205,115 188,119 C181,123 178,130 180,137 Q214,133 246,141 Z',
+  mid: 'M180,137 Q214,133 246,141 L246,163 C228,168 204,160 182,145 C181,142 180,140 180,137 Z',
+  lower: 'M182,145 C204,160 228,168 246,163 L246,173 C236,180 218,180 205,174 C193,168 186,157 182,145 Z',
 }
+const DELTS = {
+  front: {
+    side: 'M190,111 C174,111 160,119 154,132 C149,142 148,151 150,157 L157,155 C160,140 166,125 178,115 Z',
+    front: 'M190,111 L178,115 C166,125 160,140 157,155 L167,152 C173,147 178,142 180,137 C179,130 181,123 188,119 C192,116 196,114 200,113 C197,111 194,111 190,111 Z',
+  },
+  back: {
+    side: 'M200,110 C186,110 175,118 171,130 C168,139 168,146 170,150 L180,147 C183,136 189,124 200,116 Z',
+    rear: 'M200,110 L200,116 C189,124 183,136 180,147 L192,144 C204,138 214,128 222,116 C215,111 207,110 200,110 Z',
+  },
+}
+const MIRROR = { front: 'translate(496,0) scale(-1,1)', back: 'translate(541,0) scale(-1,1)' }
+
+// coloured chest / shoulder parts over one view of the silhouette (needs that view's alpha mask with id `${pre}-${view}`)
+function zoneLayer(exId, view, pre) {
+  const ez = EX_ZONES[exId]
+  const parts = (list, faint) => Object.entries(list).map(([z, d]) => {
+    const o = zoneOpacity(ez, z) || faint
+    return o > 0 && [0, 1].map(j => <path key={z + j} d={d} transform={j ? MIRROR[view] : ''} className="pec-part" style={{ fill: ZONE_COLOR[z], fillOpacity: o }} />)
+  })
+  const chest = ZONES.chest.some(([z]) => zoneOpacity(ez, z)), delts = ZONES.delts.some(([z]) => zoneOpacity(ez, z))
+  return <g mask={`url(#${pre}-${view})`}>
+    {view === 'front' && chest && parts(PEC, 0.08)}
+    {delts && parts(DELTS[view], 0.08)}
+  </g>
+}
+
+// big close-up of the chest / shoulders, like an anatomy chart
+function Closeup({ exId, view }) {
+  const img = view === 'front' ? bodyFront : bodyBack
+  const box = view === 'front' ? '138 92 220 112' : '158 92 228 100'
+  return (
+    <svg viewBox={box} className="zm-close" aria-hidden="true">
+      <mask id={'zm-' + view} style={{ maskType: 'alpha' }}><image href={img} width="520" height="610" /></mask>
+      <image href={img} width="520" height="610" />
+      {zoneLayer(exId, view, 'zm')}
+    </svg>
+  )
+}
+
+const zoneOpacity = (ez, z) => ez.main.includes(z) ? 0.9 : ez.second.includes(z) ? 0.45 : 0
 
 export function BodyMap({ exId, load }) {
   const m = EX_MUSCLES[exId] || { p: [], s: [] }
   const side = (view, img, x, label) => (
     <g transform={`translate(${x} 0)`}>
       <mask id={'bm-' + view} style={{ maskType: 'alpha' }}><image href={img} width="520" height="610" /></mask>
-      {Object.values(ZONE_CLIP[view]).flatMap(zs => Object.entries(zs)).map(([z, rects]) => (
-        <clipPath key={z} id={`zc-${view}-${z}`}>{rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} />)}</clipPath>
-      ))}
       <image href={img} width="520" height="610" />
       <g className="mus-glow" mask={`url(#bm-${view})`}><g filter="url(#bmGlow)">
         {Object.entries(BODY_PATHS[view]).map(([k, d]) => {
@@ -136,15 +174,12 @@ export function BodyMap({ exId, load }) {
               {l.f > 0 && <path className="mus f" d={d} style={{ opacity: l.f }} />}
             </g>
           }
-          const ez = EX_ZONES[exId], zs = ez && ZONE_CLIP[view][k]
-          if (zs) return <g key={k}>{Object.keys(zs).map(z => {  // chest in 3 bands, shoulder heads by side
-            const t = ez.main.includes(z) ? 'p' : ez.second.includes(z) ? 's' : null
-            return t && <path key={z} className={'mus ' + t} d={d} clipPath={`url(#zc-${view}-${z})`} />
-          })}</g>
+          if (EX_ZONES[exId] && (k === 'chest' || k === 'delts')) return null  // drawn part by part below
           const t = m.p.includes(k) ? 'p' : m.s.includes(k) ? 's' : null
           return t && <path key={k} className={'mus ' + t} d={d} />
         })}
       </g></g>
+      {!load && EX_ZONES[exId] && zoneLayer(exId, view, 'bm')}
       <text x="260" y="640" className="bm-label">{label}</text>
     </g>
   )
@@ -160,9 +195,14 @@ export function BodyMap({ exId, load }) {
 /* parts of the chest and shoulders: which one an exercise hits most (EMG studies: incline → upper chest, dips/decline → lower,
    lateral raise → side delt, rear fly/rows → rear delt, presses → front delt) */
 export const ZONES = {
-  chest: [['upper', 'верх груди', 'ключичная часть — заполняет грудь у ключиц'], ['mid', 'середина груди', 'грудинная часть — основной объём и линия посередине'], ['lower', 'низ груди', 'нижний край — чёткая граница груди снизу']],
-  delts: [['front', 'передняя дельта', 'плечо спереди — жимы и подъёмы перед собой'], ['side', 'средняя дельта', 'плечо сбоку — ширина плеч, буква V'], ['rear', 'задняя дельта', 'плечо сзади — круглые плечи и осанка']],
+  chest: [['upper', 'верх груди', 'Ближе к ключицам. Поднимает руку вперёд-вверх и даёт объём верху груди — грудь «приподнятая».', 'Верхняя часть', 'ключичная'],
+    ['mid', 'середина груди', 'Основная масса груди. Делает грудь полнее и шире.', 'Средняя часть', 'грудино-рёберная'],
+    ['lower', 'низ груди', 'Ближе к рёбрам. Отвечает за нижний контур груди — форма и «глубина».', 'Нижняя часть', 'брюшная']],
+  delts: [['front', 'передняя дельта', 'Плечо спереди. Работает во всех жимах и подъёмах рук перед собой.', 'Передняя дельта', 'плечо спереди'],
+    ['side', 'средняя дельта', 'Плечо сбоку. Даёт ширину плеч — силуэт буквой V.', 'Средняя дельта', 'плечо сбоку'],
+    ['rear', 'задняя дельта', 'Плечо сзади. Делает плечи круглыми и держит осанку.', 'Задняя дельта', 'плечо сзади']],
 }
+export const ZONE_COLOR = { upper: '#F0435A', mid: '#3B82F6', lower: '#22C55E', front: '#F97316', side: '#A855F7', rear: '#14B8A6' }
 // main parts first, then secondary (after '|')
 const Z = (main, second = '') => ({ main: main.split(' ').filter(Boolean), second: second.split(' ').filter(Boolean) })
 export const EX_ZONES = {
@@ -180,9 +220,23 @@ export const zoneName = z => (zoneOf('chest', z) || zoneOf('delts', z))[1]
 export function ZoneMap({ exId }) {
   const ez = EX_ZONES[exId]
   if (!ez) return null
+  const rows = Object.values(ZONES).filter(list => list.some(([z]) => zoneOpacity(ez, z))).flat()
   return (
     <div className="zone-map">
-      <div className="zm-names">{ez.main.map(z => <b key={z}>{zoneName(z)}</b>)}{ez.second.length > 0 && <span>немного: {ez.second.map(zoneName).join(', ')}</span>}</div>
+      <div className="zm-closes">
+        {(ZONES.chest.some(([z]) => zoneOpacity(ez, z)) || zoneOpacity(ez, 'front') > 0 || zoneOpacity(ez, 'side') > 0) && <figure><Closeup exId={exId} view="front" /><figcaption>спереди</figcaption></figure>}
+        {zoneOpacity(ez, 'rear') > 0 && <figure><Closeup exId={exId} view="back" /><figcaption>сзади</figcaption></figure>}
+      </div>
+      {rows.map(([z, , desc, title, sub]) => {
+        const o = zoneOpacity(ez, z)
+        return (
+          <div key={z} className={'zm-row' + (o ? '' : ' off')} style={{ '--zc': ZONE_COLOR[z] }}>
+            <i />
+            <div><b>{title} <small>({sub})</small></b><span>{desc}</span></div>
+            {o > 0 && <em>{o > 0.5 ? 'основная' : 'немного'}</em>}
+          </div>
+        )
+      })}
     </div>
   )
 }

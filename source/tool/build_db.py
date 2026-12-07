@@ -99,7 +99,7 @@ def main():
     db.executemany(f'INSERT OR REPLACE INTO products VALUES({",".join("?" * 18)})', batch); kept += len(batch)
     print(f'{kept} products, {time.time() - t0:.0f} s', file=sys.stderr)
     # Android's SQLite has FTS4 (not FTS5): one row per product, plain-ASCII text so 'ryza' finds 'ryža'
-    db.execute("CREATE VIRTUAL TABLE fts USING fts4(txt)")
+    db.execute('CREATE VIRTUAL TABLE fts USING fts4(content="", matchinfo=fts3, txt)')  # contentless, no docsize: much smaller, MATCH + docid still work
     db.executemany('INSERT INTO fts(docid, txt) VALUES(?,?)', ((rid, search_text(n, b)) for rid, n, b in db.execute('SELECT rowid, name, brand FROM products').fetchall()))
     db.execute("INSERT INTO fts(fts) VALUES('optimize')")
     # word list for typo-tolerant search in the app (terms seen in 2+ products)

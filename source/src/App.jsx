@@ -340,8 +340,8 @@ function DbCard({ info, setInfo, compact, fresh }) {
   if (info && compact && !old) return null
   return (
     <div className="card db">
-      <b>{old ? 'Есть новая база — с поиском без ошибок' : info ? `База: ${fmt(+info.count)} товаров` : 'База продуктов Словакии'}</b>
-      <span>{info ? `обновлена ${info.built} · Open Food Facts` : 'Lidl, Kaufland, Tesco, Billa, Coop и другие — сканер и поиск работают без интернета. ~32 МБ.'}</span>
+      <b>{old ? 'Есть новая база — товаров в 3 раза больше' : info ? `База: ${fmt(+info.count)} товаров` : 'База продуктов Словакии'}</b>
+      <span>{info ? `обновлена ${info.built} · Open Food Facts` : 'Словакия, Lidl, Kaufland, Tesco, Billa и вся Европа — сканер и поиск работают без интернета. ~90 МБ, лучше по Wi-Fi.'}</span>
       {st?.s === 'progress' ? <div className="mbar big"><i style={{ width: st.pct + '%', background: '#FF6FA3' }} /></div>
         : <button className="main-btn small" onClick={() => { setSt({ s: 'progress', pct: 0 }); A().dbDownload() }}>{info ? 'Обновить базу' : 'Скачать'}</button>}
       {st?.s === 'error' && <span className="warn">Не получилось. Проверь интернет и попробуй ещё.</span>}

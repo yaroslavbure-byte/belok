@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO, ZONES, EX_ZONES, ZONE_COLOR } from './muscles.jsx'
 import * as L from './logic.js'
 import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
 import { pushData, getToken, setToken, readPartner, getPush, enablePush } from './sync.js'
@@ -1035,22 +1035,30 @@ function MuscleFinder({ custom, onClose, onPick }) {
   const muscles = Object.keys(MUSCLE_INFO).filter(k => list.some(x => EX_MUSCLES[x.id]?.p.includes(k)))
   const [m, setM] = useState(null)
   const [gear, setGear] = useState('all')
-  const found = m ? list.filter(x => EX_MUSCLES[x.id] && (EX_MUSCLES[x.id].p.includes(m) || EX_MUSCLES[x.id].s.includes(m)))
+  const [zone, setZone] = useState(null)  // part of the chest / shoulder, e.g. upper chest
+  const zr = (x, z) => EX_ZONES[x.id]?.main.includes(z) ? 2 : EX_ZONES[x.id]?.second.includes(z) ? 1 : 0
+  const found = m ? list.filter(x => EX_MUSCLES[x.id] && (zone ? zr(x, zone) : EX_MUSCLES[x.id].p.includes(m) || EX_MUSCLES[x.id].s.includes(m)))
     .filter(x => gear === 'all' || gearOf(x) === gear)
-    .sort((a, b) => EX_MUSCLES[b.id].p.includes(m) - EX_MUSCLES[a.id].p.includes(m)) : []
+    .sort((a, b) => zone ? zr(b, zone) - zr(a, zone) : EX_MUSCLES[b.id].p.includes(m) - EX_MUSCLES[a.id].p.includes(m)) : []
   return (
     <Sheet onClose={onClose} title="Что качаем?">
       <div className="mf-chips">{muscles.map(k => (
-        <button key={k} className={m === k ? 'on' : ''} onClick={() => setM(k)}>{MUSCLE_INFO[k][0].replace(/ \(.*\)/, '')}</button>
+        <button key={k} className={m === k ? 'on' : ''} onClick={() => { setM(k); setZone(null) }}>{MUSCLE_INFO[k][0].replace(/ \(.*\)/, '')}</button>
       ))}</div>
+      {m && ZONES[m] && <div className="mf-zones">
+        <button className={!zone ? 'on' : ''} onClick={() => setZone(null)}>{m === 'chest' ? 'Вся грудь' : 'Всё плечо'}</button>
+        {ZONES[m].map(([z, , , title]) => (
+          <button key={z} className={zone === z ? 'on' : ''} style={{ '--zc': ZONE_COLOR[z] }} onClick={() => setZone(z)}><i />{title}</button>
+        ))}
+      </div>}
       {m && <>
         <div className="mf-gear">{GEAR.map(([g, t]) => <button key={g} className={gear === g ? 'on' : ''} onClick={() => setGear(g)}>{t}</button>)}</div>
         <div className="mf-list">
           {found.length ? found.map(x => (
             <button key={x.id} className="mf-row" onClick={() => onPick(x)}>
               <span className="mf-pic"><Figure pose={x.pose} size={52} /></span>
-              <span className="mf-name">{x.name}<small>{EX_MUSCLES[x.id].p.includes(m) ? 'главная мышца' : 'помогает'} · {{ db: 'гантели', bar: 'гриф', none: 'свой вес', other: 'другое' }[gearOf(x)]}</small></span>
-              <span className={'mf-dot' + (EX_MUSCLES[x.id].p.includes(m) ? ' p' : '')} />
+              <span className="mf-name">{x.name}<small>{zone ? (zr(x, zone) === 2 ? 'основная нагрузка' : 'немного') : EX_MUSCLES[x.id].p.includes(m) ? 'главная мышца' : 'помогает'} · {{ db: 'гантели', bar: 'гриф', none: 'свой вес', other: 'другое' }[gearOf(x)]}</small></span>
+              <span className={'mf-dot' + ((zone ? zr(x, zone) === 2 : EX_MUSCLES[x.id].p.includes(m)) ? ' p' : '')} style={zone ? { background: ZONE_COLOR[zone], opacity: zr(x, zone) === 2 ? 1 : 0.4 } : null} />
             </button>
           )) : <div className="mf-none">С таким снаряжением нет — выбери «Всё».</div>}
         </div>

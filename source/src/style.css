@@ -1130,3 +1130,8 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .zm-closes figure { flex: 1; max-width: 320px; margin: 0; background: linear-gradient(180deg, #F6F1F5, #fff); border-radius: 18px; padding: 8px 6px 4px; text-align: center; }
 .zm-close { width: 100%; height: auto; display: block; }
 .zm-closes figcaption { font-size: 11px; color: #A797AD; font-weight: 700; }
+
+.mf-zones { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 2px; padding: 12px; border-radius: 18px; background: #F8F3F7; }
+.mf-zones button { display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 14px; font-weight: 700; font-size: 14px; color: #6F6178; background: #fff; }
+.mf-zones button i { width: 10px; height: 10px; border-radius: 50%; background: var(--zc); }
+.mf-zones button.on { color: #fff; background: var(--zc, #3B2440); box-shadow: 0 4px 12px color-mix(in srgb, var(--zc, #3B2440) 35%, transparent); } .mf-zones button.on i { background: #fff; }

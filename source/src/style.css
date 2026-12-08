@@ -1169,3 +1169,4 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .hr-res-z i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #86EFD8, #7CC4FF); } .hr-res-z b { text-align: right; }
 .hr-res-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .hr-res-btns .hr-small { margin-left: 0; }
 .hr-mini-row small, .hr-mini-row em { white-space: nowrap; } .hr-mini-row em { font-size: 13px; }
+.hr-res-z.off { opacity: .4; } .hr-res-z:nth-child(5) i { background: linear-gradient(90deg, #FBBF24, #FB923C); } .hr-res-z:nth-child(6) i { background: linear-gradient(90deg, #FB923C, #F43F5E); }

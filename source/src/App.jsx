@@ -673,8 +673,8 @@ function HrMini({ p, add, entries }) {
       {run && <div className="hr-mini-run"><span>{clock(run.sec)}</span><span>средний {run.avg || '—'}</span></div>}
       {res && <div className="hr-res">
         <div className="hr-res-h"><b>{res.hr ? `Средний пульс ${res.hr}` : 'Пульса не было'}</b><span>{clock(res.sec)}</span></div>
-        {L.PACES.filter(x => res.zones[x.id]).map(x => (
-          <div key={x.id} className="hr-res-z"><span>{x.name}</span><i style={{ width: res.zones[x.id] / res.minutes * 100 + '%' }} /><b>{res.zones[x.id]} мин</b></div>
+        {L.PACES.map(x => (  // all five zones, empty ones dimmed
+          <div key={x.id} className={'hr-res-z' + (res.zones[x.id] ? '' : ' off')}><span>{x.name}</span><i style={{ width: (res.zones[x.id] || 0) / (res.minutes || 1) * 100 + '%' }} /><b>{res.zones[x.id] || 0} мин</b></div>
         ))}
         <div className="hr-res-btns">
           {ride && <button className="hr-small" onClick={() => { add({ ...ride, kcal }); setRes(null) }}>Записать как вело · +{fmt(kcal)} ккал</button>}

@@ -108,6 +108,9 @@ const allEx = custom => [...new Map([...CATS.flatMap(c => c[2]), ...custom].map(
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
 
 export default function App() {
+  const [back, setBackState] = useState(null)  // past day picked in the calendar (not saved: a reload returns to today)
+  L.setBackDay(back)
+  const setBack = k => { L.setBackDay(k); setBackState(k && k < L.realToday() ? k : null); window.scrollTo(0, 0) }
   const [profile, setProfile] = usePersist('fit.profile', null)
   const [entries, setEntries] = usePersist('fit.entries', [])
   const [custom, setCustom] = usePersist('fit.custom', [])
@@ -181,7 +184,7 @@ export default function App() {
   useEffect(() => { try { window.Android?.setReminders?.(JSON.stringify({ ...reminders, hold })) } catch { /* old APK */ } }, [JSON.stringify(reminders), hold])
   // 'cardio' rides along with taken supplements so the phone knows a ride was logged today
   const takenKey = [...today.filter(e => e.type === 'supp').map(e => e.kind), ...(today.some(e => e.type === 'bike') ? ['cardio'] : []), ...(L.holdStreak(entries, day).done ? ['mark'] : [])].sort().join(',')
-  useEffect(() => { try { window.Android?.setTaken?.(day, JSON.stringify(takenKey ? takenKey.split(',') : [])) } catch { /* old APK */ } }, [takenKey, day])
+  useEffect(() => { if (back) return; try { window.Android?.setTaken?.(day, JSON.stringify(takenKey ? takenKey.split(',') : [])) } catch { /* old APK */ } }, [takenKey, day, back])  // reminders are about the real today
   // tomorrow at 8:00 the phone shows how today went
   const todayAch = L.dayAchievements(today, p, runs, day)
   useEffect(() => { try { window.Android?.saveSummary?.(day, todayAch.title, todayAch.text) } catch { /* old APK */ } }, [todayAch.text, day])
@@ -229,10 +232,14 @@ export default function App() {
   return (
     <div className={'app' + (dark ? ' dark' : '')}>
       <div className="dark-bg" />
+      {back && <div className="back-day">
+        <span>✏️ Записываешь за <b>{new Date(back + 'T12:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' })}</b></span>
+        <button onClick={() => setBack(null)}>В сегодня</button>
+      </div>}
       <header className="top">
-        <h1 key={tab} className="title-in">{titles[tab]}</h1>
+        <h1 key={tab} className="title-in">{tab === 'today' && back ? new Date(back + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : titles[tab]}</h1>
         <div className="top-btns">
-          <CalendarButton entries={entries} p={p} />
+          <CalendarButton entries={entries} p={p} onPick={setBack} />
           <UpdateButton />
           <button className="round-btn ava-btn" onClick={() => setShowProfile(true)} aria-label="Профиль"><img src={AVA_ME} alt="" /></button>
         </div>
@@ -2046,14 +2053,14 @@ const MONTHS = ['январь', 'февраль', 'март', 'апрель', '�
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 const WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота']
 
-function CalendarButton({ entries, p }) {
+function CalendarButton({ entries, p, onPick }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button className="round-btn cal-btn" onClick={() => setOpen(true)} aria-label="Календарь">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none" /></svg>
       </button>
-      {open && <Calendar entries={entries} p={p} onClose={() => setOpen(false)} />}
+      {open && <Calendar entries={entries} p={p} onClose={() => setOpen(false)} onPick={k => { onPick(k); setOpen(false) }} />}
     </>
   )
 }
@@ -2073,8 +2080,8 @@ function BodyTrend({ entries, date }) {
   )
 }
 
-function Calendar({ entries, p, onClose }) {
-  const today = L.todayKey()
+function Calendar({ entries, p, onClose, onPick }) {
+  const today = L.realToday()
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [sel, setSel] = useState(today)
   const byDate = {}
@@ -2115,6 +2122,8 @@ function Calendar({ entries, p, onClose }) {
           </div>
           <div className="cal-legend"><span><i className="d-bike" />вело</span><span><i className="d-set" />силовая</span><span><i className="d-food" />еда</span><span><i className="d-full" />белок добран</span></div>
         </div>
+        {sel < today && <button className="main-btn cal-write" onClick={() => onPick(sel)}>✏️ Записать в этот день</button>}
+        {sel === today && L.todayKey() !== today && <button className="main-btn cal-write" onClick={() => onPick(null)}>Вернуться в сегодня</button>}
         <DayDetail key={sel} date={sel} list={byDate[sel] || []} p={p} />
         <BodyTrend entries={entries} date={sel} />
       </div>

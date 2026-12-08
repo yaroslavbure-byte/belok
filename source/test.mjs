@@ -151,3 +151,11 @@ console.log('weight ok')
   assert.ok(easy.easy && easy.target === 12 && easy.done)                      // after a big day 12 sets (3 exercises) are enough
   console.log('window ok')
 }
+
+{
+  const real = L.todayKey()
+  L.setBackDay('2026-01-05'); assert.strictEqual(L.todayKey(), '2026-01-05'); assert.strictEqual(L.todayKey(new Date(2026, 1, 3)), '2026-02-03')
+  L.setBackDay('2999-01-01'); assert.strictEqual(L.todayKey(), real)  // the future is not allowed
+  L.setBackDay(null); assert.strictEqual(L.todayKey(), real)
+  console.log('back day ok')
+}

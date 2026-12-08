@@ -88,8 +88,12 @@ export function daysToGoal(p, deficit) {
   return Math.ceil(((p.weight - p.goal) * 7700) / deficit)
 }
 
-export const todayKey = (d = new Date()) =>
+export const realToday = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// writing into a past day from the calendar: the whole app then acts as if it is that day (new entries, totals, balance)
+let backDay = null
+export const setBackDay = k => { backDay = k && k < realToday() ? k : null }
+export const todayKey = d => d ? realToday(d) : backDay || realToday()
 
 /* ---------- Форма по нагрузке (модель Банистера: фитнес 42 дня, усталость 7 дней) ---------- */
 export const rideLoad = r => partsOr(r.parts, x => pace(x.pace).trimp * x.min, () => mix(r.main, r.sometimes || [], 'trimp', r.share) * r.minutes)

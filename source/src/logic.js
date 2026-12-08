@@ -391,3 +391,19 @@ export function fitParts(parts, minutes) {
   else out[out.length - 1].min += diff
   return out
 }
+
+// a recorded workout (average pulse per minute) → time-line parts by pace zone + overall average pulse
+export function ridePartsFromHr(mins, p) {
+  const mx = maxHr(p), zone = b => PACES.reduce((best, x) => Math.abs(x.hr * mx - b) < Math.abs(best.hr * mx - b) ? x : best).id
+  const parts = []
+  let last = null
+  for (const b of mins) {
+    const z = b > 0 ? zone(b) : last  // a minute without signal keeps the previous zone
+    if (!z) continue
+    if (parts.length && parts[parts.length - 1].pace === z) parts[parts.length - 1].min++
+    else parts.push({ min: 1, pace: z })
+    last = z
+  }
+  const ok = mins.filter(b => b > 0)
+  return { parts, hr: ok.length ? Math.round(ok.reduce((s, b) => s + b, 0) / ok.length) : 0, minutes: parts.reduce((s, x) => s + x.min, 0) }
+}

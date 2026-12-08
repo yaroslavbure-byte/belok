@@ -159,3 +159,11 @@ console.log('weight ok')
   L.setBackDay(null); assert.strictEqual(L.todayKey(), real)
   console.log('back day ok')
 }
+{
+  const pp = { ...L.DEFAULT_PROFILE, age: 21 }  // max HR 208 − 0.7·21 ≈ 193
+  const r = L.ridePartsFromHr([125, 126, 0, 127, 145, 146], pp)
+  assert.deepStrictEqual(r.parts, [{ min: 4, pace: 'light' }, { min: 2, pace: 'mid' }])
+  assert.strictEqual(r.minutes, 6); assert.strictEqual(r.hr, 134)
+  assert.deepStrictEqual(L.ridePartsFromHr([0, 0], pp), { parts: [], hr: 0, minutes: 0 })
+  console.log('hr parts ok')
+}

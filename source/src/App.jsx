@@ -602,6 +602,61 @@ function Timeline({ mins, parts, setParts, sel, setSel }) {
   )
 }
 
+/* live pulse from the watch (Garmin "Broadcast Heart Rate") or a chest strap; the phone records the workout */
+function HrPanel({ p, onDone }) {
+  const A = window.Android
+  const [st, setSt] = useState('idle')  // idle · scanning · connecting · connected · lost · error
+  const [found, setFound] = useState([])
+  const [bpm, setBpm] = useState(0)
+  const [run, setRun] = useState(null)  // { sec, avg } while recording
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    if (!A?.hrScan) return
+    window.onHr = e => {
+      if (e.type === 'found') setFound(f => f.some(x => x.addr === e.addr) ? f : [...f, e])
+      else if (e.type === 'hr') { setBpm(e.bpm); setSt('connected') }
+      else if (e.type === 'error') { setSt('error'); setMsg(e.msg) }
+      else setSt(e.type)
+    }
+    const s = JSON.parse(A.hrSummary(false) || '{}')
+    if (s.running) setRun({ sec: s.sec, avg: 0 })  // came back to a workout that is still being recorded
+    if (s.bpm) { setBpm(s.bpm); setSt('connected') } else if (A.hrSaved()) A.hrConnectLast()
+  }, [])
+  useEffect(() => {
+    if (!run) return
+    const t = setInterval(() => {
+      const s = JSON.parse(A.hrSummary(false))
+      const ok = s.mins.filter(b => b > 0)
+      setRun({ sec: s.sec, avg: ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : 0 })
+    }, 1000)
+    return () => clearInterval(t)
+  }, [!!run])
+  if (!A?.hrScan) return null
+  const zone = bpm ? L.PACES.reduce((b, x) => Math.abs(x.hr * L.maxHr(p) - bpm) < Math.abs(b.hr * L.maxHr(p) - bpm) ? x : b) : null
+  const finish = () => { const s = JSON.parse(A.hrSummary(true)); setRun(null); onDone(L.ridePartsFromHr(s.mins, p)) }
+  const clock = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  return (
+    <div className="card hr-panel">
+      <div className="hr-top"><b>Пульс с часов</b>{(st === 'connected' || bpm > 0) && <span className="hr-live">● на связи</span>}{st === 'lost' && <span className="hr-lost">связь пропала, ищу…</span>}</div>
+      {bpm > 0 ? <>
+        <div className="hr-big"><span className="hr-heart">❤</span><b>{bpm}</b><small>уд/мин</small></div>
+        {zone && <div className="hr-zone">{zone.name.toLowerCase()} темп · {Math.round(bpm / L.maxHr(p) * 100)}% от максимума</div>}
+        {run ? <>
+          <div className="hr-run"><b>{clock(run.sec)}</b><span>средний пульс {run.avg || '—'}</span></div>
+          <button className="main-btn stop" onClick={finish}>■ Закончить тренировку</button>
+        </> : <button className="main-btn" onClick={() => { A.hrStart(); setRun({ sec: 0, avg: 0 }) }}>▶ Начать тренировку</button>}
+      </> : st === 'scanning' || found.length ? <>
+        <div className="mini dark">Нашлось — нажми, чтобы подключить:</div>
+        {found.map(d => <button key={d.addr} className="hr-dev" onClick={() => A.hrConnect(d.addr)}>⌚ {d.name}</button>)}
+        {!found.length && <div className="mini dark">Ищу… На часах: START → вело (или любое занятие) → меню ↑ → настройки занятия → «Трансляция пульса», потом начни занятие.</div>}
+      </> : st === 'connecting' ? <div className="mini dark">Подключаюсь…</div> : <>
+        <div className="mini dark">{st === 'error' ? (msg === 'bluetooth' ? 'Включи Bluetooth на телефоне.' : msg === 'permission' ? 'Разреши «Форме» доступ к устройствам рядом.' : 'Не получилось, попробуй ещё раз.') : 'Пульс в реальном времени, а когда закончишь — минуты, темп и ккал заполнятся сами.'}</div>
+        <button className="main-btn" onClick={() => { setFound([]); A.hrScan() }}>Подключить часы</button>
+      </>}
+    </div>
+  )
+}
+
 function Bike({ p, add, entries, done, onSaved }) {
   const [mins, setMins] = useState(0)
   const [parts, setParts] = useState([])  // [{ min, pace }] along the ride
@@ -645,6 +700,7 @@ function Bike({ p, add, entries, done, onSaved }) {
   return (
     <>
       <BackRow title="Велотренажёр" onBack={done} />
+      <HrPanel p={p} onDone={r => { if (!r.minutes) return; setMins(r.minutes); setParts(r.parts.length > 1 ? r.parts : [{ min: r.minutes, pace: r.parts[0].pace }]); setHr(String(r.hr)); setSel(0) }} />
       <div className="bk-hero">
         <div className="bk-est">
           <span>примерно</span>

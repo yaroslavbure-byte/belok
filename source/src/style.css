@@ -1141,3 +1141,17 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
   background: #3B2A55; color: #F4EEF7; font-size: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
 .back-day b { color: #FFD38A; } .back-day button { flex: none; padding: 8px 12px; border-radius: 12px; background: #F4EEF7; color: #3B2A55; font-weight: 800; font-size: 13px; }
 .cal-write { margin: 12px 0 0; }
+
+/* live heart rate */
+.hr-panel { padding: 18px; }
+.hr-top { display: flex; justify-content: space-between; align-items: center; } .hr-top b { font-size: 16px; }
+.hr-live { color: #16A34A; font-size: 13px; font-weight: 800; } .hr-lost { color: #E5484D; font-size: 13px; font-weight: 700; }
+.hr-big { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 0 2px; }
+.hr-big b { font-size: 56px; font-weight: 900; letter-spacing: -2px; } .hr-big small { color: #9B8AA3; font-weight: 700; }
+.hr-heart { color: #E8466F; font-size: 30px; animation: hrBeat 1s ease-in-out infinite; } @keyframes hrBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } }
+.hr-zone { text-align: center; color: #6F6178; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+.hr-run { display: flex; justify-content: space-between; align-items: baseline; background: #F6F1F5; border-radius: 16px; padding: 12px 16px; margin-bottom: 10px; }
+.hr-run b { font-size: 28px; font-variant-numeric: tabular-nums; } .hr-run span { color: #6F6178; font-weight: 700; font-size: 14px; }
+.main-btn.stop { background: linear-gradient(135deg, #E5484D, #B4233C); }
+.hr-dev { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-top: 8px; border-radius: 16px; background: #F4F0FA; font-weight: 800; font-size: 16px; color: #3B2440; }
+.main-btn.stop { color: #fff; }

@@ -635,9 +635,11 @@ const hrZone = (bpm, p) => bpm < 0.5 * L.maxHr(p) ? 'в покое' : L.PACES.re
 // connect / pick a sensor (shared by the Today card and the bike screen)
 function HrConnect({ hr }) {
   const A = window.Android
+  const [help, setHelp] = useState(false)  // how-to stays folded
   if (hr.st === 'scanning' || hr.found.length) return <>
     {hr.found.map(d => <button key={d.addr} className="hr-dev" onClick={() => A.hrConnect(d.addr)}>⌚ {d.name}</button>)}
-    {!hr.found.length && <div className="mini dark">Ищу… На часах: держи СВЕТ (верхняя левая) → меню управления → «Трансляция пульса». Или: настройки → здоровье → пульс на запястье → «Трансляция пульса».</div>}
+    {!hr.found.length && <button className="hr-help" onClick={() => setHelp(h => !h)} aria-expanded={help}><span>Ищу часы…</span><i className={help ? 'up' : ''}>Как включить ›</i></button>}
+    {!hr.found.length && help && <div className="mini dark">На часах: зажми UP → Настройки → Здоровье и благополучие → Пульс на запястье → «Трансляция пульса» → START.</div>}
   </>
   if (hr.st === 'connecting') return <div className="mini dark">Подключаюсь…</div>
   return <>

@@ -167,3 +167,10 @@ console.log('weight ok')
   assert.deepStrictEqual(L.ridePartsFromHr([0, 0], pp), { parts: [], hr: 0, minutes: 0 })
   console.log('hr parts ok')
 }
+
+{
+  const pp = { ...L.DEFAULT_PROFILE }
+  assert.strictEqual(L.restSoFar(pp, new Date(2026, 0, 1, 0, 0)), 0)
+  assert.strictEqual(L.restSoFar(pp, new Date(2026, 0, 1, 12, 0)), Math.round(L.bmr(pp) / 2))
+  console.log('rest so far ok')
+}

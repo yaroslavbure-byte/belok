@@ -146,6 +146,9 @@ export const proteinGoal = p => Math.round(p.weight * p.proteinPerKg)
 // the day base (BMR × 1.2) already covers ~3000 everyday steps; only steps above that add, ≈0.5 kcal per 1000 steps per kg
 export const stepKcal = (steps, p) => Math.round(Math.max(0, steps - 3000) * 0.0005 * p.weight)
 
+// resting burn so far today (like a watch: the blue part grows through the day)
+export const restSoFar = (p, now = new Date()) => Math.round(bmr(p) * (now.getHours() * 60 + now.getMinutes()) / 1440)
+
 export function dayTotals(list, p) {
   const sum = (t, k) => list.filter(e => e.type === t).reduce((s, e) => s + (e[k] || 0), 0)
   const eaten = sum('kcal', 'value'), protein = sum('protein', 'value')

@@ -610,10 +610,19 @@ const hrSubs = new Set()
 let hrNow = { st: 'idle', bpm: 0, found: [], msg: '' }
 window.onHr = e => {
   hrNow = e.type === 'found' ? { ...hrNow, found: hrNow.found.some(x => x.addr === e.addr) ? hrNow.found : [...hrNow.found, e] }
-    : e.type === 'hr' ? { ...hrNow, st: 'connected', bpm: e.bpm }
+    : e.type === 'hr' ? (hrLog(e.bpm), { ...hrNow, st: 'connected', bpm: e.bpm })
     : e.type === 'error' ? { ...hrNow, st: 'error', msg: e.msg }
     : { ...hrNow, st: e.type, bpm: e.type === 'lost' ? 0 : hrNow.bpm, found: e.type === 'connecting' ? [] : hrNow.found }
   hrSubs.forEach(f => f(hrNow))
+}
+// today's pulse, averaged per minute, kept on the phone for the chart: { date, m: { minuteOfDay: [sum, count] } }
+let hrDay = (() => { try { return JSON.parse(localStorage.getItem('fit.hrDay')) || null } catch { return null } })()
+function hrLog(bpm) {
+  const now = new Date(), date = L.realToday(now), k = now.getHours() * 60 + now.getMinutes()
+  if (!hrDay || hrDay.date !== date) hrDay = { date, m: {} }
+  const c = hrDay.m[k] || [0, 0]
+  hrDay.m[k] = [c[0] + bpm, c[1] + 1]
+  if (c[1] === 0) try { localStorage.setItem('fit.hrDay', JSON.stringify(hrDay)) } catch { /* full */ }  // once a minute is enough
 }
 const hrScan = () => { hrNow = { ...hrNow, found: [], st: 'scanning' }; hrSubs.forEach(f => f(hrNow)); window.Android.hrScan() }
 function useHr() {
@@ -637,6 +646,42 @@ function HrConnect({ hr }) {
   </>
 }
 
+// like the watch: red = burned by moving (workouts, steps), blue = resting so far today
+function DayBurn({ p, entries }) {
+  const today = L.todayKey(), t = L.dayTotals(entries.filter(e => e.date === today), p)
+  const active = Math.round(t.bike + t.strength + t.walk), rest = today === L.realToday() ? L.restSoFar(p) : Math.round(L.bmr(p))
+  return (
+    <div className="day-burn">
+      <div className="db-bar2"><i style={{ flex: Math.max(active, 1) }} /><u style={{ flex: Math.max(rest, 1) }} /></div>
+      <div className="db-nums"><span><b className="r">{fmt(active)}</b> сжёг движением</span><span>в покое <b className="b">{fmt(rest)}</b></span></div>
+    </div>
+  )
+}
+
+// pulse through the day (recorded while the app is open and the watch broadcasts) + kcal it suggests
+function HrDayChart({ p }) {
+  const [, tick] = useState(0)
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(t) }, [])
+  const day = hrDay && hrDay.date === L.realToday() ? hrDay : null
+  const pts = day ? Object.entries(day.m).map(([k, [s, c]]) => [+k, s / c]).sort((a, b) => a[0] - b[0]) : []
+  if (!pts.length) return <div className="mini dark hr-chart-empty">График появится, пока часы транслируют пульс, а Форма открыта.</div>
+  const from = pts[0][0], to = Math.max(pts[pts.length - 1][0], from + 30)
+  const lo = Math.min(...pts.map(x => x[1])) - 5, hi = Math.max(...pts.map(x => x[1])) + 5
+  const X = k => (k - from) / (to - from) * 300, Y = b => 90 - (b - lo) / (hi - lo) * 80
+  let d = ''
+  pts.forEach(([k, b], i) => { d += (i && k - pts[i - 1][0] <= 3 ? 'L' : 'M') + X(k).toFixed(1) + ',' + Y(b).toFixed(1) })  // gaps stay gaps
+  // the pulse formula is only valid under load: minutes below ~55% of max pulse count as rest
+  const act = pts.filter(([, b]) => b >= 0.55 * L.maxHr(p)), kcal = Math.round(act.reduce((s, [, b]) => s + L.hrKcal(1, b, p, false), 0))
+  const hhmm = k => `${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')}`
+  return (
+    <div className="hr-chart">
+      <svg viewBox="0 0 300 100" preserveAspectRatio="none"><path d={d} fill="none" stroke="#E8466F" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" /></svg>
+      <div className="hr-chart-x"><span>{hhmm(from)}</span><span>мин {Math.round(Math.min(...pts.map(x => x[1])))} · макс {Math.round(Math.max(...pts.map(x => x[1])))}</span><span>{hhmm(to)}</span></div>
+      <div className="mini dark">Под нагрузкой {act.length} из {pts.length} мин: ≈{fmt(kcal)} ккал сверх покоя. В день это не добавляется само — запиши заезд кнопкой «Старт».</div>
+    </div>
+  )
+}
+
 // Today: live pulse at any time; small start/stop to measure a stretch (a ride, a walk) without opening the bike screen
 function HrMini({ p, add, entries }) {
   const A = window.Android
@@ -646,6 +691,7 @@ function HrMini({ p, add, entries }) {
   const [last, setLast] = usePersist('fit.hrLast', null)  // { mins: [avg bpm per minute], sec, date } | null
   const [resume, setResume] = usePersist('fit.hrResume', null)  // stretch being continued
   const [sure, setSure] = useState(false)  // stop needs a second tap
+  const [open, setOpen] = useState(false)  // pulse chart of the day
   const res = useMemo(() => {
     if (!last) return null
     const r = L.ridePartsFromHr(last.mins, p), zones = {}
@@ -675,13 +721,17 @@ function HrMini({ p, add, entries }) {
   const clock = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
   return (
     <div className="card hr-panel hr-mini">
-      {hr.bpm > 0 ? <div className="hr-mini-row">
-        <span className="hr-heart">❤</span><b>{hr.bpm}</b><small>уд/мин</small><em>{hrZone(hr.bpm, p)}</em>
-        {run ? <button className="hr-small stop" onClick={stop}>{sure ? 'Точно стоп?' : '■ Стоп'}</button> : <button className="hr-small" onClick={() => start(false)}>▶ Старт</button>}
+      {hr.bpm > 0 ? <div className="hr-mini-row" onClick={() => setOpen(o => !o)}>
+        <span className="hr-heart">❤</span>
+        <div className="hr-mini-num"><div><b>{hr.bpm}</b><small>уд/мин</small></div><em>{hrZone(hr.bpm, p)}</em></div>
+        <i className={'hr-chev' + (open ? ' up' : '')}>›</i>
+        {run ? <button className="hr-small stop" onClick={ev => { ev.stopPropagation(); stop() }}>{sure ? 'Точно стоп?' : '■ Стоп'}</button> : <button className="hr-small" onClick={ev => { ev.stopPropagation(); start(false) }}>▶ Старт</button>}
       </div> : <>
         <div className="hr-top"><b>Пульс с часов</b>{hr.st === 'lost' && <span className="hr-lost">связь пропала, ищу…</span>}</div>
         {run ? <div className="mini dark">Замер идёт, жду пульс… <button className="hr-small stop" onClick={stop}>{sure ? 'Точно стоп?' : '■ Стоп'}</button></div> : <HrConnect hr={hr} />}
       </>}
+      <DayBurn p={p} entries={entries} />
+      {open && <HrDayChart p={p} />}
       {run && <div className="hr-mini-run"><span>{clock((resume?.sec || 0) + run.sec)}{resume ? ' · продолжение' : ''}</span><span>средний {run.avg || '—'}</span></div>}
       {res && <div className="hr-res">
         <div className="hr-res-h"><b>{res.hr ? `Средний пульс ${res.hr}` : 'Пульса не было'}</b><span>{clock(res.sec)}</span></div>

@@ -111,7 +111,7 @@ export default function App() {
   useEffect(() => { try { if (window.Android?.hrSaved?.() && !hrNow.bpm) window.Android.hrConnectLast() } catch { /* old APK */ } }, [])  // watch remembered → pulse right away
   const [back, setBackState] = useState(null)  // past day picked in the calendar (not saved: a reload returns to today)
   L.setBackDay(back)
-  const setBack = k => { L.setBackDay(k); setBackState(k && k < L.realToday() ? k : null); window.scrollTo(0, 0) }
+  const setBack = k => { L.setBackDay(k); setBackState(k && k < L.realToday() ? k : null); setDay(L.todayKey()); window.scrollTo(0, 0) }  // numbers follow the picked day at once, not on the 30 s tick
   const [profile, setProfile] = usePersist('fit.profile', null)
   const [entries, setEntries] = usePersist('fit.entries', [])
   const [custom, setCustom] = usePersist('fit.custom', [])

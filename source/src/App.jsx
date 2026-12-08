@@ -405,7 +405,7 @@ function Today({ p, today, entries, setTab, add }) {
           <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
         </button>
       </div>
-      <HrMini p={p} />
+      <HrMini p={p} add={add} entries={entries} />
       <DayPlan entries={entries} p={p} setTab={setTab} />
       {!__HER__ && <Hold entries={entries} add={add} />}
     </>
@@ -637,18 +637,50 @@ function HrConnect({ hr }) {
   </>
 }
 
-// Today: live pulse at any time, not only on the bike
-function HrMini({ p }) {
+// Today: live pulse at any time; small start/stop to measure a stretch (a ride, a walk) without opening the bike screen
+function HrMini({ p, add, entries }) {
+  const A = window.Android
   const hr = useHr()
-  if (!window.Android?.hrScan) return null
+  const [run, setRun] = useState(() => { try { const s = JSON.parse(A?.hrSummary?.(false) || '{}'); return s.running ? { sec: s.sec, avg: 0 } : null } catch { return null } })
+  const [res, setRes] = useState(null)  // result of the last measured stretch
+  useEffect(() => {
+    if (!run) return
+    const t = setInterval(() => {
+      const s = JSON.parse(A.hrSummary(false)), ok = s.mins.filter(b => b > 0)
+      setRun({ sec: s.sec, avg: ok.length ? Math.round(ok.reduce((a, b) => a + b, 0) / ok.length) : 0 })
+    }, 1000)
+    return () => clearInterval(t)
+  }, [!!run])
+  if (!A?.hrScan) return null
+  const stop = () => {
+    const s = JSON.parse(A.hrSummary(true)), r = L.ridePartsFromHr(s.mins, p)
+    const zones = {}
+    for (const x of r.parts) zones[x.pace] = (zones[x.pace] || 0) + x.min
+    setRun(null); setRes({ ...r, sec: s.sec, zones })
+  }
+  const ride = res && res.minutes > 0 && { type: 'bike', minutes: res.minutes, main: L.mainPace(res.parts), sometimes: [], ...(res.parts.length > 1 ? { parts: res.parts } : {}), speed: 0, hr: res.hr }
+  const kcal = ride ? L.bikeKcal(ride, p, L.bikeFactor(entries, p)) : 0
+  const clock = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
   return (
     <div className="card hr-panel hr-mini">
       {hr.bpm > 0 ? <div className="hr-mini-row">
         <span className="hr-heart">❤</span><b>{hr.bpm}</b><small>уд/мин</small><em>{hrZone(hr.bpm, p)}</em>
+        {run ? <button className="hr-small stop" onClick={stop}>■ Стоп</button> : <button className="hr-small" onClick={() => { A.hrStart(); setRes(null); setRun({ sec: 0, avg: 0 }) }}>▶ Старт</button>}
       </div> : <>
         <div className="hr-top"><b>Пульс с часов</b>{hr.st === 'lost' && <span className="hr-lost">связь пропала, ищу…</span>}</div>
-        <HrConnect hr={hr} />
+        {run ? <div className="mini dark">Замер идёт, жду пульс… <button className="hr-small stop" onClick={stop}>■ Стоп</button></div> : <HrConnect hr={hr} />}
       </>}
+      {run && <div className="hr-mini-run"><span>{clock(run.sec)}</span><span>средний {run.avg || '—'}</span></div>}
+      {res && <div className="hr-res">
+        <div className="hr-res-h"><b>{res.hr ? `Средний пульс ${res.hr}` : 'Пульса не было'}</b><span>{clock(res.sec)}</span></div>
+        {L.PACES.filter(x => res.zones[x.id]).map(x => (
+          <div key={x.id} className="hr-res-z"><span>{x.name}</span><i style={{ width: res.zones[x.id] / res.minutes * 100 + '%' }} /><b>{res.zones[x.id]} мин</b></div>
+        ))}
+        <div className="hr-res-btns">
+          {ride && <button className="hr-small" onClick={() => { add({ ...ride, kcal }); setRes(null) }}>Записать как вело · +{fmt(kcal)} ккал</button>}
+          <button className="hr-small ghost" onClick={() => setRes(null)}>Закрыть</button>
+        </div>
+      </div>}
     </div>
   )
 }

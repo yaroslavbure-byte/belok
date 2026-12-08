@@ -1159,3 +1159,13 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .hr-mini { padding: 14px 18px; } .hr-mini-row { display: flex; align-items: baseline; gap: 8px; }
 .hr-mini-row b { font-size: 34px; font-weight: 900; } .hr-mini-row small { color: #9B8AA3; font-weight: 700; } .hr-mini-row em { margin-left: auto; font-style: normal; font-weight: 700; color: #6F6178; font-size: 14px; }
 .hr-mini .hr-heart { font-size: 22px; }
+
+.hr-small { margin-left: 10px; padding: 7px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; color: #fff; background: #3B2440; flex: none; }
+.hr-small.stop { background: #E5484D; } .hr-small.ghost { background: transparent; color: #8E8496; }
+.hr-mini-run { display: flex; justify-content: space-between; margin-top: 8px; font-weight: 800; color: #6F6178; font-variant-numeric: tabular-nums; }
+.hr-res { margin-top: 10px; padding-top: 10px; border-top: 1px solid #F3E7EE; }
+.hr-res-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; } .hr-res-h b { font-size: 16px; } .hr-res-h span { color: #8E8496; font-weight: 700; }
+.hr-res-z { display: grid; grid-template-columns: 110px 1fr 56px; gap: 8px; align-items: center; font-size: 13.5px; margin: 5px 0; }
+.hr-res-z i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #86EFD8, #7CC4FF); } .hr-res-z b { text-align: right; }
+.hr-res-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .hr-res-btns .hr-small { margin-left: 0; }
+.hr-mini-row small, .hr-mini-row em { white-space: nowrap; } .hr-mini-row em { font-size: 13px; }

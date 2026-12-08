@@ -108,6 +108,7 @@ const allEx = custom => [...new Map([...CATS.flatMap(c => c[2]), ...custom].map(
 const sumBy = (arr, k) => arr.reduce((s, e) => s + (e[k] || 0), 0)
 
 export default function App() {
+  useEffect(() => { try { if (window.Android?.hrSaved?.() && !hrNow.bpm) window.Android.hrConnectLast() } catch { /* old APK */ } }, [])  // watch remembered → pulse right away
   const [back, setBackState] = useState(null)  // past day picked in the calendar (not saved: a reload returns to today)
   L.setBackDay(back)
   const setBack = k => { L.setBackDay(k); setBackState(k && k < L.realToday() ? k : null); window.scrollTo(0, 0) }
@@ -404,6 +405,7 @@ function Today({ p, today, entries, setTab, add }) {
           <span>{eaten || protein ? <>{fmt(eaten)} ккал<br />{fmt(protein)} г белка</> : 'Пока пусто'}</span>
         </button>
       </div>
+      <HrMini p={p} />
       <DayPlan entries={entries} p={p} setTab={setTab} />
       {!__HER__ && <Hold entries={entries} add={add} />}
     </>
@@ -603,24 +605,63 @@ function Timeline({ mins, parts, setParts, sel, setSel }) {
 }
 
 /* live pulse from the watch (Garmin "Broadcast Heart Rate") or a chest strap; the phone records the workout */
+// one live-pulse state for the whole app: native events → every component that shows the pulse
+const hrSubs = new Set()
+let hrNow = { st: 'idle', bpm: 0, found: [], msg: '' }
+window.onHr = e => {
+  hrNow = e.type === 'found' ? { ...hrNow, found: hrNow.found.some(x => x.addr === e.addr) ? hrNow.found : [...hrNow.found, e] }
+    : e.type === 'hr' ? { ...hrNow, st: 'connected', bpm: e.bpm }
+    : e.type === 'error' ? { ...hrNow, st: 'error', msg: e.msg }
+    : { ...hrNow, st: e.type, bpm: e.type === 'lost' ? 0 : hrNow.bpm, found: e.type === 'connecting' ? [] : hrNow.found }
+  hrSubs.forEach(f => f(hrNow))
+}
+const hrScan = () => { hrNow = { ...hrNow, found: [], st: 'scanning' }; hrSubs.forEach(f => f(hrNow)); window.Android.hrScan() }
+function useHr() {
+  const [s, set] = useState(hrNow)
+  useEffect(() => { hrSubs.add(set); return () => hrSubs.delete(set) }, [])
+  return s
+}
+const hrZone = (bpm, p) => bpm < 0.5 * L.maxHr(p) ? 'в покое' : L.PACES.reduce((b, x) => Math.abs(x.hr * L.maxHr(p) - bpm) < Math.abs(b.hr * L.maxHr(p) - bpm) ? x : b).name.toLowerCase() + ' темп'
+
+// connect / pick a sensor (shared by the Today card and the bike screen)
+function HrConnect({ hr }) {
+  const A = window.Android
+  if (hr.st === 'scanning' || hr.found.length) return <>
+    {hr.found.map(d => <button key={d.addr} className="hr-dev" onClick={() => A.hrConnect(d.addr)}>⌚ {d.name}</button>)}
+    {!hr.found.length && <div className="mini dark">Ищу… На часах: держи СВЕТ (верхняя левая) → меню управления → «Трансляция пульса». Или: настройки → здоровье → пульс на запястье → «Трансляция пульса».</div>}
+  </>
+  if (hr.st === 'connecting') return <div className="mini dark">Подключаюсь…</div>
+  return <>
+    {hr.st === 'error' && <div className="mini dark">{hr.msg === 'bluetooth' ? 'Включи Bluetooth на телефоне.' : hr.msg === 'permission' ? 'Разреши «Форме» доступ к устройствам рядом.' : 'Не получилось, попробуй ещё раз.'}</div>}
+    <button className="main-btn" onClick={hrScan}>Подключить часы</button>
+  </>
+}
+
+// Today: live pulse at any time, not only on the bike
+function HrMini({ p }) {
+  const hr = useHr()
+  if (!window.Android?.hrScan) return null
+  return (
+    <div className="card hr-panel hr-mini">
+      {hr.bpm > 0 ? <div className="hr-mini-row">
+        <span className="hr-heart">❤</span><b>{hr.bpm}</b><small>уд/мин</small><em>{hrZone(hr.bpm, p)}</em>
+      </div> : <>
+        <div className="hr-top"><b>Пульс с часов</b>{hr.st === 'lost' && <span className="hr-lost">связь пропала, ищу…</span>}</div>
+        <HrConnect hr={hr} />
+      </>}
+    </div>
+  )
+}
+
+/* live pulse from the watch (Garmin "Broadcast Heart Rate") or a chest strap; the phone records the workout */
 function HrPanel({ p, onDone }) {
   const A = window.Android
-  const [st, setSt] = useState('idle')  // idle · scanning · connecting · connected · lost · error
-  const [found, setFound] = useState([])
-  const [bpm, setBpm] = useState(0)
+  const hr = useHr(), bpm = hr.bpm, st = hr.st
   const [run, setRun] = useState(null)  // { sec, avg } while recording
-  const [msg, setMsg] = useState('')
   useEffect(() => {
     if (!A?.hrScan) return
-    window.onHr = e => {
-      if (e.type === 'found') setFound(f => f.some(x => x.addr === e.addr) ? f : [...f, e])
-      else if (e.type === 'hr') { setBpm(e.bpm); setSt('connected') }
-      else if (e.type === 'error') { setSt('error'); setMsg(e.msg) }
-      else setSt(e.type)
-    }
     const s = JSON.parse(A.hrSummary(false) || '{}')
     if (s.running) setRun({ sec: s.sec, avg: 0 })  // came back to a workout that is still being recorded
-    if (s.bpm) { setBpm(s.bpm); setSt('connected') } else if (A.hrSaved()) A.hrConnectLast()
   }, [])
   useEffect(() => {
     if (!run) return
@@ -632,7 +673,6 @@ function HrPanel({ p, onDone }) {
     return () => clearInterval(t)
   }, [!!run])
   if (!A?.hrScan) return null
-  const zone = bpm ? L.PACES.reduce((b, x) => Math.abs(x.hr * L.maxHr(p) - bpm) < Math.abs(b.hr * L.maxHr(p) - bpm) ? x : b) : null
   const finish = () => { const s = JSON.parse(A.hrSummary(true)); setRun(null); onDone(L.ridePartsFromHr(s.mins, p)) }
   const clock = s => `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
   return (
@@ -640,19 +680,12 @@ function HrPanel({ p, onDone }) {
       <div className="hr-top"><b>Пульс с часов</b>{(st === 'connected' || bpm > 0) && <span className="hr-live">● на связи</span>}{st === 'lost' && <span className="hr-lost">связь пропала, ищу…</span>}</div>
       {bpm > 0 ? <>
         <div className="hr-big"><span className="hr-heart">❤</span><b>{bpm}</b><small>уд/мин</small></div>
-        {zone && <div className="hr-zone">{zone.name.toLowerCase()} темп · {Math.round(bpm / L.maxHr(p) * 100)}% от максимума</div>}
+        <div className="hr-zone">{hrZone(bpm, p)} · {Math.round(bpm / L.maxHr(p) * 100)}% от максимума</div>
         {run ? <>
           <div className="hr-run"><b>{clock(run.sec)}</b><span>средний пульс {run.avg || '—'}</span></div>
           <button className="main-btn stop" onClick={finish}>■ Закончить тренировку</button>
         </> : <button className="main-btn" onClick={() => { A.hrStart(); setRun({ sec: 0, avg: 0 }) }}>▶ Начать тренировку</button>}
-      </> : st === 'scanning' || found.length ? <>
-        <div className="mini dark">Нашлось — нажми, чтобы подключить:</div>
-        {found.map(d => <button key={d.addr} className="hr-dev" onClick={() => A.hrConnect(d.addr)}>⌚ {d.name}</button>)}
-        {!found.length && <div className="mini dark">Ищу… На часах: START → вело (или любое занятие) → меню ↑ → настройки занятия → «Трансляция пульса», потом начни занятие.</div>}
-      </> : st === 'connecting' ? <div className="mini dark">Подключаюсь…</div> : <>
-        <div className="mini dark">{st === 'error' ? (msg === 'bluetooth' ? 'Включи Bluetooth на телефоне.' : msg === 'permission' ? 'Разреши «Форме» доступ к устройствам рядом.' : 'Не получилось, попробуй ещё раз.') : 'Пульс в реальном времени, а когда закончишь — минуты, темп и ккал заполнятся сами.'}</div>
-        <button className="main-btn" onClick={() => { setFound([]); A.hrScan() }}>Подключить часы</button>
-      </>}
+      </> : <HrConnect hr={hr} />}
     </div>
   )
 }

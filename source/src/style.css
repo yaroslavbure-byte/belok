@@ -1155,3 +1155,7 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .main-btn.stop { background: linear-gradient(135deg, #E5484D, #B4233C); }
 .hr-dev { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-top: 8px; border-radius: 16px; background: #F4F0FA; font-weight: 800; font-size: 16px; color: #3B2440; }
 .main-btn.stop { color: #fff; }
+
+.hr-mini { padding: 14px 18px; } .hr-mini-row { display: flex; align-items: baseline; gap: 8px; }
+.hr-mini-row b { font-size: 34px; font-weight: 900; } .hr-mini-row small { color: #9B8AA3; font-weight: 700; } .hr-mini-row em { margin-left: auto; font-style: normal; font-weight: 700; color: #6F6178; font-size: 14px; }
+.hr-mini .hr-heart { font-size: 22px; }

@@ -174,3 +174,15 @@ console.log('weight ok')
   assert.strictEqual(L.restSoFar(pp, new Date(2026, 0, 1, 12, 0)), Math.round(L.bmr(pp) / 2))
   console.log('rest so far ok')
 }
+{
+  const E = [{ type: 'set', exId: 'curl', date: '2026-12-05', lifted: 25, reps: 10 }, { type: 'set', exId: 'curl', date: '2026-12-05', lifted: 25, reps: 9 },
+    { type: 'set', exId: 'curl', date: '2026-12-03', lifted: 30, reps: 12 }, { type: 'set', exId: 'curl', date: '2026-12-08', lifted: 25, reps: 11 }]
+  const last = L.lastBest(E, 'curl', '2026-12-08')
+  assert.deepStrictEqual(last, { date: '2026-12-05', lifted: 25, reps: 10, sets: 2, secs: false })   // the latest earlier day, not the heaviest ever
+  assert.deepStrictEqual(L.nextTarget(last, 5), { lifted: 25, reps: 11 })
+  assert.deepStrictEqual(L.nextTarget({ ...last, reps: 15 }, 5), { lifted: 30, reps: 8 })
+  assert.deepStrictEqual(L.nextTarget({ ...last, reps: 15 }, 0), { lifted: 25, reps: 16 })        // bodyweight: just more reps
+  assert.ok(L.beats({ lifted: 25, reps: 11 }, last) && !L.beats({ lifted: 25, reps: 10 }, last) && L.beats({ lifted: 30, reps: 6 }, last))
+  assert.strictEqual(L.lastBest(E, 'other', '2026-12-08'), null)
+  console.log('progress ok')
+}

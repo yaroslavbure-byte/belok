@@ -1293,6 +1293,11 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
   const secs = ex.unit === 'сек'
   const r = own ? num(own) : reps
   const sets = today.filter(e => e.type === 'set' && e.exId === ex.id)
+  // last time → today's target (one more rep, or heavier at 15)
+  const last = useMemo(() => L.lastBest(entries, ex.id, L.todayKey()), [entries, ex.id])
+  const perKg = l => ex.mode === 'pair' ? l / 2 : l  // the weight you pick up (one dumbbell of the pair)
+  const target = last && L.nextTarget(last, ex.mode === 'pair' ? 5 : ex.mode === 'one' || ex.mode === 'bar' ? 2.5 : 0)
+  const applyTarget = () => { if (ex.mode !== 'body' && ex.mode !== 'own') setKg(fmt1(perKg(target.lifted))); if ([6, 8, 10, 12, 15].includes(target.reps) && !secs) { setReps(target.reps); setOwn('') } else setOwn(String(target.reps)) }
 
   const step = d => setKg(fmt1(Math.max(0, w + d)))
   const submit = () => {
@@ -1301,7 +1306,7 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
     const made = Array.from({ length: count }, () => ({ id: uid(), type: 'set', exId: ex.id, name: ex.name, reps: r, lifted, compound: ex.compound, mode: ex.mode, ...(secs ? { unit: 'сек' } : {}), kcal: ex.met ? Math.round((ex.met - 1) * L.bmr(p) / 1440 * r / 60) : L.setKcal(eff, lifted, p.weight, ex.compound) }))  // timed cardio: net MET burn
     const change = levelChange('Силовая масса', [...entries, ...made.slice(0, -1).map(e => ({ date: L.todayKey(), ...e }))], made[made.length - 1], p)
     made.forEach(e => { add(e); onSet(e.id) })
-    setResult({ kcal: made.reduce((a, e) => a + e.kcal, 0), count, line: pick(), change })
+    setResult({ kcal: made.reduce((a, e) => a + e.kcal, 0), count, line: pick(), change, up: L.beats(made[0], last) })
     setCount(1)
   }
 
@@ -1318,10 +1323,19 @@ function Exercise({ ex, p, setProfile, add, remove, today, entries, onSet, other
         ))}</div>}
       </div>
       <MuscleCard exId={ex.id} name={ex.name} />
+      {last && !result && <div className="card prog">
+        <div className="prog-row"><span>В прошлый раз · {new Date(last.date + 'T12:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span>
+          <b>{ex.mode === 'body' ? '' : `${fmt1(perKg(last.lifted))} кг × `}{last.reps}{last.secs ? ' сек' : ''}</b></div>
+        <div className="prog-row goal"><span>Сегодня попробуй</span>
+          <b>{ex.mode === 'body' ? '' : `${fmt1(perKg(target.lifted))} кг × `}{target.reps}{last.secs ? ' сек' : ''}</b></div>
+        {sets.some(s => L.beats(s, last)) ? <div className="prog-up">📈 Уже больше, чем в прошлый раз</div>
+          : <button className="ghost-btn prog-set" onClick={applyTarget}>Поставить цель</button>}
+      </div>}
       {result ? (
         <div className="card result">
           <Check />
           <div className="r1">Отлично. Достаточно.</div>
+          {result.up && <div className="prog-up">📈 Прогресс: больше, чем в прошлый раз</div>}
           <div className="r2">Вы потеряли примерно {result.kcal} ккал.</div>
           <div className="r2">{result.count > 1 ? `Засчитано подходов: ${result.count}.` : 'Подход засчитан.'}</div>
           <div className="r3">{result.line}</div>

@@ -411,3 +411,21 @@ export function ridePartsFromHr(mins, p) {
   const ok = mins.filter(b => b > 0)
   return { parts, hr: ok.length ? Math.round(ok.reduce((s, b) => s + b, 0) / ok.length) : 0, minutes: parts.reduce((s, x) => s + x.min, 0) }
 }
+
+/* progress from session to session (double progression, 8–15 reps): add a rep each time; at 15 → heavier weight, back to 8 */
+// best set of the last day this exercise was done before today
+export function lastBest(entries, exId, today = todayKey()) {
+  const prev = entries.filter(e => e.type === 'set' && e.exId === exId && e.date < today)
+  if (!prev.length) return null
+  const day = prev.reduce((m, e) => e.date > m ? e.date : m, '')
+  const sets = prev.filter(e => e.date === day)
+  const best = sets.reduce((b, e) => !b || e.lifted > b.lifted || (e.lifted === b.lifted && e.reps > b.reps) ? e : b, null)
+  return { date: day, lifted: best.lifted, reps: best.reps, sets: sets.length, secs: best.unit === 'сек' }
+}
+// stepKg: how much the total weight can grow (pair of dumbbells +2.5 each = 5; 0 = bodyweight → only reps)
+export function nextTarget(last, stepKg) {
+  if (last.secs) return { lifted: last.lifted, reps: last.reps + 5 }
+  if (stepKg > 0 && last.reps >= 15) return { lifted: last.lifted + stepKg, reps: 8 }
+  return { lifted: last.lifted, reps: last.reps + 1 }
+}
+export const beats = (set, last) => !!last && (set.lifted > last.lifted || (set.lifted === last.lifted && set.reps > last.reps))

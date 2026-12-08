@@ -1184,3 +1184,7 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .hr-chart-x { display: flex; justify-content: space-between; font-size: 11.5px; color: #A797AD; font-weight: 700; margin: 4px 2px 6px; }
 .hr-chart-empty { margin-top: 10px; }
 .hr-help { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 6px 0; color: #8E8496; font-weight: 700; font-size: 14px; text-align: left; } .hr-help i { font-style: normal; color: #8B5CF6; }
+
+.prog { padding: 16px 18px; } .prog-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: #8E8496; font-weight: 600; margin: 2px 0; }
+.prog-row b { font-size: 17px; color: #2B1B3A; } .prog-row.goal b { color: #16A34A; font-size: 19px; }
+.prog-set { margin-top: 8px; width: 100%; } .prog-up { margin-top: 8px; color: #16A34A; font-weight: 800; font-size: 15px; text-align: center; }

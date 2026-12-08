@@ -1188,3 +1188,17 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .prog { padding: 16px 18px; } .prog-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: #8E8496; font-weight: 600; margin: 2px 0; }
 .prog-row b { font-size: 17px; color: #2B1B3A; } .prog-row.goal b { color: #16A34A; font-size: 19px; }
 .prog-set { margin-top: 8px; width: 100%; } .prog-up { margin-top: 8px; color: #16A34A; font-weight: 800; font-size: 15px; text-align: center; }
+
+.mp-svg { width: 100%; display: block; margin: 4px 0 6px; }
+.mp-mus { fill: transparent; cursor: pointer; transition: fill .2s; }
+.mp-mus.on { fill: #FF3B2F; opacity: .9; animation: mus-glow 1.8s ease-in-out infinite; }
+.mp-lab { cursor: pointer; }
+.mp-lab text { font-size: 30px; font-weight: 700; fill: #4A3B55; }
+.mp-lab line { stroke: #B3A3B9; stroke-width: 2.5; }
+.mp-lab circle { fill: #8B5CF6; }
+.mp-lab.on text { fill: #FF3B2F; }
+.mp-lab.on line { stroke: #FF3B2F; stroke-width: 3.5; }
+.mp-lab.on circle { fill: #FF3B2F; }
+.mp-lab.off { opacity: .35; }
+.app.dark .mp-lab text { fill: #E9DDF0; }
+.app.dark .mp-svg image { filter: brightness(.86); }

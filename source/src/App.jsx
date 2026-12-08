@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Figure from './Figure.jsx'
-import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO, ZONES, EX_ZONES, ZONE_COLOR } from './muscles.jsx'
+import { MuscleCard, groupOf, GROUPS, BodyMap, dayMuscles, bodyTrend, rideLevel, todayPlan, EX_MUSCLES, MUSCLE_INFO, ZONES, EX_ZONES, ZONE_COLOR, MusclePick } from './muscles.jsx'
 import * as L from './logic.js'
 import { PreShow, CreatineShow, PillsShow, BoostChip } from './Boost.jsx'
 import { pushData, getToken, setToken, readPartner, getPush, enablePush } from './sync.js'
@@ -1235,9 +1235,7 @@ function MuscleFinder({ custom, onClose, onPick }) {
     .sort((a, b) => zone ? zr(b, zone) - zr(a, zone) : EX_MUSCLES[b.id].p.includes(m) - EX_MUSCLES[a.id].p.includes(m)) : []
   return (
     <Sheet onClose={onClose} title="Что качаем?">
-      <div className="mf-chips">{muscles.map(k => (
-        <button key={k} className={m === k ? 'on' : ''} onClick={() => { setM(k); setZone(null) }}>{MUSCLE_INFO[k][0].replace(/ \(.*\)/, '')}</button>
-      ))}</div>
+      <MusclePick value={m} allowed={muscles} onPick={k => { setM(k); setZone(null) }} />
       {m && ZONES[m] && <div className="mf-zones">
         <button className={!zone ? 'on' : ''} onClick={() => setZone(null)}>{m === 'chest' ? 'Вся грудь' : 'Всё плечо'}</button>
         {ZONES[m].map(([z, , , title]) => (
@@ -1256,7 +1254,7 @@ function MuscleFinder({ custom, onClose, onPick }) {
           )) : <div className="mf-none">С таким снаряжением нет — выбери «Всё».</div>}
         </div>
       </>}
-      {!m && <div className="mf-none">Выбери мышцу — покажу все упражнения на неё.</div>}
+      {!m && <div className="mf-none">Нажми на мышцу или её название — покажу упражнения.</div>}
     </Sheet>
   )
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import bodyFront from './body_front.webp'
 import bodyBack from './body_back.webp'
 import BODY_PATHS from './bodyPaths.js'
@@ -350,4 +351,43 @@ export function todayPlan(entries, today, names) {
   const todo = [...open.filter(k => !SMALL.includes(k)).slice(0, 2), ...open.filter(k => SMALL.includes(k)).slice(0, 1)]
     .map(k => ({ k, name: MUSCLE_INFO[k][0], zone: zoneFor(k) && zoneName(zoneFor(k)), week: week[k] || 0, ex: names[(zoneFor(k) && exForZone(k, zoneFor(k))) || exFor(k)], why: near(k) ? 'добей зону, что качал' : SMALL.includes(k) ? 'восстанавливается быстро' : 'отстаёт за неделю' }))
   return { todo, rest: rest.map(k => ({ name: MUSCLE_INFO[k][0], sets: yday[k] })) }
+}
+
+// tap-to-pick anatomy map for «Что качаем?»: tap a muscle or its label; anchors = centre of each muscle's side (from bodyPaths)
+const PICK = {
+  front: { L: { delts: [174, 131], chest: [224, 148], biceps: [154, 174], forearms: [90, 225] },
+    R: { traps: [274, 104], abs: [269, 262], obliques: [289, 253], quads: [291, 370], calves: [296, 499] } },
+  back: { L: { delts: [198, 128], upperBack: [244, 127], triceps: [172, 175], forearms: [113, 224], glutes: [234, 305], calves: [225, 497] },
+    R: { traps: [280, 112], lats: [304, 198], lowerBack: [277, 249], hamstrings: [299, 382] } },
+}
+const PICK_VIEW = Object.fromEntries(['back', 'front'].flatMap(v => [...Object.keys(PICK[v].L), ...Object.keys(PICK[v].R)].map(k => [k, v])))
+export function MusclePick({ value, allowed, onPick }) {
+  const [view, setView] = useState(PICK_VIEW[value] || 'front')
+  const img = view === 'front' ? bodyFront : bodyBack
+  const can = k => allowed.includes(k)
+  const labels = (side, x) => {
+    let prev = -1e9
+    return Object.entries(PICK[view][side]).sort((a, b) => a[1][1] - b[1][1]).map(([k, [ax, ay]]) => {
+      const y = Math.max(ay, prev + 52); prev = y
+      const lx = side === 'L' ? x + 8 : x - 8
+      return <g key={k} className={'mp-lab' + (value === k ? ' on' : '') + (can(k) ? '' : ' off')} onClick={() => can(k) && onPick(k)}>
+        <rect x={side === 'L' ? x - 205 : x} y={y - 30} width="205" height="46" fill="transparent" />
+        <line x1={lx} y1={y - 8} x2={ax} y2={ay} /><circle cx={ax} cy={ay} r="5" />
+        <text x={side === 'L' ? x : x} y={y} textAnchor={side === 'L' ? 'end' : 'start'}>{MUSCLE_INFO[k][0].replace(/ \(.*\)/, '')}</text>
+      </g>
+    })
+  }
+  return (
+    <div className="mp">
+      <div className="mf-gear">{[['front', 'Спереди'], ['back', 'Сзади']].map(([v, t]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{t}</button>)}</div>
+      <svg viewBox="-215 0 995 620" className="mp-svg">
+        <mask id={'mp-' + view} style={{ maskType: 'alpha' }}><image href={img} width="520" height="610" /></mask>
+        <image href={img} width="520" height="610" />
+        <g className="mus-glow" mask={`url(#mp-${view})`}>
+          {Object.entries(BODY_PATHS[view]).map(([k, d]) => <path key={k} d={d} className={'mp-mus' + (value === k ? ' on' : '')} onClick={() => can(k) && onPick(k)} />)}
+        </g>
+        {labels('L', -20)}{labels('R', 540)}
+      </svg>
+    </div>
+  )
 }

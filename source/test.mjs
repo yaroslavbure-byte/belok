@@ -74,12 +74,12 @@ assert.strictEqual(ach.good.length, 4, JSON.stringify(ach)); assert.ok(ach.title
 assert.ok(L.dayAchievements([], p).title.includes('без'))
 console.log('contrib ok')
 
-// strap: 850 gross in 60 min → minus resting 81 → 769 for the day; mid table (749) learns ×1.03
-assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 684)
+// strap: 850 gross in 60 min → minus resting 81 → 769 for the day; the table learns from it
+assert.strictEqual(L.bikeKcal({ minutes: 60, main: 'vlight', device: 850 }, p), 769)  // 850 from the watch − 81 resting
 const strap = [{ type: 'bike', minutes: 60, main: 'mid', device: 850 }]
 const fac = L.bikeFactor(strap, p)
-assert.ok(Math.abs(fac - 684 / 666) < 0.01, String(fac))
-assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: 'mid' }, p, fac) - 684) <= 2)
+assert.ok(Math.abs(fac - 769 / 666) < 0.01, String(fac))
+assert.ok(Math.abs(L.bikeKcal({ minutes: 60, main: "mid" }, p, fac) - 769) <= 2)
 assert.strictEqual(L.bikeFactor([], p), 1)
 console.log('strap ok')
 // boost: up → peak at 45 min → fade after 3 h → off at 5 h

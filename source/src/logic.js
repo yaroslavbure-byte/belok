@@ -50,7 +50,8 @@ export const maxHr = p => 208 - 0.7 * p.age
 // a ride can be split into parts on the timeline: [{ min, pace }], e.g. 60 light + 30 very light + 30 medium
 const partsOr = (parts, f, g) => parts?.length > 1 ? parts.reduce((s, x) => s + f(x), 0) : g()
 export function bikeKcal({ minutes, main, sometimes = [], share, speed, hr, device, parts }, p, factor = 1) {
-  if (device > 0) return Math.max(0, Math.round(device * CAUTION - restKcal(p, minutes)))
+  // the watch / strap measured it: trust its number as is, only the resting part is taken off (it is already in the day's norm)
+  if (device > 0) return Math.max(0, Math.round(device - restKcal(p, minutes)))
   if (hr > 0) return hrKcal(minutes, hr, p)
   let kcal = partsOr(parts, x => hrKcal(x.min, pace(x.pace).hr * maxHr(p), p, false), () => mix(main, sometimes, id => hrKcal(minutes, pace(id).hr * maxHr(p), p, false), share))
   if (speed > 0) {  // shortcut: bike computers disagree on speed, so it only nudges ±10%

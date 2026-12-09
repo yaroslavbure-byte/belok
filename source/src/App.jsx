@@ -661,8 +661,9 @@ function DayBurn({ p, entries }) {
 }
 
 // pulse through the day (recorded while the app is open and the watch broadcasts) + kcal it suggests
-function HrDayChart({ p }) {
+function HrDayChart({ p, add, entries }) {
   const [, tick] = useState(0)
+  const [sure, setSure] = useState(false)  // second tap records
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(t) }, [])
   const day = hrDay && hrDay.date === L.realToday() ? hrDay : null
   const pts = day ? Object.entries(day.m).map(([k, [s, c]]) => [+k, s / c]).sort((a, b) => a[0] - b[0]) : []
@@ -675,11 +676,18 @@ function HrDayChart({ p }) {
   // the pulse formula is only valid under load: minutes below ~55% of max pulse count as rest
   const act = pts.filter(([, b]) => b >= 0.55 * L.maxHr(p)), kcal = Math.round(act.reduce((s, [, b]) => s + L.hrKcal(1, b, p, false), 0))
   const hhmm = k => `${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')}`
+  // ride from the chart (when «Старт» was missed or lost): first to last minute under load, gaps (screen off) filled with the last pulse
+  const rideFrom = act.length ? act[0][0] : 0, rideTo = act.length ? act[act.length - 1][0] : 0, byMin = new Map(pts)
+  const mins = []; for (let k = rideFrom, b = 0; act.length && k <= rideTo; k++) { b = byMin.get(k) ?? b; mins.push(Math.round(b)) }
+  const r = mins.length >= 5 ? L.ridePartsFromHr(mins, p) : null
+  const ride = r && r.minutes > 0 && { type: 'bike', minutes: r.minutes, main: L.mainPace(r.parts), sometimes: [], ...(r.parts.length > 1 ? { parts: r.parts } : {}), speed: 0, hr: r.hr }
+  const rideKcal = ride ? L.bikeKcal(ride, p, L.bikeFactor(entries, p)) : 0
   return (
     <div className="hr-chart">
       <svg viewBox="0 0 300 100" preserveAspectRatio="none"><path d={d} fill="none" stroke="#E8466F" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" /></svg>
       <div className="hr-chart-x"><span>{hhmm(from)}</span><span>мин {Math.round(Math.min(...pts.map(x => x[1])))} · макс {Math.round(Math.max(...pts.map(x => x[1])))}</span><span>{hhmm(to)}</span></div>
-      <div className="mini dark">Под нагрузкой {act.length} из {pts.length} мин: ≈{fmt(kcal)} ккал сверх покоя. В день это не добавляется само — запиши заезд кнопкой «Старт».</div>
+      <div className="mini dark">Под нагрузкой {act.length} из {pts.length} мин: ≈{fmt(kcal)} ккал сверх покоя. В день это не добавляется само — запиши заезд кнопкой «Старт» или ниже.</div>
+      {ride && <button className="hr-small" onClick={() => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 3000); return } setSure(false); add({ ...ride, kcal: rideKcal }) }}>{sure ? 'Точно записать?' : `Записать как вело ${hhmm(rideFrom)}–${hhmm(rideTo)}, ${ride.minutes} мин · +${fmt(rideKcal)} ккал`}</button>}
     </div>
   )
 }
@@ -733,7 +741,7 @@ function HrMini({ p, add, entries }) {
         {run ? <div className="mini dark">Замер идёт, жду пульс… <button className="hr-small stop" onClick={stop}>{sure ? 'Точно стоп?' : '■ Стоп'}</button></div> : <HrConnect hr={hr} />}
       </>}
       <DayBurn p={p} entries={entries} />
-      {open && <HrDayChart p={p} />}
+      {open && <HrDayChart p={p} add={add} entries={entries} />}
       {run && <div className="hr-mini-run"><span>{clock((resume?.sec || 0) + run.sec)}{resume ? ' · продолжение' : ''}</span><span>средний {run.avg || '—'}</span></div>}
       {res && <div className="hr-res">
         <div className="hr-res-h"><b>{res.hr ? `Средний пульс ${res.hr}` : 'Пульса не было'}</b><span>{clock(res.sec)}</span></div>

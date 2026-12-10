@@ -316,7 +316,9 @@ export function bodyTrend(entries, date, rideLoad) {
   return { load, grow, fade }
 }
 
-const TARGET = ['chest', 'lats', 'upperBack', 'delts', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'abs', 'forearms', 'calves']
+const UPPER = ['chest', 'lats', 'upperBack', 'delts', 'biceps', 'triceps', 'abs', 'forearms']
+// his plan: arms and torso only (legs get the bike); hers keeps the legs
+const TARGET = typeof __HER__ !== 'undefined' && __HER__ ? [...UPPER, 'quads', 'hamstrings', 'glutes', 'calves'] : UPPER
 const SMALL = ['abs', 'forearms', 'calves']  // recover within a day
 const PARTNERS = { triceps: ['biceps', 'delts', 'chest'], biceps: ['triceps', 'lats'], forearms: ['biceps', 'triceps'], delts: ['chest'],
   upperBack: ['lats'], lats: ['upperBack'], hamstrings: ['quads', 'glutes'], glutes: ['quads', 'hamstrings'], calves: ['quads', 'hamstrings'], quads: ['glutes', 'hamstrings'] }

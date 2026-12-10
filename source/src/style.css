@@ -1202,3 +1202,7 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .mp-lab.off { opacity: .35; }
 .app.dark .mp-lab text { fill: #E9DDF0; }
 .app.dark .mp-svg image { filter: brightness(.86); }
+
+.shop-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(120, 90, 140, .12); font-weight: 600; }
+.shop-row small { color: #9A8AA3; white-space: nowrap; }
+.shop-note { display: block; margin-top: 8px; color: #9A8AA3; }

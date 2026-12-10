@@ -1490,7 +1490,22 @@ function Food({ p, today, entries, add, remove, setProfile }) {
       <List items={items} remove={remove} render={e => <b>{e.type === 'kcal' ? `${fmt1(e.value)} ккал` : `${fmt1(e.value)} г белка`}</b>} />
       <WeightRow entries={entries} p={p} add={add} remove={remove} setProfile={setProfile} />
       <WeekRow entries={entries} p={p} />
+      {!__HER__ && <ShopList />}
     </>
+  )
+}
+
+// folded reminder: what to buy for cutting (lots of protein, few kcal)
+const SHOP = [['Тунец в собственном соку, банка 130 г', '30 г белка · 130 ккал'], ['Skyr 400 г', '44 г · 250 ккал'], ['Творог обезжиренный (tvaroh) 250 г', '30 г · 160 ккал'],
+  ['Куриная грудка 200 г', '46 г · 220 ккал'], ['Протеин (whey), порция 30 г', '24 г · 120 ккал'], ['Протеиновый пудинг Lidl 200 г', '20 г · 150 ккал'], ['Яйца, 3 шт', '19 г · 230 ккал']]
+function ShopList() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={'card fold' + (open ? ' open' : '')}>
+      <button className="fold-h" onClick={() => setOpen(o => !o)} aria-expanded={open}><b>🛒 Что купить для сушки</b><span /><i>›</i></button>
+      {open && <>{SHOP.map(([n, v]) => <div key={n} className="shop-row"><span>{n}</span><small>{v}</small></div>)}
+        <small className="shop-note">Цель: 170–180 г белка в день.</small></>}
+    </div>
   )
 }
 

@@ -186,3 +186,9 @@ console.log('weight ok')
   assert.strictEqual(L.lastBest(E, 'other', '2026-12-08'), null)
   console.log('progress ok')
 }
+{ // weekEaten: Mon start and Sat start windows
+  const es = [{ type: 'kcal', date: '2026-12-07', value: 2000 }, { type: 'kcal', date: '2026-12-11', value: 1500 }, { type: 'kcal', date: '2026-12-05', value: 900 }]
+  const m = L.weekEaten(es, '2026-12-11', 0); assert.strictEqual(m.days[0].date, '2026-12-07'); assert.strictEqual(m.kcal, 3500)
+  const s = L.weekEaten(es, '2026-12-11', 5); assert.strictEqual(s.days[0].date, '2026-12-05'); assert.strictEqual(s.kcal, 4400)
+  assert.strictEqual(L.weekEaten(es, '2026-12-11', 0, 1).days[0].date, '2026-11-30')
+}

@@ -1491,8 +1491,36 @@ function Food({ p, today, entries, add, remove, setProfile }) {
       <List items={items} remove={remove} render={e => <b>{e.type === 'kcal' ? `${fmt1(e.value)} ккал` : `${fmt1(e.value)} г белка`}</b>} />
       <WeightRow entries={entries} p={p} add={add} remove={remove} setProfile={setProfile} />
       <WeekRow entries={entries} p={p} />
+      <WeekEaten entries={entries} />
       {!__HER__ && <ShopList />}
     </>
+  )
+}
+
+const DOW = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+function WeekEaten({ entries }) {
+  const [start, setStart] = usePersist('fit.weekStart', 0)
+  const [back, setBack] = useState(0)
+  const w = L.weekEaten(entries, L.todayKey(), start, back)
+  const max = Math.max(1, ...w.days.map(x => x.kcal))
+  const label = k => { const [, m, d] = k.split('-'); return `${+d}.${m}` }
+  return (
+    <div className="card we">
+      <div className="we-h">
+        <button className="we-arrow" onClick={() => setBack(b => b + 1)} aria-label="Неделя раньше">‹</button>
+        <div><b>Съедено за неделю</b><small>{label(w.days[0].date)} – {label(w.days[6].date)}</small></div>
+        <button className="we-arrow" disabled={!back} onClick={() => setBack(b => b - 1)} aria-label="Неделя позже">›</button>
+      </div>
+      <div className="we-big">{fmt(w.kcal)} <small>ккал</small></div>
+      <div className="mini">белок {fmt(w.protein)} г{w.filled ? ` · в среднем ${fmt(w.kcal / w.filled)} ккал в день` : ''}</div>
+      <div className="we-bars">{w.days.map(x => (
+        <div key={x.date} className={'we-day' + (x.future ? ' future' : '')}>
+          <small>{x.kcal ? fmt(x.kcal) : x.future ? '' : '—'}</small>
+          <i style={{ height: `${Math.round(x.kcal / max * 100)}%` }} />
+          <span>{DOW[(start + w.days.indexOf(x)) % 7]}</span>
+        </div>))}</div>
+      <div className="we-start"><small>Неделя с</small>{DOW.map((n, i) => <button key={n} className={start === i ? 'on' : ''} onClick={() => { setStart(i); setBack(0) }}>{n}</button>)}</div>
+    </div>
   )
 }
 

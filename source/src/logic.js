@@ -352,6 +352,19 @@ export function weekUsed(entries, today) {
   return { eaten, daysLeft: 7 - dow }
 }
 
+// eaten in a 7-day window that starts on weekday `start` (0 = Mon … 6 = Sun); back = how many weeks ago
+export function weekEaten(entries, today, start = 0, back = 0) {
+  const [y, m, d] = today.split('-').map(Number), t = new Date(y, m - 1, d)
+  const off = ((t.getDay() + 6) % 7 - start + 7) % 7 + 7 * back
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = realToday(new Date(y, m - 1, d - off + i))
+    const sum = type => entries.filter(e => e.type === type && e.date === date).reduce((s, e) => s + e.value, 0)
+    return { date, kcal: sum('kcal'), protein: sum('protein'), future: date > today }
+  })
+  const past = days.filter(x => !x.future)
+  return { days, kcal: past.reduce((s, x) => s + x.kcal, 0), protein: past.reduce((s, x) => s + x.protein, 0), filled: past.filter(x => x.kcal > 0).length }
+}
+
 // "honest weight": scale readings jump ±1–2 kg with water/salt; a 20%-per-day moving average (~1 week of smoothing) shows the real trend
 export function weightTrend(entries) {
   const byDay = {}

@@ -1206,3 +1206,21 @@ button.fx-head { width: 100%; text-align: left; color: inherit; font: inherit; b
 .shop-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(120, 90, 140, .12); font-weight: 600; }
 .shop-row small { color: #9A8AA3; white-space: nowrap; }
 .shop-note { display: block; margin-top: 8px; color: #9A8AA3; }
+
+.we-h { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.we-h small { display: block; color: #9A8AA3; font-weight: 600; }
+.we-arrow { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(140, 100, 160, .1); font-size: 22px; color: inherit; }
+.we-arrow:disabled { opacity: .3; }
+.we-big { font-size: 34px; font-weight: 800; text-align: center; margin-top: 10px; }
+.we-big small { font-size: 16px; color: #9A8AA3; }
+.card.we .mini { text-align: center; }
+.we-bars { display: flex; gap: 6px; height: 120px; align-items: flex-end; margin: 14px 0 8px; }
+.we-day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.we-day i { width: 100%; min-height: 3px; border-radius: 6px; background: #F2A7C3; }
+.we-day small { font-size: 10px; color: #9A8AA3; font-weight: 700; }
+.we-day span { font-size: 12px; font-weight: 700; color: #9A8AA3; }
+.we-day.future i { background: rgba(140, 100, 160, .12); }
+.we-start { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.we-start small { color: #9A8AA3; flex-basis: 100%; text-align: center; }
+.we-start button { border: 0; background: transparent; padding: 6px 8px; border-radius: 10px; font-weight: 700; color: #9A8AA3; }
+.we-start button.on { background: rgba(242, 167, 195, .35); color: inherit; }

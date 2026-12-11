@@ -9,7 +9,9 @@ export const EX_MUSCLES = {
   floorFly: { p: ['chest'], s: ['delts'], say: 'Грудь шире по краям — пол не даёт опустить руки слишком низко.' },
   squeezePress: { p: ['chest'], s: ['triceps'], say: 'Середина груди плотнее — линия между грудными чётче.' },
   svend: { p: ['chest'], s: ['delts'], say: 'Внутренняя часть груди — можно делать стоя где угодно.' },
-  floorPullover: { p: ['chest', 'lats'], s: ['triceps'], say: 'Грудная клетка и спина шире — торс объёмнее.' },
+  pushupPlus: { p: ['serratus', 'chest'], s: ['triceps', 'delts'], say: 'Зубчатая — «пальцы» на рёбрах, лопатки прижаты и не торчат.' },
+  dbPunch: { p: ['serratus', 'delts'], s: ['triceps'], say: 'Мышца боксёра: удар вперёд с дотягиванием плеча.' },
+  floorPullover: { p: ['chest', 'lats'], s: ['triceps', 'serratus'], say: 'Грудная клетка и спина шире — торс объёмнее.' },
   declinePushup: { p: ['chest', 'delts'], s: ['triceps', 'abs'], say: 'Верх груди — как жим на наклонной, только без скамьи.' },
   dbPushup: { p: ['chest', 'triceps'], s: ['delts', 'abs'], say: 'Грудь растягивается сильнее — растёт лучше, чем от обычных отжиманий.' },
   dbBench: { p: ['chest'], s: ['delts', 'triceps'], say: 'Грудь станет шире и плотнее, футболка будет сидеть лучше.' },
@@ -103,9 +105,10 @@ export const MUSCLE_INFO = {
   calves: ['Икры', 'Форма голени и устойчивость стопы.'],
   abs: ['Пресс', 'Кубики и плоский живот, крепкий корпус.'],
   obliques: ['Косые', 'Бока и талия — живот выглядит собранным.'],
+  serratus: ['Зубчатая', 'Мышца боксёра: «пальцы» на рёбрах у пресса, лопатки не торчат.'],
 }
 
-const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки', triceps: 'Руки', forearms: 'Кисть', traps: 'Спина', lats: 'Спина', upperBack: 'Спина', lowerBack: 'Спина', quads: 'Ноги', glutes: 'Ноги', hamstrings: 'Ноги', calves: 'Ноги', abs: 'Пресс', obliques: 'Пресс' }
+const GROUP_OF = { chest: 'Грудь', delts: 'Плечи', biceps: 'Руки', triceps: 'Руки', forearms: 'Кисть', traps: 'Спина', lats: 'Спина', upperBack: 'Спина', lowerBack: 'Спина', quads: 'Ноги', glutes: 'Ноги', hamstrings: 'Ноги', calves: 'Ноги', abs: 'Пресс', obliques: 'Пресс', serratus: 'Грудь' }
 export const GROUPS = ['Ноги', 'Руки', 'Грудь', 'Спина', 'Плечи', 'Пресс', 'Кисть', 'Другое']
 export const groupOf = exId => GROUP_OF[EX_MUSCLES[exId]?.p[0]] || 'Другое'
 
@@ -316,10 +319,10 @@ export function bodyTrend(entries, date, rideLoad) {
   return { load, grow, fade }
 }
 
-const UPPER = ['chest', 'lats', 'upperBack', 'delts', 'biceps', 'triceps', 'abs', 'forearms']
+const UPPER = ['chest', 'lats', 'upperBack', 'delts', 'biceps', 'triceps', 'abs', 'forearms', 'serratus']
 // his plan: arms and torso only (legs get the bike); hers keeps the legs
 const TARGET = typeof __HER__ !== 'undefined' && __HER__ ? [...UPPER, 'quads', 'hamstrings', 'glutes', 'calves'] : UPPER
-const SMALL = ['abs', 'forearms', 'calves']  // recover within a day
+const SMALL = ['abs', 'forearms', 'calves', 'serratus']  // recover within a day
 const PARTNERS = { triceps: ['biceps', 'delts', 'chest'], biceps: ['triceps', 'lats'], forearms: ['biceps', 'triceps'], delts: ['chest'],
   upperBack: ['lats'], lats: ['upperBack'], hamstrings: ['quads', 'glutes'], glutes: ['quads', 'hamstrings'], calves: ['quads', 'hamstrings'], quads: ['glutes', 'hamstrings'] }
 // advice for today from the last 7 days: big muscles rest ~48 h after a hard day (≥3 sets);
@@ -357,7 +360,7 @@ export function todayPlan(entries, today, names) {
 
 // tap-to-pick anatomy map for «Что качаем?»: tap a muscle or its label; anchors = centre of each muscle's side (from bodyPaths)
 const PICK = {
-  front: { L: { delts: [174, 131], chest: [224, 148], biceps: [154, 174], forearms: [90, 225] },
+  front: { L: { delts: [174, 131], chest: [224, 148], biceps: [154, 174], serratus: [194, 198], forearms: [90, 225] },
     R: { traps: [274, 104], abs: [269, 262], obliques: [289, 253], quads: [291, 370], calves: [296, 499] } },
   back: { L: { delts: [198, 128], upperBack: [244, 127], triceps: [172, 175], forearms: [113, 224], glutes: [234, 305], calves: [225, 497] },
     R: { traps: [280, 112], lats: [304, 198], lowerBack: [277, 249], hamstrings: [299, 382] } },

@@ -45,7 +45,7 @@ const DB_EX = [
   // no bench needed: floor and standing chest work go first, so the day plan suggests them
   ['floorPress', 'Жим гантелей лёжа на полу', 'pair', true, 'floorPress'], ['floorFly', 'Разведения на полу', 'pair', false, 'floorFly'],
   ['squeezePress', 'Сквиз-жим на полу (гантели вместе)', 'pair', true, 'floorPress'], ['svend', 'Свенд-жим стоя (гантель между ладонями)', 'one', false, 'frontRaise'],
-  ['floorPullover', 'Пуловер лёжа на полу', 'one', true, 'floorPullover'],
+  ['floorPullover', 'Пуловер лёжа на полу', 'one', true, 'floorPullover'], ['dbPunch', 'Удары с гантелями вперёд (бокс)', 'pair', false, 'frontRaise'],
   ['dbBench', 'Жим гантелей лёжа', 'pair', true], ['dbIncline', 'Жим гантелей на наклонной', 'pair', true],
   ['dbSeated', 'Жим гантелей сидя', 'pair', true], ['dbOhp', 'Жим гантелей стоя', 'pair', true],
   ['curl', 'Сгибания на бицепс', 'pair', false], ['concCurl', 'Концентрированные сгибания', 'one', false],
@@ -75,6 +75,7 @@ const BODY_EX = [
   ['dips', 'Отжимания на брусьях', true, 'dips', .9], ['pushup', 'Отжимания', true, 'pushup', .65],
   ['widePushup', 'Широкие отжимания', true, 'pushup', .65], ['diamondPushup', 'Отжимания «алмаз»', false, 'pushup', .65],
   ['declinePushup', 'Отжимания с ногами на стуле', true, 'pushup', .75], ['dbPushup', 'Отжимания на гантелях (глубже)', true, 'pushup', .65],
+  ['pushupPlus', 'Отжимания плюс (вверху лопатки врозь)', false, 'pushup', .65],
   ['bodySquat', 'Приседания', true, 'bodySquat', .7], ['bwLunge', 'Выпады', true, 'bwLunge', .7],
   ['bridge', 'Ягодичный мост', false, 'bridge', .5],
 ].map(([id, name, compound, pose, load]) => ({ id, name, pose, mode: 'body', compound, load }))

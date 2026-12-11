@@ -37,7 +37,8 @@ export function hrKcal(minutes, hr, p, round = true) {
 }
 
 // HR formulas and straps are ±10–20% for one person; user asked to sit near the low end, not at it
-export const CAUTION = 0.9
+// his build: calibrated to his Garmin (2 h light ride ≈ 700 kcal active); hers and the tests keep 0.9
+export const CAUTION = typeof __HER__ === 'undefined' || __HER__ ? 0.9 : 0.62
 
 // resting burn for these minutes: a chest strap / watch counts it in, the day base already has it
 export const restKcal = (p, minutes) => bmr(p) / 1440 * minutes

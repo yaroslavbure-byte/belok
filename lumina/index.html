@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lumina Translate</title>
+<meta name="theme-color" content="#171717">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumina">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#171717;--card:#2d2d2d;--ink:#f1f1f1;--muted:#a8a8a8;--accent:#5e97f6;--on:#0b1a33}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;min-height:100dvh}
+main{max-width:640px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,select,textarea,.button{font:inherit;color:inherit;border:0;border-radius:16px;background:var(--card)}
+button,.button{min-height:48px;padding:0 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active,.button:active{filter:brightness(1.3)}
+:focus-visible,.button:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.main{background:var(--accent);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+label.pair{font-size:14px;color:var(--muted)}
+select{display:block;width:100%;min-height:46px;padding:0 14px;margin-top:4px;color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a8a8a8' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+textarea{display:block;width:100%;min-height:128px;padding:14px 16px;resize:none;font-size:20px;line-height:1.35;margin-bottom:10px;outline-offset:-2px}
+textarea::placeholder{color:var(--muted)}
+#answer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:22px;line-height:1.35;min-height:96px;padding:14px 16px;margin:14px 0 10px;border-radius:16px;border:1.5px solid var(--accent);-webkit-user-select:text;user-select:text}
+#answer.wait{opacity:.5}
+#answer.bad,.note.bad{color:#ff9d8a}
+.note{color:var(--muted);font-size:15px;margin:12px 2px}
+.button{display:flex;align-items:center;justify-content:center;position:relative;text-align:center}
+.button input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.big{min-height:180px;font-size:20px}
+#picture{margin:0 -8px;border-radius:12px;overflow:hidden}
+.slice{position:relative}.slice canvas{display:block;width:100%}
+.spot{position:absolute;padding:0;min-height:0;background:none;border:1.5px solid #5e97f699;border-radius:8px}
+.spot.busy{border-color:var(--accent);background:#5e97f633}
+.reply{position:relative;cursor:pointer}
+.reply canvas{position:absolute;inset:0;width:100%;height:100%}
+.reply div{position:relative;overflow-wrap:anywhere;padding:3px 0 5px;line-height:1.3;-webkit-user-select:text;user-select:text}
+.reply.card div{background:#2d2d2df2;color:#fff!important;border-radius:8px;padding:6px 10px}
+.reply.shut div{height:16px;overflow:hidden;color:transparent!important;padding:0}
+.reply.shut div::after{content:"";position:absolute;left:4px;top:3px;border:6px solid transparent;border-top:8px solid var(--accent);border-bottom:0}
+h2{font-size:19px;margin:22px 0 6px}ol{margin:0;padding-left:1.3em}li{margin:6px 0}
+nav{position:fixed;inset:auto 0 0;display:flex;gap:6px;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#1f1f1ff2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+nav button{flex:1;background:none;color:var(--muted);padding:0 4px}
+nav button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="who">
+    <label class="pair"><span data-t="me"></span><select id="me"></select></label>
+    <label class="pair"><span data-t="friend"></span><select id="friend"></select></label>
+  </div>
+  <section id="text">
+    <textarea id="source" data-hint="hint" autocapitalize="sentences"></textarea>
+    <div class="row"><button id="paste" data-t="paste"></button><button id="clear" data-t="clear"></button></div>
+    <div id="answer" aria-live="polite"></div>
+    <div class="row"><button id="copy" class="main" data-t="copy"></button><button id="share" class="main" data-t="share"></button></div>
+  </section>
+  <section id="shot" hidden>
+    <label id="first" class="button big"><span data-t="pick"></span><input type="file" accept="image/*" aria-labelledby="first"></label>
+    <div id="tools" class="row" hidden><label id="next" class="button"><span data-t="another"></span><input type="file" accept="image/*" aria-labelledby="next"></label><button id="all" class="main" data-t="all"></button></div>
+    <p id="state" class="note" role="status" data-t="pickNote"></p>
+    <div id="picture"></div>
+    <p class="note" data-t="privacy"></p>
+  </section>
+  <section id="help" hidden></section>
+</main>
+<nav role="tablist"><button role="tab" data-tab="text" data-t="text"></button><button role="tab" data-tab="shot" data-t="shot"></button><button role="tab" data-tab="help" data-t="help"></button></nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

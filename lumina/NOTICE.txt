@@ -1,0 +1,2 @@
+models/: PP-OCRv5, PaddlePaddle, Apache License 2.0 (LICENSE-Apache-2.0.txt).
+ort*: ONNX Runtime Web 1.23.2, Microsoft, MIT License.
